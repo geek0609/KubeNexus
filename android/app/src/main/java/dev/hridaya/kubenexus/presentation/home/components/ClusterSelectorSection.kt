@@ -1,12 +1,6 @@
 package dev.hridaya.kubenexus.presentation.home.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,14 +17,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
-import dev.hridaya.kubenexus.ui.theme.FullShape
+import dev.hridaya.kubenexus.presentation.common.components.StatusDot
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.LocalStatusColors
 
@@ -56,6 +56,8 @@ fun ClusterSelectorSection(
     onSelectCluster: (String) -> Unit,
     onManageClustersClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onRenameCluster: (Cluster) -> Unit = {},
+    onDeleteCluster: (Cluster) -> Unit = {},
 ) {
     // A null entry is the trailing Manage clusters tile.
     val entries: List<Cluster?> = clusters + null
@@ -76,14 +78,24 @@ fun ClusterSelectorSection(
                     )
                 } else {
                     val isSelected = cluster.id == activeClusterId
-                    ClusterTile(
-                        label = cluster.name,
-                        icon = Icons.Outlined.CloudQueue,
-                        selected = isSelected,
-                        onClick = { if (!isSelected) onSelectCluster(cluster.id) },
-                        connectionStatus = connectionStatus.takeIf { isSelected },
-                        modifier = Modifier.semantics { role = Role.RadioButton },
-                    )
+                    var menuExpanded by remember { mutableStateOf(false) }
+                    Box {
+                        ClusterTile(
+                            label = cluster.name,
+                            icon = Icons.Outlined.CloudQueue,
+                            selected = isSelected,
+                            onClick = { if (!isSelected) onSelectCluster(cluster.id) },
+                            onLongClick = { menuExpanded = true },
+                            connectionStatus = connectionStatus.takeIf { isSelected },
+                            modifier = Modifier.semantics { role = Role.RadioButton },
+                        )
+                        ClusterActionsMenu(
+                            expanded = menuExpanded,
+                            onDismiss = { menuExpanded = false },
+                            onEdit = { onRenameCluster(cluster) },
+                            onDelete = { onDeleteCluster(cluster) },
+                        )
+                    }
                 }
             }
         }
@@ -130,11 +142,11 @@ private fun ClusterTile(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
     connectionStatus: ClusterConnectionStatus? = null,
 ) {
+    val haptics = LocalHapticFeedback.current
     Surface(
-        selected = selected,
-        onClick = onClick,
         shape = MaterialTheme.shapes.large,
         color = if (selected) {
             MaterialTheme.colorScheme.secondaryContainer
@@ -146,7 +158,19 @@ private fun ClusterTile(
         } else {
             MaterialTheme.colorScheme.onSurface
         },
-        modifier = modifier,
+        modifier = modifier
+            .clip(MaterialTheme.shapes.large)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick?.let {
+                    {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        it()
+                    }
+                },
+                onLongClickLabel = onLongClick?.let { "Show cluster options" },
+            )
+            .semantics { this.selected = selected },
     ) {
         Box {
             Column(
@@ -180,30 +204,6 @@ private fun ClusterTile(
             }
         }
     }
-}
-
-@Composable
-private fun StatusDot(color: Color, pulsing: Boolean, modifier: Modifier = Modifier) {
-    val pulseModifier = if (pulsing) {
-        val pulseAlpha = rememberInfiniteTransition(label = "connecting_pulse").animateFloat(
-            initialValue = 0.4f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(500, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "pulse_alpha",
-        )
-        Modifier.graphicsLayer { alpha = pulseAlpha.value }
-    } else {
-        Modifier
-    }
-    Box(
-        modifier = modifier
-            .size(10.dp)
-            .then(pulseModifier)
-            .background(color = color, shape = FullShape),
-    )
 }
 
 @Preview(showBackground = true)

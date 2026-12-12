@@ -45,6 +45,8 @@ import dev.hridaya.kubenexus.presentation.favourites.FavouritesViewModel
 import dev.hridaya.kubenexus.presentation.home.components.AddClusterBottomSheet
 import dev.hridaya.kubenexus.presentation.home.components.ClusterSelectorSection
 import dev.hridaya.kubenexus.presentation.home.components.CreateFabMenu
+import dev.hridaya.kubenexus.presentation.home.components.DeleteClusterDialog
+import dev.hridaya.kubenexus.presentation.home.components.EditClusterDialog
 import dev.hridaya.kubenexus.presentation.home.components.EmptyClustersView
 import dev.hridaya.kubenexus.presentation.home.components.ErrorDialog
 import dev.hridaya.kubenexus.presentation.home.components.HomeWorkloadsList
@@ -82,6 +84,8 @@ fun HomeRoute(
             uiState = uiState,
             onSelectCluster = { homeViewModel.onAction(HomeUiAction.SelectClusterClicked(it)) },
             onManageClusters = onNavigateToManageClusters,
+            onRenameCluster = { homeViewModel.onAction(HomeUiAction.RequestEditCluster(it)) },
+            onDeleteCluster = { homeViewModel.onAction(HomeUiAction.RequestDeleteCluster(it)) },
             listState = listState,
         ) {
             FavouritesSection(
@@ -104,6 +108,24 @@ fun HomeRoute(
             )
         }
     }
+
+    uiState.editingCluster?.let { cluster ->
+        EditClusterDialog(
+            cluster = cluster,
+            onDismiss = { homeViewModel.onAction(HomeUiAction.DismissEditCluster) },
+            onSaveName = { id, newName ->
+                homeViewModel.onAction(HomeUiAction.SaveClusterName(id, newName))
+            },
+        )
+    }
+
+    uiState.clusterToDelete?.let { cluster ->
+        DeleteClusterDialog(
+            cluster = cluster,
+            onDismiss = { homeViewModel.onAction(HomeUiAction.DismissDeleteCluster) },
+            onConfirmDelete = { id -> homeViewModel.onAction(HomeUiAction.ConfirmDeleteCluster(id)) },
+        )
+    }
 }
 
 /** Home tab categories: the cluster picker, then [favourites]. */
@@ -112,6 +134,8 @@ private fun HomeCategoriesList(
     uiState: HomeUiState,
     onSelectCluster: (String) -> Unit,
     onManageClusters: () -> Unit,
+    onRenameCluster: (Cluster) -> Unit,
+    onDeleteCluster: (Cluster) -> Unit,
     listState: LazyListState,
     favourites: @Composable () -> Unit,
 ) {
@@ -143,6 +167,8 @@ private fun HomeCategoriesList(
                 connectionStatus = uiState.clusterConnectionStatus,
                 onSelectCluster = onSelectCluster,
                 onManageClustersClick = onManageClusters,
+                onRenameCluster = onRenameCluster,
+                onDeleteCluster = onDeleteCluster,
             )
         }
 

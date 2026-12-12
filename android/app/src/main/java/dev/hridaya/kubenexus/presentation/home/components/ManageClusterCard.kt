@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.home.ClusterTestStatus
+import dev.hridaya.kubenexus.ui.theme.FullShape
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.statusColors
 
@@ -173,33 +174,49 @@ private fun ClusterOverflowMenu(onEdit: () -> Unit, onDelete: () -> Unit) {
                 modifier = Modifier.size(IconButtonDefaults.extraSmallIconSize),
             )
         }
-        DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
-                DropdownMenuItem(
-                    shape = MenuDefaults.itemShape(0, 2).shape,
-                    text = { Text("Rename") },
-                    leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
-                    onClick = {
-                        expanded = false
-                        onEdit()
-                    },
-                )
-                DropdownMenuItem(
-                    shape = MenuDefaults.itemShape(1, 2).shape,
-                    text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Outlined.DeleteOutline,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        onDelete()
-                    },
-                )
-            }
+        ClusterActionsMenu(
+            expanded = expanded,
+            onDismiss = { expanded = false },
+            onEdit = onEdit,
+            onDelete = onDelete,
+        )
+    }
+}
+
+/** Rename and Delete for one cluster, shown from its overflow button or a long press. */
+@Composable
+internal fun ClusterActionsMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+            DropdownMenuItem(
+                shape = MenuDefaults.itemShape(0, 2).shape,
+                text = { Text("Rename") },
+                leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                onClick = {
+                    onDismiss()
+                    onEdit()
+                },
+            )
+            DropdownMenuItem(
+                shape = MenuDefaults.itemShape(1, 2).shape,
+                text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Outlined.DeleteOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                },
+                onClick = {
+                    onDismiss()
+                    onDelete()
+                },
+            )
         }
     }
 }
@@ -238,7 +255,7 @@ private fun StatusPills(
 
 @Composable
 private fun StatusPill(label: String, container: Color, content: Color) {
-    Surface(shape = MaterialTheme.shapes.small, color = container, contentColor = content) {
+    Surface(shape = FullShape, color = container, contentColor = content) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMediumEmphasized,
