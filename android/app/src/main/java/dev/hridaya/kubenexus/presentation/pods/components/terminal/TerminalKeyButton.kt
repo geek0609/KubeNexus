@@ -1,18 +1,17 @@
 package dev.hridaya.kubenexus.presentation.pods.components.terminal
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -21,38 +20,52 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
+private val KEY_HEIGHT = ButtonDefaults.ExtraSmallContainerHeight
+
+/** One key of the terminal keys bar: sends its key when tapped. */
 @Composable
 internal fun TerminalKeyButton(
     label: String,
     onClick: () -> Unit,
-    isActive: Boolean = false,
 ) {
-    Surface(
+    Button(
         onClick = onClick,
-        shape = MaterialTheme.shapes.extraSmall,
-        color = if (isActive) Color.White else GhosttyKeyBg,
-        border = BorderStroke(
-            1.dp,
-            if (isActive) Color.White else GhosttyKeyBorder
-        ),
+        shapes = ButtonDefaults.shapesFor(KEY_HEIGHT),
+        colors = ButtonDefaults.filledTonalButtonColors(),
+        contentPadding = ButtonDefaults.contentPaddingFor(KEY_HEIGHT),
         modifier = Modifier
-            .height(32.dp)
+            .height(KEY_HEIGHT)
             .semantics { KEY_NAMES[label]?.let { contentDescription = it } },
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 10.dp),
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-                color = if (isActive) Color.Black else GhosttyText,
-            )
-        }
+        KeyLabel(label)
     }
+}
+
+/** A sticky modifier key (CTRL, ALT): stays checked until the next key uses it. */
+@Composable
+internal fun TerminalModifierKey(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    FilledTonalToggleButton(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        buttonSize = ToggleButtonSize.ExtraSmall,
+    ) {
+        KeyLabel(label)
+    }
+}
+
+@Composable
+private fun KeyLabel(label: String) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelMedium.copy(
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.SemiBold,
+        ),
+    )
 }
 
 private val KEY_NAMES = mapOf(
@@ -75,8 +88,8 @@ private fun TerminalKeyButtonPreview() {
         ) {
             TerminalKeyButton(label = "ESC", onClick = {})
             TerminalKeyButton(label = "TAB", onClick = {})
-            TerminalKeyButton(label = "CTRL", onClick = {}, isActive = true)
-            TerminalKeyButton(label = "ALT", onClick = {})
+            TerminalModifierKey(label = "CTRL", checked = true, onCheckedChange = {})
+            TerminalModifierKey(label = "ALT", checked = false, onCheckedChange = {})
             TerminalKeyButton(label = "↑", onClick = {})
         }
     }

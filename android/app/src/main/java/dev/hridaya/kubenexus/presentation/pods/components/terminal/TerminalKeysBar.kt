@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
@@ -15,13 +17,8 @@ import androidx.compose.ui.unit.dp
 internal fun TerminalKeysBar(
     engine: GhosttyTerminalEngine,
     focusRequester: FocusRequester,
-    isTerminalActive: Boolean,
     modifiers: TerminalModifiers,
     onModifiersChange: (TerminalModifiers) -> Unit,
-    onAppendLocalInput: (String) -> Unit,
-    onClearLocalInput: () -> Unit,
-    onHistoryUp: () -> Unit,
-    onHistoryDown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Sends a key with the armed CTRL/ALT modifiers, then releases them.
@@ -31,12 +28,18 @@ internal fun TerminalKeysBar(
     }
 
     // Accessory keys bar (Virtual keys for ESC, TAB, CTRL, ALT, UP, DOWN, etc.)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    HorizontalFloatingToolbar(
+        expanded = true,
+        modifier = modifier.fillMaxWidth(),
+        expandedShadowElevation = 0.dp,
     ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
         TerminalKeyButton(
             label = "ESC",
             onClick = {
@@ -47,27 +50,23 @@ internal fun TerminalKeysBar(
         TerminalKeyButton(
             label = "TAB",
             onClick = {
-                if (isTerminalActive) {
-                    onAppendLocalInput("\t")
-                } else {
-                    sendModifiedKey(KeyEvent.KEYCODE_TAB)
-                }
+                sendModifiedKey(KeyEvent.KEYCODE_TAB)
                 focusRequester.requestFocus()
             },
         )
-        TerminalKeyButton(
+        TerminalModifierKey(
             label = "CTRL",
-            isActive = modifiers.ctrl,
-            onClick = {
-                onModifiersChange(modifiers.copy(ctrl = !modifiers.ctrl))
+            checked = modifiers.ctrl,
+            onCheckedChange = {
+                onModifiersChange(modifiers.copy(ctrl = it))
                 focusRequester.requestFocus()
             },
         )
-        TerminalKeyButton(
+        TerminalModifierKey(
             label = "ALT",
-            isActive = modifiers.alt,
-            onClick = {
-                onModifiersChange(modifiers.copy(alt = !modifiers.alt))
+            checked = modifiers.alt,
+            onCheckedChange = {
+                onModifiersChange(modifiers.copy(alt = it))
                 focusRequester.requestFocus()
             },
         )
@@ -75,7 +74,6 @@ internal fun TerminalKeysBar(
             label = "^C",
             onClick = {
                 engine.sendText("\u0003")
-                onClearLocalInput()
                 focusRequester.requestFocus()
             },
         )
@@ -96,14 +94,14 @@ internal fun TerminalKeysBar(
         TerminalKeyButton(
             label = "↑",
             onClick = {
-                onHistoryUp()
+                sendModifiedKey(KeyEvent.KEYCODE_DPAD_UP)
                 focusRequester.requestFocus()
             },
         )
         TerminalKeyButton(
             label = "↓",
             onClick = {
-                onHistoryDown()
+                sendModifiedKey(KeyEvent.KEYCODE_DPAD_DOWN)
                 focusRequester.requestFocus()
             },
         )
@@ -121,5 +119,6 @@ internal fun TerminalKeysBar(
                 focusRequester.requestFocus()
             },
         )
+    }
     }
 }

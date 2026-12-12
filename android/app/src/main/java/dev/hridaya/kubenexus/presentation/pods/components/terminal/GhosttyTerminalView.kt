@@ -2,7 +2,6 @@ package dev.hridaya.kubenexus.presentation.pods.components.terminal
 
 import android.content.ClipboardManager
 import android.content.Context
-import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -15,21 +14,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
@@ -56,9 +52,6 @@ fun GhosttyTerminalView(
     val isImeVisible = WindowInsets.isImeVisible
 
     var terminalSelection by remember { mutableStateOf<TerminalSelection?>(null) }
-    var localInput by rememberSaveable { mutableStateOf("") }
-    var commandHistory by rememberSaveable(saver = stringListStateSaver) { mutableStateOf(listOf<String>()) }
-    var historyIndex by rememberSaveable { mutableIntStateOf(-1) }
     var modifiers by remember { mutableStateOf(TerminalModifiers()) }
 
     // When soft keyboard is visible and user presses back, forcefully clear focus and hide keyboard so layout expands to full screen
@@ -82,25 +75,8 @@ fun GhosttyTerminalView(
 
     LaunchedEffect(uiState.isTerminalActive) {
         if (!uiState.isTerminalActive) {
-            localInput = ""
             terminalSelection = null
             focusManager.clearFocus(force = true)
-        }
-    }
-
-    fun executeLocalCommand() {
-        if (localInput.isNotEmpty()) {
-            val command = localInput
-            if (commandHistory.isEmpty() || commandHistory.last() != command) {
-                commandHistory = commandHistory + command
-            }
-            historyIndex = -1
-            // Enter is CR, as on a real terminal. The TTY turns it into a newline for line
-            // input (ICRNL); raw-mode programs expect CR, and treat LF as Ctrl+J.
-            engine.sendText(command + "\r")
-            localInput = ""
-        } else {
-            engine.sendText("\r")
         }
     }
 
@@ -115,12 +91,12 @@ fun GhosttyTerminalView(
         // Pure pitch black terminal box
         Surface(
             color = GhosttyBg,
-            shape = MaterialTheme.shapes.small,
+            shape = MaterialTheme.shapes.large,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .border(1.dp, GhosttyBorder, MaterialTheme.shapes.small)
-                .clip(MaterialTheme.shapes.small),
+                .border(1.dp, GhosttyBorder, MaterialTheme.shapes.large)
+                .clip(MaterialTheme.shapes.large),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 TerminalHeaderBar(
@@ -173,12 +149,7 @@ fun GhosttyTerminalView(
                         if (clip != null && clip.itemCount > 0) {
                             val pasteText = clip.getItemAt(0).text?.toString().orEmpty()
                             if (pasteText.isNotEmpty()) {
-                                if (uiState.isTerminalActive) {
-                                    localInput += pasteText
-                                    focusRequester.requestFocus()
-                                } else {
-                                    engine.sendPaste(pasteText)
-                                }
+                                engine.sendPaste(pasteText)
                             }
                         }
                     },
@@ -186,11 +157,6 @@ fun GhosttyTerminalView(
                         onAction(PodDetailUiAction.ClearTerminal)
                         terminalSelection = null
                     },
-                )
-
-                HorizontalDivider(
-                    color = GhosttyBorder,
-                    thickness = 1.dp,
                 )
 
                 // Render TerminalCanvas & selection controls
@@ -206,6 +172,24 @@ fun GhosttyTerminalView(
                         remember(snapshot) {
                             snapshot?.codepoints?.none { it != 0 && it != 32 } ?: true
                         }
+                    }
+
+                    if (uiState.isTerminalActive) {
+                        TerminalKeyboardInput(
+                            onInput = { keystrokes ->
+                                if (modifiers.any && keystrokes.length == 1 && keystrokes != "\u007F") {
+                                    // A character typed with CTRL or ALT armed releases the modifiers.
+                                    engine.sendText(modifiers.apply(keystrokes[0]))
+                                    modifiers = TerminalModifiers()
+                                } else {
+                                    engine.sendText(keystrokes)
+                                }
+                            },
+                            focusRequester = focusRequester,
+                            modifier = Modifier
+                                .size(1.dp)
+                                .alpha(0f),
+                        )
                     }
 
                     if (showPlaceholder) {
@@ -231,6 +215,9 @@ fun GhosttyTerminalView(
                                 } else if (isImeVisible) {
                                     focusManager.clearFocus(force = true)
                                     keyboardController?.hide()
+                                } else if (uiState.isTerminalActive) {
+                                    focusRequester.requestFocus()
+                                    keyboardController?.show()
                                 }
                             },
                             modifier = Modifier.fillMaxSize(),
@@ -240,69 +227,13 @@ fun GhosttyTerminalView(
             }
         }
 
-        // Dedicated local command input line with 0ms local latency
-        if (uiState.isTerminalActive) {
-            Spacer(modifier = Modifier.height(6.dp))
-            TerminalCommandInput(
-                value = localInput,
-                onValueChange = { newValue ->
-                    val typed = appendedChar(localInput, newValue)
-                    if (modifiers.any && typed != null) {
-                        // A character typed with CTRL or ALT armed goes straight to the
-                        // remote program, like a keystroke, and releases the modifiers.
-                        engine.sendText(modifiers.apply(typed))
-                        modifiers = TerminalModifiers()
-                    } else {
-                        localInput = newValue
-                    }
-                },
-                onExecute = { executeLocalCommand() },
-                focusRequester = focusRequester,
-            )
-        }
-
         // Accessory keys bar (Virtual keys for ESC, TAB, CTRL, ALT, UP, DOWN, etc.)
         Spacer(modifier = Modifier.height(6.dp))
         TerminalKeysBar(
             engine = engine,
             focusRequester = focusRequester,
-            isTerminalActive = uiState.isTerminalActive,
             modifiers = modifiers,
             onModifiersChange = { modifiers = it },
-            onAppendLocalInput = { localInput += it },
-            onClearLocalInput = { localInput = "" },
-            onHistoryUp = {
-                if (commandHistory.isNotEmpty()) {
-                    val nextIdx = if (historyIndex == -1) {
-                        commandHistory.lastIndex
-                    } else {
-                        (historyIndex - 1).coerceAtLeast(0)
-                    }
-                    historyIndex = nextIdx
-                    localInput = commandHistory[nextIdx]
-                } else {
-                    engine.sendKey(KeyEvent.KEYCODE_DPAD_UP)
-                }
-            },
-            onHistoryDown = {
-                if (commandHistory.isNotEmpty() && historyIndex != -1) {
-                    val nextIdx = historyIndex + 1
-                    if (nextIdx <= commandHistory.lastIndex) {
-                        historyIndex = nextIdx
-                        localInput = commandHistory[nextIdx]
-                    } else {
-                        historyIndex = -1
-                        localInput = ""
-                    }
-                } else {
-                    engine.sendKey(KeyEvent.KEYCODE_DPAD_DOWN)
-                }
-            },
         )
     }
 }
-
-private val stringListStateSaver = listSaver<MutableState<List<String>>, String>(
-    save = { it.value },
-    restore = { mutableStateOf(it) },
-)

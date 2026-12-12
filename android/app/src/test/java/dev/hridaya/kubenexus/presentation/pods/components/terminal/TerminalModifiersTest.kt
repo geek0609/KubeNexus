@@ -31,10 +31,12 @@ class TerminalModifiersTest {
     }
 
     @Test
-    fun `appendedChar detects a single typed character only`() {
-        assertEquals('s', appendedChar("l", "ls"))
-        assertNull(appendedChar("ls", "l"))
-        assertNull(appendedChar("ls", "ls -la"))
-        assertNull(appendedChar("ls", "xls"))
+    fun `keystrokesFor sends typed text and a DEL per character removed`() {
+        assertEquals("s", keystrokesFor(" l", " ls"))
+        assertEquals("\u007F", keystrokesFor(" ls", " l"))
+        assertEquals("\u007F", keystrokesFor(" ", ""))
+        assertEquals("\u007F\u007Fhe", keystrokesFor(" teh", " the"))
+        assertEquals("\u007F", keystrokesFor(" a\uD83D\uDE00", " a"))
+        assertEquals("", keystrokesFor(" ls", " ls"))
     }
 }

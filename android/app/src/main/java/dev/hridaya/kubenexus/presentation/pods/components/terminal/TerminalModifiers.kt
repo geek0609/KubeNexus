@@ -33,8 +33,10 @@ internal data class TerminalModifiers(val ctrl: Boolean = false, val alt: Boolea
 }
 
 /**
- * Returns the single character that [new] appends to [old], or null if the edit was anything
- * else (a deletion, a paste, a change in the middle).
+ * The keystrokes that turn [old] into [new] at the end of a terminal line: a DEL for each
+ * character after their common prefix, then the text that replaces them.
  */
-internal fun appendedChar(old: String, new: String): Char? =
-    if (new.length == old.length + 1 && new.startsWith(old)) new.last() else null
+internal fun keystrokesFor(old: String, new: String): String {
+    val common = old.commonPrefixWith(new).length
+    return "\u007F".repeat(old.codePointCount(common, old.length)) + new.substring(common)
+}
