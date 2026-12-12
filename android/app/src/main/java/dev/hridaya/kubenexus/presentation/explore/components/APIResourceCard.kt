@@ -131,7 +131,7 @@ fun APIResourceCard(
                 ) {
                     resource.verbs.forEach { verb ->
                         Surface(
-                            shape = MaterialTheme.shapes.extraSmall,
+                            shape = FullShape,
                             color = MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ) {

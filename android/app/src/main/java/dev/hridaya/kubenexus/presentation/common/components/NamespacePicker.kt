@@ -106,6 +106,9 @@ fun NamespacePicker(
             shape = MenuDefaults.standaloneGroupShape,
             modifier = Modifier.heightIn(max = 280.dp),
         ) {
+            val createCount = if (onCreateNamespaceClick != null) 1 else 0
+            val count = createCount + (if (shown.isEmpty()) 1 else 0) + shown.size +
+                (if (matching.size > shown.size) 1 else 0)
             if (onCreateNamespaceClick != null) {
                 DropdownMenuItem(
                     text = {
@@ -125,6 +128,7 @@ fun NamespacePicker(
                         expanded = false
                         onCreateNamespaceClick()
                     },
+                    shape = MenuDefaults.itemShape(0, count).shape,
                     contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
                 )
             }
@@ -133,12 +137,13 @@ fun NamespacePicker(
                     text = { Text("No namespaces match \"${query.trim()}\"") },
                     onClick = {},
                     enabled = false,
+                    shape = MenuDefaults.itemShape(createCount, count).shape,
                     contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
                 )
             }
             shown.forEachIndexed { index, namespace ->
                 SelectableDropdownMenuItem(
-                    shapes = MenuDefaults.itemShape(index, shown.size),
+                    shapes = MenuDefaults.itemShape(createCount + index, count),
                     text = { Text(namespace, style = MaterialTheme.typography.bodyLarge) },
                     selected = namespace == selectedNamespace,
                     selectedLeadingIcon = {
@@ -162,6 +167,7 @@ fun NamespacePicker(
                     text = { Text("Keep typing to narrow ${matching.size} namespaces") },
                     onClick = {},
                     enabled = false,
+                    shape = MenuDefaults.itemShape(count - 1, count).shape,
                     contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
                 )
             }

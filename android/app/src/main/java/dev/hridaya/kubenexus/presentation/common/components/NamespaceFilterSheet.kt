@@ -147,7 +147,6 @@ fun NamespaceFilterSheet(
                     } else {
                         null
                     },
-                    shape = MaterialTheme.shapes.small,
                 )
                 TextButton(
                     onClick = { draft = emptyList() },

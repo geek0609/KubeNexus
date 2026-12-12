@@ -1,6 +1,6 @@
 package dev.hridaya.kubenexus.presentation.home.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -15,9 +15,9 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
@@ -25,7 +25,6 @@ import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
@@ -34,6 +33,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.presentation.common.HandleBack
+import dev.hridaya.kubenexus.presentation.common.components.segmentedListItemColors
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
 
 @Composable
@@ -135,18 +135,21 @@ private fun CreateFabSheet(
     if (expanded) {
         ModalBottomSheet(onDismissRequest = { onExpandedChange(false) }) {
             Column(
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
                     .navigationBarsPadding(),
             ) {
-                items.forEach { item ->
-                    ListItem(
-                        leadingContent = { Icon(item.icon, contentDescription = null) },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        modifier = Modifier.clickable {
+                items.forEachIndexed { index, item ->
+                    SegmentedListItem(
+                        onClick = {
                             onExpandedChange(false)
                             item.onClick()
                         },
+                        shapes = ListItemDefaults.segmentedShapes(index = index, count = items.size),
+                        colors = segmentedListItemColors(),
+                        leadingContent = { Icon(item.icon, contentDescription = null) },
                     ) {
                         Text(item.label)
                     }

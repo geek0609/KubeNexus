@@ -45,7 +45,7 @@ internal fun DeploymentStatusCard(
     }
 
     Card(
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         modifier = modifier,
     ) {
@@ -81,7 +81,7 @@ internal fun DeploymentStatusCard(
                     modifier = Modifier.weight(1f),
                 )
                 Surface(
-                    shape = MaterialTheme.shapes.small,
+                    shape = FullShape,
                     color = MaterialTheme.colorScheme.secondaryContainer,
                 ) {
                     Text(
@@ -179,7 +179,7 @@ internal fun DeploymentImagesCard(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         modifier = modifier,
     ) {

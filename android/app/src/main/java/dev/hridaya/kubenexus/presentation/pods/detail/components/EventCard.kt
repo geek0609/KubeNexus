@@ -32,7 +32,7 @@ fun EventCard(
 ) {
     val statusColors = LocalStatusColors.current
     Card(
-        shape = MaterialTheme.shapes.small,
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         modifier = modifier.fillMaxWidth(),
     ) {

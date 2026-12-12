@@ -1,13 +1,9 @@
 package dev.hridaya.kubenexus.presentation.services.detail.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
+import dev.hridaya.kubenexus.presentation.common.components.SegmentedColumn
+import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
 
 /**
  * Port table rendered as "port -> targetPort[/nodePort] protocol" rows, the
@@ -26,30 +24,8 @@ internal fun ServicePortsCard(
     ports: List<ServicePortDetail>,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        modifier = modifier,
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-        ) {
-            Text(
-                text = "Ports",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-
-            ports.forEachIndexed { index, port ->
-                if (index > 0) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                }
-                ServicePortRow(port = port)
-            }
-        }
+    SegmentedListSection(title = "Ports", modifier = modifier) {
+        SegmentedColumn(items = ports) { port -> ServicePortRow(port = port) }
     }
 }
 

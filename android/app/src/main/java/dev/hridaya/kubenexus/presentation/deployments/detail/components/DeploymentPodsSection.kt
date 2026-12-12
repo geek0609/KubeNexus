@@ -20,6 +20,7 @@ import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
 import dev.hridaya.kubenexus.presentation.resources.kinds.PodsPresentation
 import dev.hridaya.kubenexus.presentation.resources.list.components.ResourceCard
+import dev.hridaya.kubenexus.ui.theme.FullShape
 
 @Composable
 internal fun DeploymentPodsSection(
@@ -44,7 +45,7 @@ internal fun DeploymentPodsSection(
                 color = MaterialTheme.colorScheme.primary,
             )
             Surface(
-                shape = MaterialTheme.shapes.small,
+                shape = FullShape,
                 color = MaterialTheme.colorScheme.secondaryContainer,
             ) {
                 Text(
@@ -59,7 +60,7 @@ internal fun DeploymentPodsSection(
         when {
             isLoading && pods.isEmpty() -> {
                 Card(
-                    shape = MaterialTheme.shapes.medium,
+                    shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ),
@@ -81,7 +82,7 @@ internal fun DeploymentPodsSection(
 
             pods.isEmpty() -> {
                 Card(
-                    shape = MaterialTheme.shapes.medium,
+                    shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ),

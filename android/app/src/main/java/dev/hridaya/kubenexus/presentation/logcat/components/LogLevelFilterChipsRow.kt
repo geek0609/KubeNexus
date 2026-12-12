@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +20,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.LogLevel
+import dev.hridaya.kubenexus.presentation.common.components.ChoiceToggleButton
 import dev.hridaya.kubenexus.ui.theme.FullShape
 import dev.hridaya.kubenexus.ui.theme.logColors
 
@@ -43,7 +42,7 @@ fun LogLevelFilterChipsRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FilterChip(
+        ChoiceToggleButton(
             selected = selectedLogLevel == null,
             onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -58,12 +57,6 @@ fun LogLevelFilterChipsRow(
                     ),
                 )
             },
-            colors = FilterChipDefaults.filterChipColors(
-                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                labelColor = MaterialTheme.colorScheme.onSurface,
-            ),
         )
 
         val logLevels = listOf(
@@ -77,7 +70,7 @@ fun LogLevelFilterChipsRow(
 
         logLevels.forEach { level ->
             val levelCount = levelCounts[level] ?: 0
-            FilterChip(
+            ChoiceToggleButton(
                 selected = selectedLogLevel == level,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -92,19 +85,13 @@ fun LogLevelFilterChipsRow(
                         ),
                     )
                 },
-                leadingIcon = {
+                icon = {
                     Box(
                         modifier = Modifier
                             .size(8.dp)
                             .background(logColors.forLevel(level), FullShape),
                     )
                 },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    labelColor = MaterialTheme.colorScheme.onSurface,
-                ),
             )
         }
     }

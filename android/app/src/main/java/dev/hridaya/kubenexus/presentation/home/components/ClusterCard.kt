@@ -129,7 +129,7 @@ fun ClusterCard(
                 if (isCurrentActive) {
                     Box(
                         modifier = Modifier
-                            .clip(MaterialTheme.shapes.small)
+                            .clip(FullShape)
                             .background(MaterialTheme.colorScheme.primary)
                             .padding(horizontal = 8.dp, vertical = 4.dp),
                     ) {
@@ -156,7 +156,7 @@ fun ClusterCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.small)
+                    .clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f))
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,

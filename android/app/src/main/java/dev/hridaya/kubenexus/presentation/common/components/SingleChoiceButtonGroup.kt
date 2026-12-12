@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -68,5 +69,28 @@ fun <T> SingleChoiceButtonGroup(
                 )
             }
         }
+    }
+}
+
+/**
+ * One option of a single-choice row that may scroll or change length, where a connected group
+ * would not fit: a compact toggle button that morphs its shape when selected.
+ */
+@Composable
+fun ChoiceToggleButton(
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: (@Composable () -> Unit)? = null,
+    label: @Composable () -> Unit,
+) {
+    ToggleButton(
+        checked = selected,
+        onCheckedChange = { onClick() },
+        buttonSize = ToggleButtonSize.ExtraSmall,
+        icon = icon,
+        modifier = modifier.semantics { role = Role.RadioButton },
+    ) {
+        label()
     }
 }

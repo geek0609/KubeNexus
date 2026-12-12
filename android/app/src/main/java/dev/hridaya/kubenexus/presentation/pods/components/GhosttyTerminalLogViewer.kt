@@ -151,11 +151,11 @@ fun GhosttyTerminalLogViewer(
 
     Surface(
         color = TerminalBg,
-        shape = MaterialTheme.shapes.small,
+        shape = MaterialTheme.shapes.large,
         modifier = modifier
             .fillMaxSize()
-            .border(1.dp, TerminalBorder, MaterialTheme.shapes.small)
-            .clip(MaterialTheme.shapes.small),
+            .border(1.dp, TerminalBorder, MaterialTheme.shapes.large)
+            .clip(MaterialTheme.shapes.large),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             LogViewerHeaderBar(

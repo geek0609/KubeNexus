@@ -151,7 +151,6 @@ private fun NamespaceChip(label: String, isSelected: Boolean, onClick: () -> Uni
         } else {
             null
         },
-        shape = MaterialTheme.shapes.small,
         colors = FilterChipDefaults.filterChipColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             labelColor = MaterialTheme.colorScheme.onSurface,

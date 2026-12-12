@@ -87,7 +87,7 @@ fun ErrorDialog(
                         .heightIn(min = 80.dp, max = 220.dp)
                         .background(
                             color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
-                            shape = MaterialTheme.shapes.small,
+                            shape = MaterialTheme.shapes.large,
                         )
                         .padding(10.dp)
                         .verticalScroll(verticalScrollState)

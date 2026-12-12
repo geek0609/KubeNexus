@@ -268,7 +268,7 @@ private fun EntryCard(
 ) {
     var revealed by remember(entry.id) { mutableStateOf(false) }
     Card(
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         modifier = Modifier.fillMaxWidth(),
     ) {

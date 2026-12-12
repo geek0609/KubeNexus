@@ -117,6 +117,7 @@ fun MainScreen(
 
     CompositionLocalProvider(LocalAppMessenger provides messenger) {
         Box(modifier = modifier.fillMaxSize()) {
+            val motion = MaterialTheme.motionScheme
             NavDisplay(
                 backStack = backStack,
                 modifier = Modifier.fillMaxSize(),
@@ -127,16 +128,16 @@ fun MainScreen(
                     rememberViewModelStoreNavEntryDecorator(),
                 ),
                 transitionSpec = {
-                    (slideInHorizontally(initialOffsetX = { it }) + fadeIn()) togetherWith
-                            (slideOutHorizontally(targetOffsetX = { -it }) + fadeOut())
+                    (slideInHorizontally(motion.defaultSpatialSpec(), initialOffsetX = { it }) + fadeIn(motion.defaultEffectsSpec())) togetherWith
+                            (slideOutHorizontally(motion.defaultSpatialSpec(), targetOffsetX = { -it }) + fadeOut(motion.defaultEffectsSpec()))
                 },
                 popTransitionSpec = {
-                    (slideInHorizontally(initialOffsetX = { -it }) + fadeIn()) togetherWith
-                            (slideOutHorizontally(targetOffsetX = { it }) + fadeOut())
+                    (slideInHorizontally(motion.defaultSpatialSpec(), initialOffsetX = { -it }) + fadeIn(motion.defaultEffectsSpec())) togetherWith
+                            (slideOutHorizontally(motion.defaultSpatialSpec(), targetOffsetX = { it }) + fadeOut(motion.defaultEffectsSpec()))
                 },
                 predictivePopTransitionSpec = {
-                    (slideInHorizontally(initialOffsetX = { -it }) + fadeIn()) togetherWith
-                            (slideOutHorizontally(targetOffsetX = { it }) + fadeOut())
+                    (slideInHorizontally(motion.defaultSpatialSpec(), initialOffsetX = { -it }) + fadeIn(motion.defaultEffectsSpec())) togetherWith
+                            (slideOutHorizontally(motion.defaultSpatialSpec(), targetOffsetX = { it }) + fadeOut(motion.defaultEffectsSpec()))
                 },
                 entryProvider = entryProvider {
                     entry<Screen.TopLevel> {

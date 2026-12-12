@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.core.common.util.TimeFormatter
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
+import dev.hridaya.kubenexus.ui.theme.FullShape
 
 @Composable
 internal fun ServiceOverviewCard(
@@ -29,7 +30,7 @@ internal fun ServiceOverviewCard(
     lastRefreshedAt: Long? = null,
 ) {
     Card(
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         modifier = modifier,
     ) {
@@ -54,7 +55,7 @@ internal fun ServiceOverviewCard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Surface(
-                    shape = MaterialTheme.shapes.small,
+                    shape = FullShape,
                     color = MaterialTheme.colorScheme.tertiaryContainer,
                 ) {
                     Text(
@@ -66,7 +67,7 @@ internal fun ServiceOverviewCard(
                     )
                 }
                 Surface(
-                    shape = MaterialTheme.shapes.small,
+                    shape = FullShape,
                     color = MaterialTheme.colorScheme.secondaryContainer,
                 ) {
                     Text(

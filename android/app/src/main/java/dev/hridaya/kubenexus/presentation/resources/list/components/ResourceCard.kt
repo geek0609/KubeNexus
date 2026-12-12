@@ -137,7 +137,7 @@ private fun DetailLine(detail: RowDetail) {
 
 @Composable
 private fun Tag(text: String, containerColor: Color, contentColor: Color) {
-    Surface(shape = MaterialTheme.shapes.small, color = containerColor) {
+    Surface(shape = FullShape, color = containerColor) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,

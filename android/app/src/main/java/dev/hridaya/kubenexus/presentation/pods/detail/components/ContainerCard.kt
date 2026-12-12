@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.ContainerDetail
+import dev.hridaya.kubenexus.ui.theme.FullShape
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 @Composable
@@ -48,7 +49,7 @@ fun ContainerCard(
         isOnline && (container.ready || container.state.equals("Running", ignoreCase = true))
 
     ElevatedCard(
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.elevatedCardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
@@ -70,7 +71,7 @@ fun ContainerCard(
                     if (isInitContainer) {
                         Spacer(modifier = Modifier.width(6.dp))
                         Surface(
-                            shape = MaterialTheme.shapes.extraSmall,
+                            shape = FullShape,
                             color = MaterialTheme.colorScheme.secondaryContainer,
                         ) {
                             Text(
@@ -84,7 +85,7 @@ fun ContainerCard(
                 }
 
                 Surface(
-                    shape = MaterialTheme.shapes.small,
+                    shape = FullShape,
                     color = if (container.ready) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
                 ) {
                     Text(

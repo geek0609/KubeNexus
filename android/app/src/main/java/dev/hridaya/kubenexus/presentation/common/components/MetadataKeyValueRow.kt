@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.hridaya.kubenexus.core.common.util.JsonFormatter
 import dev.hridaya.kubenexus.presentation.common.share.ClipboardHelper
+import dev.hridaya.kubenexus.ui.theme.FullShape
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 /**
@@ -137,7 +138,7 @@ private fun CollapsibleJsonMetadataRow(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(MaterialTheme.shapes.extraSmall)
+                .clip(MaterialTheme.shapes.medium)
                 .clickable(
                     role = Role.Button,
                     onClick = { isExpanded = !isExpanded },
@@ -153,7 +154,7 @@ private fun CollapsibleJsonMetadataRow(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Surface(
-                shape = MaterialTheme.shapes.extraSmall,
+                shape = FullShape,
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
             ) {
                 Text(
@@ -187,7 +188,7 @@ private fun CollapsibleJsonMetadataRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .padding(start = 12.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
+                    .clip(MaterialTheme.shapes.medium)
                     .clickable(role = Role.Button) { isExpanded = true },
             )
         }
@@ -200,7 +201,7 @@ private fun CollapsibleJsonMetadataRow(
                     fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
         ) {
             Surface(
-                shape = MaterialTheme.shapes.small,
+                shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
                 modifier = Modifier
                     .fillMaxWidth()
