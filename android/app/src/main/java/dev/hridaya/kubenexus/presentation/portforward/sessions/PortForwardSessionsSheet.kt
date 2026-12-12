@@ -13,19 +13,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.SettingsEthernet
 import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
@@ -69,7 +69,7 @@ internal fun PortForwardSessionsSheet(
         PortForwardSessionsSheetContent(
             uiState = uiState,
             onAction = onAction,
-            modifier = Modifier.padding(horizontal = 20.dp),
+            modifier = Modifier.padding(horizontal = 16.dp),
         )
     }
 }
@@ -98,22 +98,30 @@ internal fun PortForwardSessionsSheetContent(
             )
         } else {
             LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = SESSION_LIST_MAX_HEIGHT),
             ) {
-                items(items = rows, key = { it.handleId }, contentType = { "session" }) { session ->
-                    PortForwardSessionRow(session = session, onAction = onAction)
+                itemsIndexed(
+                    items = rows,
+                    key = { _, session -> session.handleId },
+                    contentType = { _, _ -> "session" },
+                ) { index, session ->
+                    PortForwardSessionRow(
+                        session = session,
+                        index = index,
+                        count = rows.size,
+                        onAction = onAction,
+                        modifier = Modifier.animateItem(),
+                    )
                 }
             }
         }
 
         if (uiState.canStopAll) {
-            Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            Spacer(modifier = Modifier.height(12.dp))
-            Button(
+            Spacer(modifier = Modifier.height(16.dp))
+            OutlinedButton(
                 onClick = { onAction(PortForwardSessionsUiAction.StopAllActive) },
                 modifier = Modifier.fillMaxWidth(),
                 shapes = ButtonDefaults.shapes(),
@@ -145,12 +153,15 @@ private fun SheetHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "Port forwards",
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(2.dp))
-            val activeLabel =
-                if (uiState.activeCount == 1) "1 active tunnel" else "${uiState.activeCount} active tunnels"
+            val activeLabel = when (uiState.activeCount) {
+                0 -> "Nothing forwarded"
+                1 -> "1 tunnel open \u00b7 tap a row to copy its address"
+                else -> "${uiState.activeCount} tunnels open \u00b7 tap a row to copy its address"
+            }
             Text(
                 text = activeLabel,
                 style = MaterialTheme.typography.bodySmall,

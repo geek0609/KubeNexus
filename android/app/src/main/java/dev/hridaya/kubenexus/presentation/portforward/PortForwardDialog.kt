@@ -1,7 +1,7 @@
 package dev.hridaya.kubenexus.presentation.portforward
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -9,17 +9,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,9 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -40,6 +38,7 @@ import dev.hridaya.kubenexus.domain.model.ContainerDetail
 import dev.hridaya.kubenexus.domain.model.PodDetails
 import dev.hridaya.kubenexus.domain.model.PodStatus
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
+import dev.hridaya.kubenexus.presentation.common.components.segmentedListItemColors
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 /**
@@ -61,12 +60,12 @@ fun PortForwardDialog(
 
     LaunchedEffect(selectedRemote) {
         selectedRemote?.let { remote ->
-            localPortInput = defaultLocalPort(remote).toString()
+            localPortInput = defaultLocalPort(remote, uiState.takenLocalPorts).toString()
         }
     }
 
-    val takenLocalPorts = uiState.activeForwards.map { it.localPort }.toSet()
-    val localPortError = validateLocalPort(localPortInput, takenLocalPorts)
+    val localPortError = validateLocalPort(localPortInput, uiState.takenLocalPorts)
+    CloseWhenStarted(uiState = uiState, onClose = onDismiss)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -99,22 +98,6 @@ fun PortForwardDialog(
                         text = message,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
-                    )
-                }
-
-                if (uiState.activeForwards.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(12.dp))
-                    PortForwardSessionList(
-                        forwards = uiState.activeForwards,
-                        onStopClick = { handleId ->
-                            onAction(
-                                PortForwardUiAction.StopForward(
-                                    handleId
-                                )
-                            )
-                        },
                     )
                 }
             }
@@ -178,32 +161,22 @@ private fun RemotePortSection(
             return@Column
         }
 
-        targets.forEach { target ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectable(
-                        selected = target.remotePort == selectedRemote,
-                        role = Role.RadioButton,
-                        onClick = { onSelect(target.remotePort) },
-                    )
-                    .padding(vertical = 2.dp),
-            ) {
-                RadioButton(selected = target.remotePort == selectedRemote, onClick = null)
-                Column {
+        Spacer(modifier = Modifier.height(8.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            targets.forEachIndexed { index, target ->
+                val selected = target.remotePort == selectedRemote
+                SegmentedListItem(
+                    selected = selected,
+                    onClick = { onSelect(target.remotePort) },
+                    shapes = ListItemDefaults.segmentedShapes(index = index, count = targets.size),
+                    colors = segmentedListItemColors(),
+                    leadingContent = { RadioButton(selected = selected, onClick = null) },
+                    supportingContent = target.hostHint?.let { hint -> { Text(hint) } },
+                ) {
                     Text(
                         text = "${target.containerName}: ${target.remoteLabel}",
-                        style = MaterialTheme.typography.bodyMedium,
                         fontFamily = FontFamily.Monospace,
                     )
-                    target.hostHint?.let { hint ->
-                        Text(
-                            text = hint,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
             }
         }

@@ -79,8 +79,8 @@ fun defaultLocalPort(remotePort: Int, takenPorts: Set<Int> = emptySet()): Int {
 
 /**
  * Validates a local port text field. Returns null when acceptable, otherwise a
- * user-facing message. [takenLocalPorts] holds ports already forwarded on this
- * screen; binding the same local port twice can never succeed.
+ * user-facing message. [takenLocalPorts] holds ports already forwarded anywhere on
+ * this device; binding the same local port twice can never succeed.
  */
 fun validateLocalPort(rawInput: String, takenLocalPorts: Set<Int>): String? {
     val text = rawInput.trim()

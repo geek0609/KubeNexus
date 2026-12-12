@@ -1,7 +1,7 @@
 package dev.hridaya.kubenexus.presentation.services.detail.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -9,17 +9,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,9 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,8 +37,9 @@ import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
+import dev.hridaya.kubenexus.presentation.common.components.segmentedListItemColors
 import dev.hridaya.kubenexus.presentation.portforward.ActivePortForward
-import dev.hridaya.kubenexus.presentation.portforward.PortForwardSessionList
+import dev.hridaya.kubenexus.presentation.portforward.CloseWhenStarted
 import dev.hridaya.kubenexus.presentation.portforward.PortForwardStatus
 import dev.hridaya.kubenexus.presentation.portforward.PortForwardUiState
 import dev.hridaya.kubenexus.presentation.portforward.defaultLocalPort
@@ -52,12 +51,11 @@ fun ServicePortForwardDialog(
     service: ServiceDetails,
     uiState: PortForwardUiState,
     onStart: (localPort: Int, servicePort: Int) -> Unit,
-    onStop: (handleId: String) -> Unit,
     onDismissError: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val ports = service.ports
-    val takenLocalPorts = uiState.activeForwards.map { it.localPort }.toSet()
+    val takenLocalPorts = uiState.takenLocalPorts
     var selectedPort by remember(ports) {
         mutableStateOf(ports.firstOrNull()?.port)
     }
@@ -68,15 +66,7 @@ fun ServicePortForwardDialog(
         )
     }
 
-    var wasStarting by remember { mutableStateOf(false) }
-    LaunchedEffect(uiState.isStarting, uiState.error, uiState.activeForwards.size) {
-        if (wasStarting && !uiState.isStarting && uiState.error == null) {
-            selectedPort?.let { port ->
-                localPortInput = defaultLocalPort(port, takenLocalPorts).toString()
-            }
-        }
-        wasStarting = uiState.isStarting
-    }
+    CloseWhenStarted(uiState = uiState, onClose = onDismiss)
 
     LaunchedEffect(selectedPort) {
         selectedPort?.let { port ->
@@ -123,16 +113,6 @@ fun ServicePortForwardDialog(
                         text = message,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
-                    )
-                }
-
-                if (uiState.activeForwards.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(12.dp))
-                    PortForwardSessionList(
-                        forwards = uiState.activeForwards,
-                        onStopClick = onStop,
                     )
                 }
             }
@@ -191,37 +171,24 @@ private fun ServicePortsSection(
             return@Column
         }
 
-        ports.forEach { port ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectable(
-                        selected = port.port == selectedPort,
-                        role = Role.RadioButton,
-                        onClick = { onSelect(port.port) },
-                    )
-                    .padding(vertical = 2.dp),
-            ) {
-                RadioButton(selected = port.port == selectedPort, onClick = null)
-                Column {
-                    val targetText = if (port.targetPort > 0 && port.targetPort != port.port) {
-                        "${port.port} \u2192 ${port.targetPort}/${port.protocol}"
-                    } else {
-                        "${port.port}/${port.protocol}"
-                    }
-                    Text(
-                        text = targetText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontFamily = FontFamily.Monospace,
-                    )
-                    port.name?.let { name ->
-                        Text(
-                            text = name,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+        Spacer(modifier = Modifier.height(8.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            ports.forEachIndexed { index, port ->
+                val selected = port.port == selectedPort
+                val targetText = if (port.targetPort > 0 && port.targetPort != port.port) {
+                    "${port.port} \u2192 ${port.targetPort}/${port.protocol}"
+                } else {
+                    "${port.port}/${port.protocol}"
+                }
+                SegmentedListItem(
+                    selected = selected,
+                    onClick = { onSelect(port.port) },
+                    shapes = ListItemDefaults.segmentedShapes(index = index, count = ports.size),
+                    colors = segmentedListItemColors(),
+                    leadingContent = { RadioButton(selected = selected, onClick = null) },
+                    supportingContent = port.name?.let { name -> { Text(name) } },
+                ) {
+                    Text(text = targetText, fontFamily = FontFamily.Monospace)
                 }
             }
         }
@@ -305,7 +272,6 @@ private fun ServicePortForwardDialogPreview() {
                 ),
             ),
             onStart = { _, _ -> },
-            onStop = {},
             onDismissError = {},
             onDismiss = {},
         )

@@ -8,9 +8,11 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.hridaya.kubenexus.data.R
 import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
+import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -32,7 +34,7 @@ class PortForwardNotificationManager @Inject constructor(
     private fun createNotificationChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Port Forwarding",
+            "Port forwarding",
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
             description = "Shows active Kubernetes port-forwarding sessions"
@@ -66,43 +68,64 @@ class PortForwardNotificationManager @Inject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val summaryText = if (activeSessions.isEmpty()) {
-            "Port forwarding active"
-        } else if (activeSessions.size == 1) {
-            val session = activeSessions.first()
-            "127.0.0.1:${session.localPort} \u2192 ${session.targetName}:${session.remotePort}"
-        } else {
-            "${activeSessions.size} active sessions (${activeSessions.joinToString { "${it.localPort}" }})"
-        }
-
-        val bigText = buildString {
-            if (activeSessions.isEmpty()) {
-                append("Waiting for port-forward connections...")
-            } else {
-                activeSessions.forEachIndexed { index, s ->
-                    if (index > 0) append("\n")
-                    append("• 127.0.0.1:${s.localPort} \u2192 ${s.targetName}:${s.remotePort} (${s.namespace})")
-                }
-            }
-        }
-
-        return NotificationCompat.Builder(context, CHANNEL_ID)
+        val single = activeSessions.singleOrNull()
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             // Status bar icons are drawn as alpha masks; the full-colour launcher icon
             // rendered as a solid blob.
             .setSmallIcon(R.drawable.ic_stat_port_forward)
-            .setContentTitle("Port Forwarding Active (${activeSessions.size})")
-            .setContentText(summaryText)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
             .setContentIntent(contentIntent)
-            .addAction(
-                android.R.drawable.ic_menu_close_clear_cancel,
-                "Stop All",
-                stopIntent,
-            )
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .build()
+
+        when {
+            single != null -> {
+                builder
+                    .setContentTitle("Forwarding 127.0.0.1:${single.localPort}")
+                    .setContentText(single.routeLabel())
+                    .setSubText(single.namespace)
+                if (single.status == PortForwardSessionStatus.READY) {
+                    val openIntent = PendingIntent.getActivity(
+                        context,
+                        3,
+                        Intent(Intent.ACTION_VIEW, "http://127.0.0.1:${single.localPort}".toUri()),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    )
+                    builder.addAction(android.R.drawable.ic_menu_view, "Open in browser", openIntent)
+                }
+                builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop", stopIntent)
+            }
+
+            else -> {
+                val count = activeSessions.size
+                val inbox = NotificationCompat.InboxStyle()
+                activeSessions.forEach { session ->
+                    inbox.addLine("${session.localPort}  ${session.routeLabel()}")
+                }
+                builder
+                    .setContentTitle(if (count == 0) "Port forwarding" else "Forwarding $count ports")
+                    .setContentText(
+                        if (count == 0) "Starting\u2026"
+                        else activeSessions.joinToString { "127.0.0.1:${it.localPort}" },
+                    )
+                    .setStyle(inbox)
+                    .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop all", stopIntent)
+            }
+        }
+        return builder.build()
+    }
+
+    /** "→ web:3000", with the tunnel's state when it is not simply up. */
+    private fun ActivePortForwardSession.routeLabel(): String {
+        val route = "\u2192 $targetName:$remotePort"
+        return when (status) {
+            PortForwardSessionStatus.STARTING -> "$route \u00b7 connecting"
+            PortForwardSessionStatus.ERROR -> "$route \u00b7 reconnecting"
+            else -> route
+        }
     }
 
     /**

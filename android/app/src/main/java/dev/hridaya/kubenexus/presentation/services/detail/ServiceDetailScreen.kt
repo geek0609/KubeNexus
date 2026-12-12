@@ -21,10 +21,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,7 +43,8 @@ import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.ObjectMetadataCard
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.rememberNotificationPermissionRequest
-import dev.hridaya.kubenexus.presentation.portforward.ActivePortForwardChipsRow
+import dev.hridaya.kubenexus.presentation.portforward.ActivePortForward
+import dev.hridaya.kubenexus.presentation.portforward.ForwardedPortsSection
 import dev.hridaya.kubenexus.presentation.portforward.PortForwardUiState
 import dev.hridaya.kubenexus.presentation.services.detail.components.ServiceEventsCard
 import dev.hridaya.kubenexus.presentation.services.detail.components.ServiceExternalIpsCard
@@ -102,11 +103,11 @@ fun ServiceDetailScreen(
     onPortForwardStop: (handleId: String) -> Unit = {},
     onPortForwardDismissError: () -> Unit = {},
 ) {
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
+            MediumFlexibleTopAppBar(
                 title = {
                     Text(
                         text = uiState.serviceName,
@@ -139,14 +140,6 @@ fun ServiceDetailScreen(
             Column(
                 modifier = Modifier.fillMaxSize(),
             ) {
-                if (portForwardUiState.activeForwards.isNotEmpty()) {
-                    ActivePortForwardChipsRow(
-                        forwards = portForwardUiState.activeForwards,
-                        onStopClick = onPortForwardStop,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    )
-                }
-
                 when {
                     uiState.isLoading -> {
                         Box(
@@ -199,6 +192,8 @@ fun ServiceDetailScreen(
                             service = service,
                             lastRefreshedAt = uiState.lastRefreshedAt,
                             staleNotice = uiState.staleNotice,
+                            forwards = portForwardUiState.activeForwards,
+                            onPortForwardStop = onPortForwardStop,
                             onPortForwardClick = {
                                 onAction(
                                     ServiceDetailUiAction.ShowPortForwardDialog(
@@ -219,7 +214,6 @@ fun ServiceDetailScreen(
             service = uiState.service,
             uiState = portForwardUiState,
             onStart = onPortForwardStart,
-            onStop = onPortForwardStop,
             onDismissError = onPortForwardDismissError,
             onDismiss = { onAction(ServiceDetailUiAction.ShowPortForwardDialog(false)) },
         )
@@ -231,6 +225,8 @@ private fun ServiceDetailContent(
     service: ServiceDetails,
     onPortForwardClick: () -> Unit,
     modifier: Modifier = Modifier,
+    forwards: List<ActivePortForward> = emptyList(),
+    onPortForwardStop: (handleId: String) -> Unit = {},
     lastRefreshedAt: Long? = null,
     staleNotice: String? = null,
 ) {
@@ -269,6 +265,14 @@ private fun ServiceDetailContent(
             Text(
                 text = "Port Forward",
                 style = MaterialTheme.typography.labelLarge,
+            )
+        }
+
+        if (forwards.isNotEmpty()) {
+            ForwardedPortsSection(
+                forwards = forwards,
+                onStopClick = onPortForwardStop,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
 

@@ -134,6 +134,25 @@ class ServicePortForwardViewModelTest {
         assertEquals(80, forward.remotePort)
     }
 
+    @Test
+    fun `local ports held by forwards to other targets and clusters count as taken`() =
+        runTest(testDispatcher) {
+            runCurrent()
+            sessionManager.startPodForward(
+                rawKubeconfig = "fake-kubeconfig",
+                namespace = "other",
+                podName = "api-pod",
+                localPort = 2080,
+                remotePort = 80,
+                clusterId = "another-cluster",
+            )
+            runCurrent()
+
+            val state = viewModel.uiState.value
+            assertEquals(emptyList<Any>(), state.activeForwards)
+            assertEquals(setOf(2080), state.takenLocalPorts)
+        }
+
     private class FakePortForwardRepository : PortForwardRepository {
         var nextId = 1
         override fun start(

@@ -61,9 +61,10 @@ class ServicePortForwardViewModel @AssistedInject constructor(
 
         viewModelScope.launch {
             // Forwards are tracked process-wide; only show the ones opened on this cluster.
-            combine(observePortForwardSessions(), activeClusterId) { allSessions, clusterId ->
-                allSessions.filter { it.clusterId == clusterId }
-            }.collect { allSessions ->
+            combine(observePortForwardSessions(), activeClusterId) { sessions, clusterId ->
+                sessions to clusterId
+            }.collect { (sessions, clusterId) ->
+                val allSessions = sessions.filter { it.clusterId == clusterId }
                 val serviceForwards = allSessions
                     .filter {
                         it.namespace == namespace &&
@@ -87,7 +88,11 @@ class ServicePortForwardViewModel @AssistedInject constructor(
                             message = session.message,
                         )
                     }
-                _uiState.update { it.copy(activeForwards = serviceForwards) }
+                // Local ports are device-wide, so every active forward holds one.
+                val takenLocalPorts = sessions.filter { it.isActive }.mapTo(HashSet()) { it.localPort }
+                _uiState.update {
+                    it.copy(activeForwards = serviceForwards, takenLocalPorts = takenLocalPorts)
+                }
             }
         }
     }
