@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.domain.usecase.AddFavouriteResourceUseCase
+import dev.hridaya.kubenexus.domain.usecase.MoveFavouriteResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveFavouriteResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.RemoveFavouriteResourceUseCase
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
@@ -21,6 +22,7 @@ class FavouritesViewModel @Inject constructor(
     observeFavouriteResources: ObserveFavouriteResourcesUseCase,
     private val addFavouriteResource: AddFavouriteResourceUseCase,
     private val removeFavouriteResource: RemoveFavouriteResourceUseCase,
+    private val moveFavouriteResource: MoveFavouriteResourceUseCase,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
@@ -33,6 +35,7 @@ class FavouritesViewModel @Inject constructor(
         when (action) {
             is FavouritesUiAction.AddFavourite -> addFavourite(action.presentation)
             is FavouritesUiAction.RemoveFavourite -> removeFavourite(action.presentation)
+            is FavouritesUiAction.MoveFavourite -> moveFavourite(action.presentation, action.toIndex)
         }
     }
 
@@ -45,6 +48,12 @@ class FavouritesViewModel @Inject constructor(
     private fun removeFavourite(presentation: ResourcePresentation<*>) {
         viewModelScope.launch(dispatcherProvider.main) {
             removeFavouriteResource(presentation.kind.type.key)
+        }
+    }
+
+    private fun moveFavourite(presentation: ResourcePresentation<*>, toIndex: Int) {
+        viewModelScope.launch(dispatcherProvider.main) {
+            moveFavouriteResource(presentation.kind.type.key, toIndex)
         }
     }
 }

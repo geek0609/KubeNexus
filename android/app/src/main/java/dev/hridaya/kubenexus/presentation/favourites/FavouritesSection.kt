@@ -1,8 +1,13 @@
 package dev.hridaya.kubenexus.presentation.favourites
 
+import androidx.compose.animation.animateBounds
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,14 +47,26 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -65,6 +82,8 @@ import kotlinx.coroutines.launch
 
 private val MIN_CELL_WIDTH = 84.dp
 private val CELL_GAP = 8.dp
+private val ROW_GAP = 16.dp
+private const val DRAG_SCALE = 1.1f
 
 /** Home category of favourite resources. Shows nothing while [favourites] is null (not loaded yet). */
 @Composable
@@ -74,6 +93,7 @@ fun FavouritesSection(
     onOpenResources: (ResourcePresentation<*>) -> Unit,
     onAddFavourite: (ResourcePresentation<*>) -> Unit,
     onRemoveFavourite: (ResourcePresentation<*>) -> Unit,
+    onMoveFavourite: (ResourcePresentation<*>, toIndex: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (favourites == null) return
@@ -96,64 +116,193 @@ fun FavouritesSection(
         if (favourites.isEmpty()) {
             EmptyFavouritesView(onAdd = { showEditSheet = true })
         } else {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val columns =
-                    ((maxWidth + CELL_GAP) / (MIN_CELL_WIDTH + CELL_GAP)).toInt().coerceAtLeast(1)
-                FlowRow(
-                    maxItemsInEachRow = columns,
-                    horizontalArrangement = Arrangement.spacedBy(CELL_GAP),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 4.dp),
-                ) {
-                    favourites.forEach { presentation ->
-                        key(presentation.kind.type.key) {
-                            FavouriteRoundButton(
-                                presentation = presentation,
-                                onOpen = { onOpenResources(presentation) },
-                                onRemove = { onRemoveFavourite(presentation) },
-                                modifier = Modifier.weight(1f),
+            FavouritesGrid(
+                favourites = favourites,
+                onOpenResources = onOpenResources,
+                onRemoveFavourite = onRemoveFavourite,
+                onMoveFavourite = onMoveFavourite,
+                onEdit = { showEditSheet = true },
+            )
+        }
+    }
+}
+
+/**
+ * Launcher-style grid: long-press an item for its menu, or long-press and drag it to a new slot
+ * while the others slide out of the way. The new order is saved on release.
+ */
+@Composable
+private fun FavouritesGrid(
+    favourites: List<ResourcePresentation<*>>,
+    onOpenResources: (ResourcePresentation<*>) -> Unit,
+    onRemoveFavourite: (ResourcePresentation<*>) -> Unit,
+    onMoveFavourite: (ResourcePresentation<*>, toIndex: Int) -> Unit,
+    onEdit: () -> Unit,
+) {
+    var order by remember(favourites) { mutableStateOf(favourites) }
+    var menuKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var dragKey by remember { mutableStateOf<String?>(null) }
+    val dragOffset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val columns =
+            ((maxWidth + CELL_GAP) / (MIN_CELL_WIDTH + CELL_GAP)).toInt().coerceAtLeast(1)
+        LookaheadScope {
+            FlowRow(
+                maxItemsInEachRow = columns,
+                horizontalArrangement = Arrangement.spacedBy(CELL_GAP),
+                verticalArrangement = Arrangement.spacedBy(ROW_GAP),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 4.dp)
+                    .pointerInput(favourites, columns) {
+                        val gap = CELL_GAP.toPx()
+                        val rowGap = ROW_GAP.toPx()
+                        // Every cell has the same size: the grid holds the favourites plus Edit.
+                        fun cell(): Size {
+                            val rows = (favourites.size + columns) / columns
+                            return Size(
+                                (size.width - gap * (columns - 1)) / columns,
+                                (size.height - rowGap * (rows - 1)) / rows,
                             )
                         }
+
+                        fun slotAt(position: Offset): Int {
+                            val cell = cell()
+                            val col = (position.x / (cell.width + gap)).toInt().coerceIn(0, columns - 1)
+                            val row = (position.y / (cell.height + rowGap)).toInt().coerceAtLeast(0)
+                            return row * columns + col
+                        }
+
+                        fun origin(slot: Int): Offset {
+                            val cell = cell()
+                            return Offset(
+                                slot % columns * (cell.width + gap),
+                                slot / columns * (cell.height + rowGap),
+                            )
+                        }
+
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val longPress =
+                                awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+                            val startSlot = slotAt(longPress.position)
+                            val dragged = order.getOrNull(startSlot) ?: return@awaitEachGesture
+                            val grab = longPress.position - origin(startSlot)
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            menuKey = dragged.kind.type.key
+                            dragKey = dragged.kind.type.key
+                            scope.launch { dragOffset.snapTo(Offset.Zero) }
+
+                            var moved = false
+                            while (true) {
+                                // Initial pass: consumed before the item sees it, so releasing a held item never clicks it.
+                                val change = awaitPointerEvent(PointerEventPass.Initial).changes
+                                    .firstOrNull { it.id == longPress.id } ?: break
+                                change.consume()
+                                if (!change.pressed) break
+                                if (!moved && (change.position - longPress.position).getDistance() > viewConfiguration.touchSlop) {
+                                    moved = true
+                                    menuKey = null
+                                }
+                                if (moved) {
+                                    val target = slotAt(change.position).coerceAtMost(order.lastIndex)
+                                    val from = order.indexOf(dragged)
+                                    if (target != from) {
+                                        order = order.toMutableList().apply { add(target, removeAt(from)) }
+                                    }
+                                    val offset = change.position - grab - origin(target)
+                                    scope.launch { dragOffset.snapTo(offset) }
+                                }
+                            }
+
+                            val toIndex = order.indexOf(dragged)
+                            if (toIndex != favourites.indexOf(dragged)) onMoveFavourite(dragged, toIndex)
+                            scope.launch {
+                                dragOffset.animateTo(Offset.Zero)
+                                dragKey = null
+                            }
+                        }
+                    },
+            ) {
+                order.forEachIndexed { index, presentation ->
+                    val itemKey = presentation.kind.type.key
+                    key(itemKey) {
+                        FavouriteRoundButton(
+                            presentation = presentation,
+                            menuExpanded = menuKey == itemKey,
+                            onShowMenu = { menuKey = itemKey },
+                            onDismissMenu = { menuKey = null },
+                            onOpen = { onOpenResources(presentation) },
+                            onRemove = { onRemoveFavourite(presentation) },
+                            onMoveLeft = if (index > 0) {
+                                { onMoveFavourite(presentation, index - 1) }
+                            } else null,
+                            onMoveRight = if (index < order.lastIndex) {
+                                { onMoveFavourite(presentation, index + 1) }
+                            } else null,
+                            modifier = Modifier
+                                .weight(1f)
+                                .then(
+                                    if (dragKey == itemKey) {
+                                        Modifier
+                                            .zIndex(1f)
+                                            .graphicsLayer {
+                                                translationX = dragOffset.value.x
+                                                translationY = dragOffset.value.y
+                                                scaleX = DRAG_SCALE
+                                                scaleY = DRAG_SCALE
+                                            }
+                                    } else {
+                                        Modifier.animateBounds(this@LookaheadScope)
+                                    }
+                                ),
+                        )
                     }
-                    EditRoundButton(
-                        onClick = { showEditSheet = true },
-                        modifier = Modifier.weight(1f)
-                    )
-                    repeat((columns - (favourites.size + 1) % columns) % columns) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
+                }
+                EditRoundButton(onClick = onEdit, modifier = Modifier.weight(1f))
+                repeat((columns - (order.size + 1) % columns) % columns) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
     }
 }
 
-/** Round button with icon inside and title label below. Long-pressing offers to remove it. */
+/**
+ * Round button with icon inside and title label below. [FavouritesGrid] handles long-press and
+ * drag; the semantics give TalkBack the same menu and moves.
+ */
 @Composable
 private fun FavouriteRoundButton(
     presentation: ResourcePresentation<*>,
+    menuExpanded: Boolean,
+    onShowMenu: () -> Unit,
+    onDismissMenu: () -> Unit,
     onOpen: () -> Unit,
     onRemove: () -> Unit,
+    onMoveLeft: (() -> Unit)?,
+    onMoveRight: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    var menuExpanded by rememberSaveable { mutableStateOf(false) }
-    val haptic = LocalHapticFeedback.current
-
     Box(modifier = modifier) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
-                .combinedClickable(
-                    onLongClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        menuExpanded = true
-                    },
-                    onLongClickLabel = "Show options",
-                    onClick = onOpen,
-                )
+                .clickable(onClick = onOpen)
+                .semantics {
+                    onLongClick(label = "Show options") {
+                        onShowMenu()
+                        true
+                    }
+                    customActions = listOfNotNull(
+                        onMoveLeft?.let { CustomAccessibilityAction("Move left") { it(); true } },
+                        onMoveRight?.let { CustomAccessibilityAction("Move right") { it(); true } },
+                    )
+                }
                 .padding(vertical = 4.dp),
         ) {
             FilledTonalIconButton(
@@ -182,14 +331,14 @@ private fun FavouriteRoundButton(
             )
         }
 
-        DropdownMenuPopup(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+        DropdownMenuPopup(expanded = menuExpanded, onDismissRequest = onDismissMenu) {
             DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
                 DropdownMenuItem(
                     shape = MenuDefaults.itemShape(0, 1).shape,
                     text = { Text("Remove from favourites") },
                     leadingIcon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null) },
                     onClick = {
-                        menuExpanded = false
+                        onDismissMenu()
                         onRemove()
                     },
                 )
@@ -407,6 +556,7 @@ private fun FavouritesSectionPreview() {
             onOpenResources = {},
             onAddFavourite = {},
             onRemoveFavourite = {},
+            onMoveFavourite = { _, _ -> },
         )
     }
 }
@@ -421,6 +571,7 @@ private fun FavouritesSectionEmptyPreview() {
             onOpenResources = {},
             onAddFavourite = {},
             onRemoveFavourite = {},
+            onMoveFavourite = { _, _ -> },
         )
     }
 }

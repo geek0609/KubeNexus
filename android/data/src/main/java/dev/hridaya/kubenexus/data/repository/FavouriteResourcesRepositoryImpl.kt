@@ -60,6 +60,18 @@ class FavouriteResourcesRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun moveFavourite(typeKey: String, toIndex: Int) {
+        withContext(dispatcherProvider.io) {
+            dataStore.edit { preferences ->
+                val current = preferences.favourites().toMutableList()
+                if (current.remove(typeKey)) {
+                    current.add(toIndex.coerceIn(0, current.size), typeKey)
+                    preferences[KEY_FAVOURITES] = current.joinToString(SEPARATOR)
+                }
+            }
+        }
+    }
+
     private fun requireStorable(typeKey: String) {
         require(typeKey.isNotBlank() && SEPARATOR !in typeKey) { "Not a resource type key: '$typeKey'" }
     }

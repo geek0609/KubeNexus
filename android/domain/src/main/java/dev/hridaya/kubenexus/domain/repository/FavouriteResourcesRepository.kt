@@ -15,4 +15,7 @@ interface FavouriteResourcesRepository {
     suspend fun addFavourite(typeKey: String)
 
     suspend fun removeFavourite(typeKey: String)
+
+    /** Moves favourite [typeKey] to [toIndex], clamped to the list; a key that is not a favourite changes nothing. */
+    suspend fun moveFavourite(typeKey: String, toIndex: Int)
 }

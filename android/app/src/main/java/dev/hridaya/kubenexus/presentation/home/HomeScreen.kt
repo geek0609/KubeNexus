@@ -96,6 +96,11 @@ fun HomeRoute(
                         )
                     )
                 },
+                onMoveFavourite = { presentation, toIndex ->
+                    favouritesViewModel.onAction(
+                        FavouritesUiAction.MoveFavourite(presentation, toIndex)
+                    )
+                },
             )
         }
     }

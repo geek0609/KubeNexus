@@ -2,6 +2,7 @@ package dev.hridaya.kubenexus.presentation.favourites
 
 import dev.hridaya.kubenexus.domain.repository.FavouriteResourcesRepository
 import dev.hridaya.kubenexus.domain.usecase.AddFavouriteResourceUseCase
+import dev.hridaya.kubenexus.domain.usecase.MoveFavouriteResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveFavouriteResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.RemoveFavouriteResourceUseCase
 import dev.hridaya.kubenexus.presentation.resources.kinds.DeploymentsPresentation
@@ -46,6 +47,7 @@ class FavouritesViewModelTest {
         ObserveFavouriteResourcesUseCase(repository),
         AddFavouriteResourceUseCase(repository),
         RemoveFavouriteResourceUseCase(repository),
+        MoveFavouriteResourceUseCase(repository),
         TestDispatcherProvider(testDispatcher),
     )
 
@@ -103,6 +105,10 @@ class FavouritesViewModelTest {
 
         override suspend fun removeFavourite(typeKey: String) {
             keys.value -= typeKey
+        }
+
+        override suspend fun moveFavourite(typeKey: String, toIndex: Int) {
+            keys.value = (keys.value - typeKey).toMutableList().apply { add(toIndex, typeKey) }
         }
     }
 }

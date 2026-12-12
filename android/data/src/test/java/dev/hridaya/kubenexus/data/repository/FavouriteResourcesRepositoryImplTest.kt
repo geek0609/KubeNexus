@@ -69,6 +69,18 @@ class FavouriteResourcesRepositoryImplTest {
         assertEquals(listOf(pods, deployments, services), repository.getFavouritesStream().first())
     }
 
+    @Test
+    fun `moving a favourite reorders it and a stray key changes nothing`() = testScope.runTest {
+        repository.moveFavourite(services, 0)
+        assertEquals(listOf(services, pods, deployments), repository.getFavouritesStream().first())
+
+        repository.moveFavourite(services, 99)
+        assertEquals(listOf(pods, deployments, services), repository.getFavouritesStream().first())
+
+        repository.moveFavourite("example.com/v1/gone", 0)
+        assertEquals(listOf(pods, deployments, services), repository.getFavouritesStream().first())
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun `a key that cannot be stored is refused`() = testScope.runTest {
         repository.addFavourite("apps/v1/deployments,v1/pods")
