@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -22,6 +23,7 @@ type mockPortForwardCallback struct {
 	readyHandleID string
 	readyPort     int32
 	readyCalled   bool
+	readyCount    int
 	errors        []string
 	stoppedReason string
 	stoppedCalled bool
@@ -42,6 +44,7 @@ func (m *mockPortForwardCallback) PortForwardReady(handleID string, localPort in
 	m.readyHandleID = handleID
 	m.readyPort = localPort
 	m.readyCalled = true
+	m.readyCount++
 	select {
 	case <-m.readyChan:
 	default:
@@ -65,6 +68,36 @@ func (m *mockPortForwardCallback) PortForwardStopped(handleID string, reason str
 	default:
 		close(m.stoppedChan)
 	}
+}
+
+// snapshot reads the callback's counters under its lock.
+func (m *mockPortForwardCallback) snapshot() (readyCount int, errors []string, stopped bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.readyCount, append([]string(nil), m.errors...), m.stoppedCalled
+}
+
+// waitUntil polls cond until it holds or the timeout passes.
+func waitUntil(t *testing.T, timeout time.Duration, what string, cond func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(timeout)
+	for !cond() {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s", what)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+// fastReconnect makes redials immediate for the duration of the test.
+func fastReconnect(t *testing.T) {
+	t.Helper()
+	prevDelay, prevHealthy := reconnectDelay, reconnectHealthyAfter
+	reconnectDelay = func(int) time.Duration { return time.Millisecond }
+	reconnectHealthyAfter = time.Hour
+	t.Cleanup(func() {
+		reconnectDelay, reconnectHealthyAfter = prevDelay, prevHealthy
+	})
 }
 
 type mockStream struct {
@@ -410,7 +443,111 @@ func TestStopPortForward_UnknownID(t *testing.T) {
 	}
 }
 
-func TestStartPortForward_PodConnectionDropped(t *testing.T) {
+func TestStartPortForward_ReconnectsAfterConnectionLost(t *testing.T) {
+	fastReconnect(t)
+	var mu sync.Mutex
+	var conns []*mockConnection
+	mockDialer := &mockPortForwardDialer{
+		dialFunc: func(protocols ...string) (httpstream.Connection, string, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			conn := newMockConnection()
+			conns = append(conns, conn)
+			return conn, portforward.PortForwardProtocolV1Name, nil
+		},
+	}
+	c := newTestClientWithMockDialer(t, mockDialer)
+	cb := newMockPortForwardCallback()
+	port := findFreePort(t)
+
+	handleID, err := c.StartPortForward("", "default", "my-pod", port, 80, cb)
+	if err != nil {
+		t.Fatalf("StartPortForward failed: %v", err)
+	}
+	<-cb.readyChan
+
+	// The pod side closes the tunnel, as client-go does after a refused connection.
+	mu.Lock()
+	_ = conns[0].Close()
+	mu.Unlock()
+
+	waitUntil(t, 2*time.Second, "the tunnel to come back", func() bool {
+		readyCount, _, _ := cb.snapshot()
+		return readyCount == 2
+	})
+	_, errs, stopped := cb.snapshot()
+	if stopped {
+		t.Fatal("forward reported stopped although it reconnected")
+	}
+	if len(errs) == 0 || !strings.Contains(errs[0], "reconnecting") {
+		t.Errorf("errors = %q, want a reconnecting notice", errs)
+	}
+
+	if err := c.StopPortForward(handleID); err != nil {
+		t.Fatalf("StopPortForward after reconnect failed: %v", err)
+	}
+	select {
+	case <-cb.stoppedChan:
+		if cb.stoppedReason != "stopped" {
+			t.Errorf("stoppedReason = %q, want 'stopped'", cb.stoppedReason)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for PortForwardStopped callback")
+	}
+}
+
+func TestStartPortForward_StopsWhenRedialsKeepFailing(t *testing.T) {
+	fastReconnect(t)
+	var mu sync.Mutex
+	dials := 0
+	first := newMockConnection()
+	mockDialer := &mockPortForwardDialer{
+		dialFunc: func(protocols ...string) (httpstream.Connection, string, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			dials++
+			if dials == 1 {
+				return first, portforward.PortForwardProtocolV1Name, nil
+			}
+			return nil, "", fmt.Errorf("pod gone")
+		},
+	}
+	c := newTestClientWithMockDialer(t, mockDialer)
+	cb := newMockPortForwardCallback()
+	port := findFreePort(t)
+
+	handleID, err := c.StartPortForward("", "default", "my-pod", port, 80, cb)
+	if err != nil {
+		t.Fatalf("StartPortForward failed: %v", err)
+	}
+	<-cb.readyChan
+
+	_ = first.Close()
+
+	select {
+	case <-cb.stoppedChan:
+		if cb.stoppedReason == "" || cb.stoppedReason == "stopped" {
+			t.Errorf("stoppedReason = %q, want the dial error", cb.stoppedReason)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for the forward to give up")
+	}
+	mu.Lock()
+	if want := 1 + reconnectAttempts; dials != want {
+		t.Errorf("dials = %d, want %d", dials, want)
+	}
+	mu.Unlock()
+
+	if err := c.StopPortForward(handleID); err == nil {
+		t.Error("expected StopPortForward to fail after the forward gave up, got nil")
+	}
+}
+
+func TestStopPortForward_DuringReconnectWait(t *testing.T) {
+	prevDelay := reconnectDelay
+	reconnectDelay = func(int) time.Duration { return time.Hour }
+	t.Cleanup(func() { reconnectDelay = prevDelay })
+
 	conn := newMockConnection()
 	mockDialer := &mockPortForwardDialer{
 		dialFunc: func(protocols ...string) (httpstream.Connection, string, error) {
@@ -425,25 +562,24 @@ func TestStartPortForward_PodConnectionDropped(t *testing.T) {
 	if err != nil {
 		t.Fatalf("StartPortForward failed: %v", err)
 	}
-
 	<-cb.readyChan
 
-	// Simulate server/pod closing the connection
 	_ = conn.Close()
+	waitUntil(t, 2*time.Second, "the reconnecting notice", func() bool {
+		_, errs, _ := cb.snapshot()
+		return len(errs) > 0
+	})
 
-	// Wait for PortForwardStopped callback
+	if err := c.StopPortForward(handleID); err != nil {
+		t.Fatalf("StopPortForward failed: %v", err)
+	}
 	select {
 	case <-cb.stoppedChan:
-		if cb.stoppedReason == "" {
-			t.Error("expected non-empty stoppedReason")
+		if cb.stoppedReason != "stopped" {
+			t.Errorf("stoppedReason = %q, want 'stopped'", cb.stoppedReason)
 		}
 	case <-time.After(2 * time.Second):
-		t.Fatal("timed out waiting for PortForwardStopped callback after connection close")
-	}
-
-	// Global registry should have removed the session
-	if err := c.StopPortForward(handleID); err == nil {
-		t.Error("expected StopPortForward to fail after session terminated due to disconnect, got nil")
+		t.Fatal("timed out waiting for PortForwardStopped callback")
 	}
 }
 

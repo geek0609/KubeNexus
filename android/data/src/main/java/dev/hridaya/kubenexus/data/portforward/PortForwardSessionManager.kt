@@ -85,7 +85,8 @@ class PortForwardSessionManager @Inject constructor(
     private val internalListener = object : PortForwardListener {
         override fun onPortForwardReady(handleId: String, localPort: Int) {
             updateSession(handleId, recordIfUnknown = true) {
-                if (it.isActive) it.copy(status = PortForwardSessionStatus.READY) else it
+                // Also fired when the engine reconnects a lost tunnel, ending its error state.
+                if (it.isActive) it.copy(status = PortForwardSessionStatus.READY, message = null) else it
             }
         }
 

@@ -80,7 +80,6 @@ type activeForwarder struct {
 	stopped     atomic.Bool
 	stoppedOnce sync.Once
 	readyOnce   sync.Once
-	forwarder   *portforward.PortForwarder
 	cb          PortForwardCallback
 	doneChan    chan struct{} // closed when the single owner goroutine finishes execution
 }
@@ -141,6 +140,14 @@ func (f *activeForwarder) fireReady(port int32) {
 			f.cb.PortForwardReady(f.handleID, port)
 		}
 	})
+}
+
+// fireReconnected reports a running forward whose tunnel came back after a lost
+// connection, so the session leaves the error state it was put in.
+func (f *activeForwarder) fireReconnected() {
+	if f.cb != nil && f.currentState() == stateRunning {
+		f.cb.PortForwardReady(f.handleID, f.localPort)
+	}
 }
 
 // fireError and fireStopped only report on a forward that started; before that, the
@@ -315,12 +322,6 @@ func (c *Client) StartPortForward(
 		dialerFactory = c.portForwardDialerFactory
 	}
 
-	dialer, err := dialerFactory(config, http.MethodPost, req.URL())
-	if err != nil {
-		globalRegistry.remove(handleID)
-		return "", fmt.Errorf("creating port forward dialer: %w", err)
-	}
-
 	ports := []string{fmt.Sprintf("%d:%d", localPort, remotePort)}
 	addresses := []string{"127.0.0.1"}
 
@@ -333,19 +334,31 @@ func (c *Client) StartPortForward(
 		},
 	}
 
-	pf, err := portforward.NewOnAddressesForStreaming(dialer, addresses, ports, stopChan, readyChan, nil, errOut)
+	// A PortForwarder serves one tunnel connection; reconnecting needs a fresh one.
+	newForwarder := func(ready chan struct{}) (*portforward.PortForwarder, error) {
+		dialer, err := dialerFactory(config, http.MethodPost, req.URL())
+		if err != nil {
+			return nil, fmt.Errorf("creating port forward dialer: %w", err)
+		}
+		pf, err := portforward.NewOnAddressesForStreaming(dialer, addresses, ports, stopChan, ready, nil, errOut)
+		if err != nil {
+			return nil, fmt.Errorf("initializing port forwarder: %w", err)
+		}
+		return pf, nil
+	}
+
+	pf, err := newForwarder(readyChan)
 	if err != nil {
 		globalRegistry.remove(handleID)
-		return "", fmt.Errorf("initializing port forwarder: %w", err)
+		return "", err
 	}
-	f.forwarder = pf
 
 	startErrChan := make(chan error, 1)
 
 	// Goroutine Ownership & Structured Concurrency:
 	// Exactly ONE owner goroutine is launched per StartPortForward call.
 	// This goroutine runs pf.ForwardPorts() until StopPortForward signals stopChan
-	// or an unrecoverable network failure occurs. It guarantees unregistration
+	// or reconnecting gives up (see runUntilStopped). It guarantees unregistration
 	// from globalRegistry, closure of doneChan, and invocation of the final
 	// PortForwardStopped callback.
 	go func() {
@@ -363,6 +376,7 @@ func (c *Client) StartPortForward(
 			return
 		}
 
+		forwardErr = f.runUntilStopped(forwardErr, newForwarder)
 		if f.isStopped() || errors.Is(forwardErr, errForwardEnded) {
 			f.fireStopped("stopped")
 			return
@@ -403,6 +417,79 @@ func (c *Client) StartPortForward(
 		// Unreachable: only this function moves the state to stateRunning.
 		return handleID, nil
 	}
+}
+
+// reconnectAttempts is how many redials in a row may fail to bring the tunnel up
+// before the forward gives up and stops.
+const reconnectAttempts = 5
+
+// reconnectDelay is the wait before a redial, growing with each quick loss: 0.5s, 1s,
+// 2s, 4s, then 8s. A variable so tests can shorten it.
+var reconnectDelay = func(backoff int) time.Duration {
+	return (500 * time.Millisecond) << (backoff - 1)
+}
+
+// reconnectHealthyAfter is how long a redialed tunnel must stay up before its next loss
+// is redialed without delay growth. A variable so tests can shorten it.
+var reconnectHealthyAfter = 10 * time.Second
+
+// runUntilStopped keeps a started forward alive. client-go closes the whole tunnel
+// connection when any single forwarded connection fails inside the pod (for example
+// "connection refused" because nothing listens on the remote port), so without this a
+// forward dies on the first bad request. It redials on the same local port until the
+// user stops the forward or reconnectAttempts redials in a row fail to come up, and
+// returns the error that ended the forward.
+func (f *activeForwarder) runUntilStopped(
+	forwardErr error,
+	newForwarder func(ready chan struct{}) (*portforward.PortForwarder, error),
+) error {
+	dialFailures, backoff := 0, 0
+	for !f.isStopped() && !errors.Is(forwardErr, errForwardEnded) && dialFailures < reconnectAttempts {
+		backoff = min(backoff+1, reconnectAttempts)
+		f.fireError(fmt.Sprintf("%v; reconnecting", forwardErr))
+		select {
+		case <-f.stopChan:
+			return errForwardEnded
+		case <-time.After(reconnectDelay(backoff)):
+		}
+
+		ready := make(chan struct{})
+		pf, err := newForwarder(ready)
+		if err != nil {
+			forwardErr = err
+			dialFailures++
+			continue
+		}
+		attemptDone := make(chan struct{})
+		go func() {
+			select {
+			case <-ready:
+				select {
+				case <-attemptDone: // already lost again; do not report it as up
+				default:
+					f.fireReconnected()
+				}
+			case <-attemptDone:
+			}
+		}()
+		started := time.Now()
+		forwardErr = pf.ForwardPorts()
+		close(attemptDone)
+		if forwardErr == nil {
+			forwardErr = errForwardEnded
+		}
+
+		select {
+		case <-ready:
+			dialFailures = 0
+			if time.Since(started) >= reconnectHealthyAfter {
+				backoff = 0
+			}
+		default:
+			dialFailures++
+		}
+	}
+	return forwardErr
 }
 
 // errForwardEnded stands in for a nil error from ForwardPorts, which means the
