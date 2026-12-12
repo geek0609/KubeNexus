@@ -1,8 +1,7 @@
 package dev.hridaya.kubenexus.presentation.home.components
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,9 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Schedule
@@ -36,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
@@ -112,9 +110,13 @@ fun HomeWorkloadsList(
                     modifier = Modifier.padding(top = GROUP_SPACING),
                 )
             }
+            val segments = accordionSegments(
+                groups = customGroups.map { (apiGroup, resources) -> apiGroup to resources.size },
+                isOpen = { it in expandedGroups },
+            )
             customGroups.forEach { (apiGroup, resources) ->
                 val expanded = apiGroup in expandedGroups
-                val count = if (expanded) resources.size + 1 else 1
+                val segment = segments.getValue(apiGroup)
                 item(key = "custom/$apiGroup", contentType = "accordion") {
                     AccordionHeader(
                         title = apiGroup,
@@ -124,14 +126,14 @@ fun HomeWorkloadsList(
                             expandedGroups =
                                 if (expanded) expandedGroups - apiGroup else expandedGroups + apiGroup
                         },
-                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = count),
+                        shapes = segment.shapes(),
                         modifier = Modifier
                             .animateItem(
                                 fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                                 placementSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                                 fadeOutSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                             )
-                            .padding(top = ACCORDION_SPACING),
+                            .padding(top = if (segment.index == 0) ACCORDION_SPACING else 0.dp),
                     )
                 }
                 if (expanded) {
@@ -145,10 +147,7 @@ fun HomeWorkloadsList(
                             subtitle = presentation.description,
                             icon = null,
                             onClick = { onOpenResources(presentation) },
-                            shapes = ListItemDefaults.segmentedShapes(
-                                index = index + 1,
-                                count = count
-                            ),
+                            shapes = segment.shapes(child = index),
                             modifier = Modifier.animateItem(
                                 fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                                 placementSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
@@ -160,6 +159,44 @@ fun HomeWorkloadsList(
             }
         }
     }
+}
+
+/** Where an accordion's header sits in its segmented block; its open rows follow it. */
+internal data class AccordionSegment(val index: Int, val count: Int) {
+    @Composable
+    fun shapes(child: Int? = null): ListItemShapes = ListItemDefaults.segmentedShapes(
+        index = if (child == null) index else index + 1 + child,
+        count = count,
+    )
+}
+
+/**
+ * Lays accordions out as segmented blocks: a run of collapsed headers joins into one block,
+ * and an open group (its header plus its [groups] row count) stands alone.
+ */
+internal fun <K> accordionSegments(
+    groups: List<Pair<K, Int>>,
+    isOpen: (K) -> Boolean,
+): Map<K, AccordionSegment> {
+    val blocks = mutableListOf<MutableList<Pair<K, Int>>>()
+    for (group in groups) {
+        val last = blocks.lastOrNull()
+        if (last == null || isOpen(group.first) || isOpen(last.first().first)) {
+            blocks += mutableListOf(group)
+        } else {
+            last += group
+        }
+    }
+    val segments = mutableMapOf<K, AccordionSegment>()
+    for (block in blocks) {
+        val count = block.sumOf { (key, rows) -> if (isOpen(key)) rows + 1 else 1 }
+        var index = 0
+        for ((key, rows) in block) {
+            segments[key] = AccordionSegment(index, count)
+            index += if (isOpen(key)) rows + 1 else 1
+        }
+    }
+    return segments
 }
 
 private val GROUP_SPACING = 10.dp
@@ -187,17 +224,17 @@ internal fun AccordionHeader(
             if (expanded) collapse { onClick(); true } else expand { onClick(); true }
         },
         trailing = {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest, CircleShape),
-            ) {
-                Icon(
-                    imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                    contentDescription = null,
-                )
-            }
+            val rotation by animateFloatAsState(
+                targetValue = if (expanded) 180f else 0f,
+                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                label = "accordion_chevron",
+            )
+            Icon(
+                imageVector = Icons.Filled.ExpandMore,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.rotate(rotation),
+            )
         },
     )
 }

@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.home.components.AccordionHeader
 import dev.hridaya.kubenexus.presentation.home.components.ResourcePreferenceCard
+import dev.hridaya.kubenexus.presentation.home.components.accordionSegments
 import dev.hridaya.kubenexus.presentation.main.NAMESPACES
 import dev.hridaya.kubenexus.presentation.navigation.Screen
 import dev.hridaya.kubenexus.presentation.resources.ResourceRow
@@ -149,10 +150,14 @@ fun NamespaceResourcesScreen(
                     verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                     modifier = Modifier.fillMaxSize(),
                 ) {
+                    val segments = accordionSegments(
+                        groups = uiState.sections.map { it.presentation.kind.type.key to it.rows.size },
+                        isOpen = { it in expanded },
+                    )
                     uiState.sections.forEach { section ->
                         val key = section.presentation.kind.type.key
                         val isOpen = key in expanded
-                        val count = if (isOpen) section.rows.size + 1 else 1
+                        val segment = segments.getValue(key)
                         item(key = "section/$key", contentType = "section") {
                             AccordionHeader(
                                 title = section.presentation.title,
@@ -161,9 +166,9 @@ fun NamespaceResourcesScreen(
                                 onClick = {
                                     expanded = if (isOpen) expanded - key else expanded + key
                                 },
-                                shapes = ListItemDefaults.segmentedShapes(index = 0, count = count),
+                                shapes = segment.shapes(),
                                 icon = section.presentation.icon,
-                                modifier = Modifier.padding(top = 6.dp),
+                                modifier = Modifier.padding(top = if (segment.index == 0) 6.dp else 0.dp),
                             )
                         }
                         if (isOpen) {
@@ -177,10 +182,7 @@ fun NamespaceResourcesScreen(
                                     subtitle = row.summaryLine(),
                                     icon = null,
                                     onClick = { onOpenObject(section, row) },
-                                    shapes = ListItemDefaults.segmentedShapes(
-                                        index = index + 1,
-                                        count = count
-                                    ),
+                                    shapes = segment.shapes(child = index),
                                 )
                             }
                         }
