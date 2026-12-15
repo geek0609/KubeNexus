@@ -104,3 +104,8 @@ app(build-release assembleRelease)
 app(build-bundle bundleRelease)
 app(install-debug installDebug)
 app(install-release installRelease)
+
+add_custom_target(lint
+  COMMAND go vet ./...
+  COMMAND ${SDK_ENV} ${CMAKE_SOURCE_DIR}/android/gradlew -p ${CMAKE_SOURCE_DIR}/android lint
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/k8s-engine USES_TERMINAL VERBATIM)
