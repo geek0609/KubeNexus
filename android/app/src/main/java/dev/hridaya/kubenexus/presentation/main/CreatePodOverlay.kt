@@ -1,13 +1,10 @@
 package dev.hridaya.kubenexus.presentation.main
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
-import dev.hridaya.kubenexus.presentation.home.HomeUiAction
 import dev.hridaya.kubenexus.presentation.home.HomeViewModel
 import dev.hridaya.kubenexus.presentation.pods.create.CreatePodRoute
 import dev.hridaya.kubenexus.presentation.pods.create.CreatePodUiEffect
@@ -19,7 +16,6 @@ internal fun CreatePodOverlay(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val messenger = LocalAppMessenger.current
     val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
     val createPodViewModel: CreatePodViewModel = hiltViewModel(
         creationCallback = { factory: CreatePodViewModel.Factory ->
@@ -30,20 +26,8 @@ internal fun CreatePodOverlay(
             )
         },
     )
-    LaunchedEffect(createPodViewModel.effects) {
-        createPodViewModel.effects.collect { effect ->
-            when (effect) {
-                is CreatePodUiEffect.Created -> {
-                    onDismiss()
-                    messenger.show("Pod '${effect.podName}' created successfully")
-                    homeViewModel.onAction(HomeUiAction.RefreshWorkloads)
-                }
-
-                is CreatePodUiEffect.NamespaceCreated -> {
-                    messenger.show("Namespace created")
-                }
-            }
-        }
+    HandleCreateEffects(createPodViewModel.effects, homeViewModel, onDismiss) { effect ->
+        (effect as? CreatePodUiEffect.Created)?.let { "Pod '${it.podName}' created successfully" }
     }
     CreatePodRoute(
         viewModel = createPodViewModel,

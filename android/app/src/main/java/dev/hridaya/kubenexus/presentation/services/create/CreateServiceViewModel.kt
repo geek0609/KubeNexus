@@ -1,42 +1,32 @@
 package dev.hridaya.kubenexus.presentation.services.create
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
-import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.ServiceDraft
 import dev.hridaya.kubenexus.domain.usecase.CreateNamespaceUseCase
 import dev.hridaya.kubenexus.domain.usecase.CreateServiceUseCase
-import dev.hridaya.kubenexus.presentation.common.ALL_NAMESPACES_FILTER
-import dev.hridaya.kubenexus.presentation.common.CreateStep
-import dev.hridaya.kubenexus.presentation.common.NamespaceNameValidator
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import dev.hridaya.kubenexus.presentation.common.CreateFlowData
+import dev.hridaya.kubenexus.presentation.common.CreateFlowViewModel
 
-/**
- * Guided Service creation. The cluster id, starting namespace and known namespaces
- * are supplied by the host ([dev.hridaya.kubenexus.presentation.main.MainScreen])
- * from the Home state at creation time, mirroring the PodDetailViewModel
- * assisted pattern.
- */
+/** Guided Service creation; the host supplies the cluster, starting namespace and known namespaces. */
 @HiltViewModel(assistedFactory = CreateServiceViewModel.Factory::class)
 class CreateServiceViewModel @AssistedInject constructor(
-    @Assisted("clusterId") private val clusterId: String?,
+    @Assisted("clusterId") clusterId: String?,
     @Assisted("namespace") initialNamespace: String,
     @Assisted("availableNamespaces") initialAvailableNamespaces: List<String>,
     private val createServiceUseCase: CreateServiceUseCase,
-    private val createNamespaceUseCase: CreateNamespaceUseCase,
-    private val dispatcherProvider: DispatcherProvider,
-) : ViewModel() {
+    createNamespaceUseCase: CreateNamespaceUseCase,
+    dispatcherProvider: DispatcherProvider,
+) : CreateFlowViewModel<CreateServiceUiState, CreateServiceUiEffect>(
+    clusterId,
+    initialNamespace,
+    initialAvailableNamespaces,
+    createNamespaceUseCase,
+    dispatcherProvider,
+) {
 
     @AssistedFactory
     interface Factory {
@@ -47,199 +37,43 @@ class CreateServiceViewModel @AssistedInject constructor(
         ): CreateServiceViewModel
     }
 
-    private val _uiState = MutableStateFlow(
-        validated(
-            CreateServiceUiState(
-                namespace = initialNamespace.ifBlank { "default" },
-                availableNamespaces = initialAvailableNamespaces
-                    .filter { it.isNotBlank() && it != ALL_NAMESPACES_FILTER }
-                    .distinct(),
-            ),
-        ),
-    )
-    val uiState: StateFlow<CreateServiceUiState> = _uiState.asStateFlow()
-
-    private val _effects = Channel<CreateServiceUiEffect>(Channel.BUFFERED)
-    val effects = _effects.receiveAsFlow()
-
     fun onAction(action: CreateServiceUiAction) {
         when (action) {
+            is CreateServiceUiAction.NameChanged -> reduceField { it.copy(name = action.value) }
             is CreateServiceUiAction.NameChanged -> reduceField { it.copy(name = action.value) }
             is CreateServiceUiAction.SelectorAppChanged -> reduceField { it.copy(selectorApp = action.value) }
             is CreateServiceUiAction.PortChanged -> reduceField { it.copy(port = action.value) }
             is CreateServiceUiAction.TargetPortChanged -> reduceField { it.copy(targetPort = action.value) }
             is CreateServiceUiAction.ServiceTypeSelected -> reduceField { it.copy(serviceType = action.value) }
-            is CreateServiceUiAction.NamespaceSelected -> reduceField { it.copy(namespace = action.namespace) }
-
-            is CreateServiceUiAction.PreviewSubmitted -> previewYaml()
-
-            is CreateServiceUiAction.BackToFormClicked -> _uiState.update {
-                it.copy(step = CreateStep.FORM, errorMessage = null)
-            }
-
+            is CreateServiceUiAction.NamespaceSelected -> selectNamespace(action.namespace)
+            is CreateServiceUiAction.PreviewSubmitted -> preview()
+            is CreateServiceUiAction.BackToFormClicked -> backToForm()
             is CreateServiceUiAction.ApplySubmitted -> applyReviewedYaml()
-
-            is CreateServiceUiAction.ReviewedYamlChanged -> _uiState.update {
-                it.copy(reviewedYaml = action.value)
-            }
-
-            is CreateServiceUiAction.DismissError -> _uiState.update {
-                it.copy(errorMessage = null)
-            }
-
-            is CreateServiceUiAction.CreateNamespaceClicked -> _uiState.update {
-                it.copy(
-                    showCreateNamespaceDialog = true,
-                    newNamespaceName = "",
-                    newNamespaceError = null,
-                )
-            }
-
-            is CreateServiceUiAction.DismissCreateNamespaceClicked -> _uiState.update {
-                if (it.isCreatingNamespace) {
-                    it
-                } else {
-                    it.copy(showCreateNamespaceDialog = false, newNamespaceError = null)
-                }
-            }
-
-            is CreateServiceUiAction.NewNamespaceNameChanged -> _uiState.update {
-                it.copy(
-                    newNamespaceName = action.value,
-                    newNamespaceError = NamespaceNameValidator.errorFor(action.value),
-                )
-            }
-
+            is CreateServiceUiAction.ReviewedYamlChanged -> changeReviewedYaml(action.value)
+            is CreateServiceUiAction.DismissError -> dismissError()
+            is CreateServiceUiAction.CreateNamespaceClicked -> openCreateNamespace()
+            is CreateServiceUiAction.DismissCreateNamespaceClicked -> dismissCreateNamespace()
+            is CreateServiceUiAction.NewNamespaceNameChanged -> changeNewNamespaceName(action.value)
             is CreateServiceUiAction.CreateNamespaceSubmitted -> createNamespace()
-
             is CreateServiceUiAction.Reset -> resetForm()
         }
     }
 
-    /**
-     * Live validation: every edit revalidates the whole draft so errors clear as
-     * the user types. Input is never rewritten or discarded on failure.
-     */
-    private fun reduceField(transform: (CreateServiceUiState) -> CreateServiceUiState) {
-        _uiState.update { validated(transform(it)) }
-    }
+    override fun blank(flow: CreateFlowData) = CreateServiceUiState(flow = flow)
 
-    private fun previewYaml() {
-        val (draft, fullErrors) = draftWithErrors(_uiState.value, includeRequired = true)
-        if (fullErrors.isNotEmpty()) {
-            _uiState.update {
-                it.copy(
-                    hasSubmitted = true,
-                    fieldErrors = fullErrors,
-                    errorMessage = "Fix the highlighted fields to continue",
-                )
-            }
-            return
-        }
-        when (val result = createServiceUseCase.previewYaml(draft)) {
-            is Result.Success -> _uiState.update {
-                it.copy(
-                    step = CreateStep.REVIEW,
-                    generatedYaml = result.data,
-                    reviewedYaml = result.data,
-                    errorMessage = null,
-                )
-            }
+    override fun fieldErrors(state: CreateServiceUiState, includeRequired: Boolean) =
+        draftWithErrors(state, includeRequired).second
 
-            is Result.Error -> _uiState.update {
-                it.copy(errorMessage = PREVIEW_ERROR_MESSAGE)
-            }
-        }
-    }
+    override fun previewYaml(state: CreateServiceUiState) =
+        createServiceUseCase.previewYaml(draftWithErrors(state, includeRequired = true).first)
 
-    /**
-     * Applies exactly what the editor shows — never regenerates from the form —
-     * so the cluster can only receive what the user confirmed. On failure the
-     * REVIEW step, edited YAML and all form input are kept intact.
-     */
-    private fun applyReviewedYaml() {
-        val state = _uiState.value
-        if (state.isSubmitting || state.reviewedYaml.isBlank()) return
+    override suspend fun create(clusterId: String?, manifestYaml: String) =
+        createServiceUseCase(clusterId, manifestYaml)
 
-        val serviceName = state.name
+    override fun created(state: CreateServiceUiState) = CreateServiceUiEffect.Created(state.name)
 
-        _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
-        viewModelScope.launch(dispatcherProvider.io) {
-            when (val result = createServiceUseCase(clusterId, state.reviewedYaml)) {
-                is Result.Success -> {
-                    resetForm()
-                    _effects.send(CreateServiceUiEffect.Created(serviceName))
-                }
-
-                is Result.Error -> _uiState.update {
-                    val errorMsg = result.error.message.takeIf { msg -> msg.isNotBlank() }
-                        ?: APPLY_ERROR_MESSAGE
-                    it.copy(isSubmitting = false, errorMessage = errorMsg)
-                }
-            }
-        }
-    }
-
-    private fun createNamespace() {
-        val state = _uiState.value
-        if (state.isCreatingNamespace) return
-        val name = state.newNamespaceName.trim()
-        NamespaceNameValidator.errorFor(name)?.let { error ->
-            _uiState.update { it.copy(newNamespaceError = error) }
-            return
-        }
-
-        _uiState.update { it.copy(isCreatingNamespace = true, newNamespaceError = null) }
-        viewModelScope.launch(dispatcherProvider.io) {
-            when (val result = createNamespaceUseCase(clusterId, name)) {
-                is Result.Success -> {
-                    // Append without refetching and land the draft in the new namespace.
-                    _uiState.update { current ->
-                        validated(
-                            current.copy(
-                                showCreateNamespaceDialog = false,
-                                newNamespaceName = "",
-                                newNamespaceError = null,
-                                isCreatingNamespace = false,
-                                availableNamespaces =
-                                    (current.availableNamespaces + name).distinct(),
-                                namespace = name,
-                            ),
-                        )
-                    }
-                    _effects.send(CreateServiceUiEffect.NamespaceCreated)
-                }
-
-                is Result.Error -> _uiState.update {
-                    it.copy(
-                        isCreatingNamespace = false,
-                        newNamespaceError = result.error.message.ifBlank { NAMESPACE_ERROR_MESSAGE }
-                    )
-                }
-            }
-        }
-    }
-
-    /** Clears the form, keeping the namespace and the namespaces on offer. */
-    private fun resetForm() {
-        _uiState.update { current ->
-            validated(
-                CreateServiceUiState(
-                    namespace = current.namespace,
-                    availableNamespaces = current.availableNamespaces,
-                ),
-            )
-        }
-    }
-
-    private fun validated(state: CreateServiceUiState): CreateServiceUiState {
-        return state.copy(
-            fieldErrors = draftWithErrors(
-                state,
-                includeRequired = state.hasSubmitted
-            ).second
-        )
-    }
+    override val namespaceCreated = CreateServiceUiEffect.NamespaceCreated
+    override val applyErrorMessage = "Couldn't create the service. Please try again in a moment."
 
     /** Parses the ports safely; unparseable text becomes field errors instead of a crash. */
     private fun draftWithErrors(
@@ -280,14 +114,5 @@ class CreateServiceViewModel @AssistedInject constructor(
             }
         }
         return draft to errors
-    }
-
-    private companion object {
-        const val PREVIEW_ERROR_MESSAGE =
-            "Couldn't prepare the manifest preview. Please check your inputs and try again."
-        const val APPLY_ERROR_MESSAGE =
-            "Couldn't create the service. Please try again in a moment."
-        const val NAMESPACE_ERROR_MESSAGE =
-            "Couldn't create that namespace."
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hridaya.kubenexus.presentation.common.CreateFlowData
 import dev.hridaya.kubenexus.presentation.common.CreateStep
 import dev.hridaya.kubenexus.presentation.common.components.CreateNamespaceDialog
 import dev.hridaya.kubenexus.presentation.common.components.CreateReviewFields
@@ -131,9 +132,11 @@ private fun CreateDeploymentFormPreview() {
         CreateDeploymentScreen(
             uiState = CreateDeploymentUiState(
                 name = "my-web-app",
-                namespace = "default",
                 image = "nginx:1.27",
-                availableNamespaces = listOf("default", "kube-system", "monitoring"),
+                flow = CreateFlowData(
+                    namespace = "default",
+                    availableNamespaces = listOf("default", "kube-system", "monitoring"),
+                ),
             ),
             onAction = {},
             onNavigateBack = {},
@@ -148,12 +151,14 @@ private fun CreateDeploymentReviewPreview() {
         CreateDeploymentScreen(
             uiState = CreateDeploymentUiState(
                 name = "my-web-app",
-                namespace = "default",
                 image = "nginx:1.27",
-                step = CreateStep.REVIEW,
-                generatedYaml = DeploymentYamlPreviewSample,
-                reviewedYaml = DeploymentYamlPreviewSample,
-                availableNamespaces = listOf("default", "kube-system"),
+                flow = CreateFlowData(
+                    namespace = "default",
+                    step = CreateStep.REVIEW,
+                    generatedYaml = DeploymentYamlPreviewSample,
+                    reviewedYaml = DeploymentYamlPreviewSample,
+                    availableNamespaces = listOf("default", "kube-system"),
+                ),
             ),
             onAction = {},
             onNavigateBack = {},

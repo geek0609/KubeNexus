@@ -1,16 +1,13 @@
 package dev.hridaya.kubenexus.presentation.main
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.deployments.create.CreateDeploymentRoute
 import dev.hridaya.kubenexus.presentation.deployments.create.CreateDeploymentUiEffect
 import dev.hridaya.kubenexus.presentation.deployments.create.CreateDeploymentViewModel
-import dev.hridaya.kubenexus.presentation.home.HomeUiAction
 import dev.hridaya.kubenexus.presentation.home.HomeViewModel
 
 @Composable
@@ -19,7 +16,6 @@ internal fun CreateDeploymentOverlay(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val messenger = LocalAppMessenger.current
     val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
     val createDeploymentViewModel: CreateDeploymentViewModel = hiltViewModel(
         creationCallback = { factory: CreateDeploymentViewModel.Factory ->
@@ -30,20 +26,8 @@ internal fun CreateDeploymentOverlay(
             )
         },
     )
-    LaunchedEffect(createDeploymentViewModel.effects) {
-        createDeploymentViewModel.effects.collect { effect ->
-            when (effect) {
-                is CreateDeploymentUiEffect.Created -> {
-                    onDismiss()
-                    messenger.show("Deployment '${effect.deploymentName}' created successfully")
-                    homeViewModel.onAction(HomeUiAction.RefreshWorkloads)
-                }
-
-                is CreateDeploymentUiEffect.NamespaceCreated -> {
-                    messenger.show("Namespace created")
-                }
-            }
-        }
+    HandleCreateEffects(createDeploymentViewModel.effects, homeViewModel, onDismiss) { effect ->
+        (effect as? CreateDeploymentUiEffect.Created)?.let { "Deployment '${it.deploymentName}' created successfully" }
     }
     CreateDeploymentRoute(
         viewModel = createDeploymentViewModel,

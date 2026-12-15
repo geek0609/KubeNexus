@@ -1,42 +1,32 @@
 package dev.hridaya.kubenexus.presentation.deployments.create
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
-import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.DeploymentDraft
 import dev.hridaya.kubenexus.domain.usecase.CreateDeploymentUseCase
 import dev.hridaya.kubenexus.domain.usecase.CreateNamespaceUseCase
-import dev.hridaya.kubenexus.presentation.common.ALL_NAMESPACES_FILTER
-import dev.hridaya.kubenexus.presentation.common.CreateStep
-import dev.hridaya.kubenexus.presentation.common.NamespaceNameValidator
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import dev.hridaya.kubenexus.presentation.common.CreateFlowData
+import dev.hridaya.kubenexus.presentation.common.CreateFlowViewModel
 
-/**
- * Guided Deployment creation. The cluster id, starting namespace and
- * known namespaces are supplied by the host ([dev.hridaya.kubenexus.presentation.main.MainScreen])
- * from the Home state at creation time, mirroring the PodDetailViewModel
- * assisted pattern.
- */
+/** Guided Deployment creation; the host supplies the cluster, starting namespace and known namespaces. */
 @HiltViewModel(assistedFactory = CreateDeploymentViewModel.Factory::class)
 class CreateDeploymentViewModel @AssistedInject constructor(
-    @Assisted("clusterId") private val clusterId: String?,
+    @Assisted("clusterId") clusterId: String?,
     @Assisted("namespace") initialNamespace: String,
     @Assisted("availableNamespaces") initialAvailableNamespaces: List<String>,
     private val createDeploymentUseCase: CreateDeploymentUseCase,
-    private val createNamespaceUseCase: CreateNamespaceUseCase,
-    private val dispatcherProvider: DispatcherProvider,
-) : ViewModel() {
+    createNamespaceUseCase: CreateNamespaceUseCase,
+    dispatcherProvider: DispatcherProvider,
+) : CreateFlowViewModel<CreateDeploymentUiState, CreateDeploymentUiEffect>(
+    clusterId,
+    initialNamespace,
+    initialAvailableNamespaces,
+    createNamespaceUseCase,
+    dispatcherProvider,
+) {
 
     @AssistedFactory
     interface Factory {
@@ -47,201 +37,44 @@ class CreateDeploymentViewModel @AssistedInject constructor(
         ): CreateDeploymentViewModel
     }
 
-    private val _uiState = MutableStateFlow(
-        validated(
-            CreateDeploymentUiState(
-                namespace = initialNamespace.ifBlank { "default" },
-                availableNamespaces = initialAvailableNamespaces
-                    .filter { it.isNotBlank() && it != ALL_NAMESPACES_FILTER }
-                    .distinct(),
-            ),
-        ),
-    )
-    val uiState: StateFlow<CreateDeploymentUiState> = _uiState.asStateFlow()
-
-    private val _effects = Channel<CreateDeploymentUiEffect>(Channel.BUFFERED)
-    val effects = _effects.receiveAsFlow()
-
     fun onAction(action: CreateDeploymentUiAction) {
         when (action) {
+            is CreateDeploymentUiAction.NameChanged -> reduceField { it.copy(name = action.value) }
             is CreateDeploymentUiAction.NameChanged -> reduceField { it.copy(name = action.value) }
             is CreateDeploymentUiAction.ImageChanged -> reduceField { it.copy(image = action.value) }
             is CreateDeploymentUiAction.ReplicasChanged -> reduceField { it.copy(replicas = action.value) }
             is CreateDeploymentUiAction.ContainerPortChanged -> reduceField { it.copy(containerPort = action.value) }
             is CreateDeploymentUiAction.ServiceTypeSelected -> reduceField { it.copy(serviceType = action.serviceType) }
             is CreateDeploymentUiAction.ServicePortChanged -> reduceField { it.copy(servicePort = action.value) }
-            is CreateDeploymentUiAction.NamespaceSelected -> reduceField { it.copy(namespace = action.namespace) }
-
-            is CreateDeploymentUiAction.PreviewSubmitted -> previewYaml()
-
-            is CreateDeploymentUiAction.BackToFormClicked -> _uiState.update {
-                it.copy(step = CreateStep.FORM, errorMessage = null)
-            }
-
+            is CreateDeploymentUiAction.NamespaceSelected -> selectNamespace(action.namespace)
+            is CreateDeploymentUiAction.PreviewSubmitted -> preview()
+            is CreateDeploymentUiAction.BackToFormClicked -> backToForm()
             is CreateDeploymentUiAction.ApplySubmitted -> applyReviewedYaml()
-
-            is CreateDeploymentUiAction.ReviewedYamlChanged -> _uiState.update {
-                it.copy(reviewedYaml = action.value)
-            }
-
-            is CreateDeploymentUiAction.DismissError -> _uiState.update {
-                it.copy(errorMessage = null)
-            }
-
-            is CreateDeploymentUiAction.CreateNamespaceClicked -> _uiState.update {
-                it.copy(
-                    showCreateNamespaceDialog = true,
-                    newNamespaceName = "",
-                    newNamespaceError = null,
-                )
-            }
-
-            is CreateDeploymentUiAction.DismissCreateNamespaceClicked -> _uiState.update {
-                if (it.isCreatingNamespace) {
-                    it
-                } else {
-                    it.copy(showCreateNamespaceDialog = false, newNamespaceError = null)
-                }
-            }
-
-            is CreateDeploymentUiAction.NewNamespaceNameChanged -> _uiState.update {
-                it.copy(
-                    newNamespaceName = action.value,
-                    newNamespaceError = NamespaceNameValidator.errorFor(action.value),
-                )
-            }
-
+            is CreateDeploymentUiAction.ReviewedYamlChanged -> changeReviewedYaml(action.value)
+            is CreateDeploymentUiAction.DismissError -> dismissError()
+            is CreateDeploymentUiAction.CreateNamespaceClicked -> openCreateNamespace()
+            is CreateDeploymentUiAction.DismissCreateNamespaceClicked -> dismissCreateNamespace()
+            is CreateDeploymentUiAction.NewNamespaceNameChanged -> changeNewNamespaceName(action.value)
             is CreateDeploymentUiAction.CreateNamespaceSubmitted -> createNamespace()
-
             is CreateDeploymentUiAction.Reset -> resetForm()
         }
     }
 
-    /**
-     * Live validation: every edit revalidates the whole draft so errors clear as
-     * the user types. Input is never rewritten or discarded on failure.
-     */
-    private fun reduceField(transform: (CreateDeploymentUiState) -> CreateDeploymentUiState) {
-        _uiState.update { validated(transform(it)) }
-    }
+    override fun blank(flow: CreateFlowData) = CreateDeploymentUiState(flow = flow)
 
-    private fun previewYaml() {
-        val (draft, fullErrors) = draftWithErrors(_uiState.value, includeRequired = true)
-        if (fullErrors.isNotEmpty()) {
-            _uiState.update {
-                it.copy(
-                    hasSubmitted = true,
-                    fieldErrors = fullErrors,
-                    errorMessage = "Fix the highlighted fields to continue",
-                )
-            }
-            return
-        }
-        when (val result = createDeploymentUseCase.previewYaml(draft)) {
-            is Result.Success -> _uiState.update {
-                it.copy(
-                    step = CreateStep.REVIEW,
-                    generatedYaml = result.data,
-                    reviewedYaml = result.data,
-                    errorMessage = null,
-                )
-            }
+    override fun fieldErrors(state: CreateDeploymentUiState, includeRequired: Boolean) =
+        draftWithErrors(state, includeRequired).second
 
-            is Result.Error -> _uiState.update {
-                it.copy(errorMessage = result.error.message.takeIf { msg -> msg.isNotBlank() }
-                    ?: PREVIEW_ERROR_MESSAGE)
-            }
-        }
-    }
+    override fun previewYaml(state: CreateDeploymentUiState) =
+        createDeploymentUseCase.previewYaml(draftWithErrors(state, includeRequired = true).first)
 
-    /**
-     * Applies exactly what the editor shows — never regenerates from the form —
-     * so the cluster can only receive what the user confirmed. On failure the
-     * REVIEW step, edited YAML and all form input are kept intact.
-     */
-    private fun applyReviewedYaml() {
-        val state = _uiState.value
-        if (state.isSubmitting || state.reviewedYaml.isBlank()) return
+    override suspend fun create(clusterId: String?, manifestYaml: String) =
+        createDeploymentUseCase(clusterId, manifestYaml)
 
-        val deploymentName = state.name
+    override fun created(state: CreateDeploymentUiState) = CreateDeploymentUiEffect.Created(state.name)
 
-        _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
-        viewModelScope.launch(dispatcherProvider.io) {
-            when (val result = createDeploymentUseCase(clusterId, state.reviewedYaml)) {
-                is Result.Success -> {
-                    resetForm()
-                    _effects.send(CreateDeploymentUiEffect.Created(deploymentName))
-                }
-
-                is Result.Error -> _uiState.update {
-                    val errorMsg = result.error.message.takeIf { msg -> msg.isNotBlank() }
-                        ?: APPLY_ERROR_MESSAGE
-                    it.copy(isSubmitting = false, errorMessage = errorMsg)
-                }
-            }
-        }
-    }
-
-    private fun createNamespace() {
-        val state = _uiState.value
-        if (state.isCreatingNamespace) return
-        val name = state.newNamespaceName.trim()
-        NamespaceNameValidator.errorFor(name)?.let { error ->
-            _uiState.update { it.copy(newNamespaceError = error) }
-            return
-        }
-
-        _uiState.update { it.copy(isCreatingNamespace = true, newNamespaceError = null) }
-        viewModelScope.launch(dispatcherProvider.io) {
-            when (val result = createNamespaceUseCase(clusterId, name)) {
-                is Result.Success -> {
-                    // Append without refetching and land the draft in the new namespace.
-                    _uiState.update { current ->
-                        validated(
-                            current.copy(
-                                showCreateNamespaceDialog = false,
-                                newNamespaceName = "",
-                                newNamespaceError = null,
-                                isCreatingNamespace = false,
-                                availableNamespaces =
-                                    (current.availableNamespaces + name).distinct(),
-                                namespace = name,
-                            ),
-                        )
-                    }
-                    _effects.send(CreateDeploymentUiEffect.NamespaceCreated)
-                }
-
-                is Result.Error -> _uiState.update {
-                    it.copy(
-                        isCreatingNamespace = false,
-                        newNamespaceError = result.error.message.ifBlank { NAMESPACE_ERROR_MESSAGE },
-                    )
-                }
-            }
-        }
-    }
-
-    /** Clears the form, keeping the namespace and the namespaces on offer. */
-    private fun resetForm() {
-        _uiState.update { current ->
-            validated(
-                CreateDeploymentUiState(
-                    namespace = current.namespace,
-                    availableNamespaces = current.availableNamespaces,
-                ),
-            )
-        }
-    }
-
-    private fun validated(state: CreateDeploymentUiState): CreateDeploymentUiState {
-        return state.copy(
-            fieldErrors = draftWithErrors(
-                state,
-                includeRequired = state.hasSubmitted
-            ).second
-        )
-    }
+    override val namespaceCreated = CreateDeploymentUiEffect.NamespaceCreated
+    override val applyErrorMessage = "Couldn't create the deployment. Please try again in a moment."
 
     /** Parses replicas/port safely; unparseable text becomes a field error instead of a crash. */
     private fun draftWithErrors(
@@ -296,14 +129,5 @@ class CreateDeploymentViewModel @AssistedInject constructor(
             }
         }
         return draft to errors
-    }
-
-    private companion object {
-        const val PREVIEW_ERROR_MESSAGE =
-            "Couldn't prepare the manifest preview. Please check your inputs and try again."
-        const val APPLY_ERROR_MESSAGE =
-            "Couldn't create the deployment. Please try again in a moment."
-        const val NAMESPACE_ERROR_MESSAGE =
-            "Couldn't create that namespace."
     }
 }

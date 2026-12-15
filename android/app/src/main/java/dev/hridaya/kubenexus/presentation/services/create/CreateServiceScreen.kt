@@ -25,6 +25,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hridaya.kubenexus.presentation.common.CreateFlowData
 import dev.hridaya.kubenexus.presentation.common.CreateStep
 import dev.hridaya.kubenexus.presentation.common.components.CreateNamespaceDialog
 import dev.hridaya.kubenexus.presentation.common.components.CreateReviewFields
@@ -131,11 +132,13 @@ private fun CreateServiceFormPreview() {
         CreateServiceScreen(
             uiState = CreateServiceUiState(
                 name = "my-service",
-                namespace = "default",
                 selectorApp = "my-web-app",
                 port = "80",
                 targetPort = "8080",
-                availableNamespaces = listOf("default", "kube-system", "monitoring"),
+                flow = CreateFlowData(
+                    namespace = "default",
+                    availableNamespaces = listOf("default", "kube-system", "monitoring"),
+                ),
             ),
             onAction = {},
             onNavigateBack = {},
@@ -150,14 +153,16 @@ private fun CreateServiceReviewPreview() {
         CreateServiceScreen(
             uiState = CreateServiceUiState(
                 name = "my-service",
-                namespace = "default",
                 selectorApp = "my-web-app",
                 port = "80",
                 targetPort = "8080",
-                step = CreateStep.REVIEW,
-                generatedYaml = ServiceYamlPreviewSample,
-                reviewedYaml = ServiceYamlPreviewSample,
-                availableNamespaces = listOf("default", "kube-system"),
+                flow = CreateFlowData(
+                    namespace = "default",
+                    step = CreateStep.REVIEW,
+                    generatedYaml = ServiceYamlPreviewSample,
+                    reviewedYaml = ServiceYamlPreviewSample,
+                    availableNamespaces = listOf("default", "kube-system"),
+                ),
             ),
             onAction = {},
             onNavigateBack = {},

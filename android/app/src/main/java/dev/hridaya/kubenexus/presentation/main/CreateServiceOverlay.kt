@@ -1,13 +1,10 @@
 package dev.hridaya.kubenexus.presentation.main
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
-import dev.hridaya.kubenexus.presentation.home.HomeUiAction
 import dev.hridaya.kubenexus.presentation.home.HomeViewModel
 import dev.hridaya.kubenexus.presentation.services.create.CreateServiceRoute
 import dev.hridaya.kubenexus.presentation.services.create.CreateServiceUiEffect
@@ -19,7 +16,6 @@ internal fun CreateServiceOverlay(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val messenger = LocalAppMessenger.current
     val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
     val createServiceViewModel: CreateServiceViewModel = hiltViewModel(
         creationCallback = { factory: CreateServiceViewModel.Factory ->
@@ -30,20 +26,8 @@ internal fun CreateServiceOverlay(
             )
         },
     )
-    LaunchedEffect(createServiceViewModel.effects) {
-        createServiceViewModel.effects.collect { effect ->
-            when (effect) {
-                is CreateServiceUiEffect.Created -> {
-                    onDismiss()
-                    messenger.show("Service '${effect.serviceName}' created successfully")
-                    homeViewModel.onAction(HomeUiAction.RefreshWorkloads)
-                }
-
-                is CreateServiceUiEffect.NamespaceCreated -> {
-                    messenger.show("Namespace created")
-                }
-            }
-        }
+    HandleCreateEffects(createServiceViewModel.effects, homeViewModel, onDismiss) { effect ->
+        (effect as? CreateServiceUiEffect.Created)?.let { "Service '${it.serviceName}' created successfully" }
     }
     CreateServiceRoute(
         viewModel = createServiceViewModel,
