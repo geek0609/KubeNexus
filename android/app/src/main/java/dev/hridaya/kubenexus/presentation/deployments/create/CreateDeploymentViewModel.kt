@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.deployments
+package dev.hridaya.kubenexus.presentation.deployments.create
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,6 +12,7 @@ import dev.hridaya.kubenexus.domain.model.DeploymentDraft
 import dev.hridaya.kubenexus.domain.usecase.CreateDeploymentUseCase
 import dev.hridaya.kubenexus.domain.usecase.CreateNamespaceUseCase
 import dev.hridaya.kubenexus.presentation.common.ALL_NAMESPACES_FILTER
+import dev.hridaya.kubenexus.presentation.common.CreateStep
 import dev.hridaya.kubenexus.presentation.common.NamespaceNameValidator
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +23,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Guided Deployment creation (issue #5). The cluster id, starting namespace and
+ * Guided Deployment creation. The cluster id, starting namespace and
  * known namespaces are supplied by the host ([dev.hridaya.kubenexus.presentation.main.MainScreen])
  * from the Home state at creation time, mirroring the PodDetailViewModel
  * assisted pattern.
@@ -74,7 +75,7 @@ class CreateDeploymentViewModel @AssistedInject constructor(
             is CreateDeploymentUiAction.PreviewSubmitted -> previewYaml()
 
             is CreateDeploymentUiAction.BackToFormClicked -> _uiState.update {
-                it.copy(step = CreateDeploymentStep.FORM, errorMessage = null)
+                it.copy(step = CreateStep.FORM, errorMessage = null)
             }
 
             is CreateDeploymentUiAction.ApplySubmitted -> applyReviewedYaml()
@@ -112,14 +113,7 @@ class CreateDeploymentViewModel @AssistedInject constructor(
 
             is CreateDeploymentUiAction.CreateNamespaceSubmitted -> createNamespace()
 
-            is CreateDeploymentUiAction.Reset -> _uiState.update { current ->
-                validated(
-                    CreateDeploymentUiState(
-                        namespace = current.namespace,
-                        availableNamespaces = current.availableNamespaces,
-                    ),
-                )
-            }
+            is CreateDeploymentUiAction.Reset -> resetForm()
         }
     }
 
@@ -146,7 +140,7 @@ class CreateDeploymentViewModel @AssistedInject constructor(
         when (val result = createDeploymentUseCase.previewYaml(draft)) {
             is Result.Success -> _uiState.update {
                 it.copy(
-                    step = CreateDeploymentStep.REVIEW,
+                    step = CreateStep.REVIEW,
                     generatedYaml = result.data,
                     reviewedYaml = result.data,
                     errorMessage = null,
@@ -175,15 +169,7 @@ class CreateDeploymentViewModel @AssistedInject constructor(
         viewModelScope.launch(dispatcherProvider.io) {
             when (val result = createDeploymentUseCase(clusterId, state.reviewedYaml)) {
                 is Result.Success -> {
-                    // Reset form state so reopening the dialog starts clean without stale data
-                    _uiState.update { current ->
-                        validated(
-                            CreateDeploymentUiState(
-                                namespace = current.namespace,
-                                availableNamespaces = current.availableNamespaces,
-                            ),
-                        )
-                    }
+                    resetForm()
                     _effects.send(CreateDeploymentUiEffect.Created(deploymentName))
                 }
 
@@ -233,6 +219,18 @@ class CreateDeploymentViewModel @AssistedInject constructor(
                     )
                 }
             }
+        }
+    }
+
+    /** Clears the form, keeping the namespace and the namespaces on offer. */
+    private fun resetForm() {
+        _uiState.update { current ->
+            validated(
+                CreateDeploymentUiState(
+                    namespace = current.namespace,
+                    availableNamespaces = current.availableNamespaces,
+                ),
+            )
         }
     }
 

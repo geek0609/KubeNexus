@@ -12,6 +12,7 @@ import dev.hridaya.kubenexus.domain.model.PodDraft
 import dev.hridaya.kubenexus.domain.usecase.CreateNamespaceUseCase
 import dev.hridaya.kubenexus.domain.usecase.CreatePodUseCase
 import dev.hridaya.kubenexus.presentation.common.ALL_NAMESPACES_FILTER
+import dev.hridaya.kubenexus.presentation.common.CreateStep
 import dev.hridaya.kubenexus.presentation.common.NamespaceNameValidator
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,7 +72,7 @@ class CreatePodViewModel @AssistedInject constructor(
             is CreatePodUiAction.PreviewSubmitted -> previewYaml()
 
             is CreatePodUiAction.BackToFormClicked -> _uiState.update {
-                it.copy(step = CreatePodStep.FORM, errorMessage = null)
+                it.copy(step = CreateStep.FORM, errorMessage = null)
             }
 
             is CreatePodUiAction.ApplySubmitted -> applyReviewedYaml()
@@ -109,14 +110,7 @@ class CreatePodViewModel @AssistedInject constructor(
 
             is CreatePodUiAction.CreateNamespaceSubmitted -> createNamespace()
 
-            is CreatePodUiAction.Reset -> _uiState.update { current ->
-                validated(
-                    CreatePodUiState(
-                        namespace = current.namespace,
-                        availableNamespaces = current.availableNamespaces,
-                    ),
-                )
-            }
+            is CreatePodUiAction.Reset -> resetForm()
         }
     }
 
@@ -143,7 +137,7 @@ class CreatePodViewModel @AssistedInject constructor(
         when (val result = createPodUseCase.previewYaml(draft)) {
             is Result.Success -> _uiState.update {
                 it.copy(
-                    step = CreatePodStep.REVIEW,
+                    step = CreateStep.REVIEW,
                     generatedYaml = result.data,
                     reviewedYaml = result.data,
                     errorMessage = null,
@@ -171,15 +165,7 @@ class CreatePodViewModel @AssistedInject constructor(
         viewModelScope.launch(dispatcherProvider.io) {
             when (val result = createPodUseCase(clusterId, state.reviewedYaml)) {
                 is Result.Success -> {
-                    // Reset form state so reopening the dialog starts clean without stale data
-                    _uiState.update { current ->
-                        validated(
-                            CreatePodUiState(
-                                namespace = current.namespace,
-                                availableNamespaces = current.availableNamespaces,
-                            ),
-                        )
-                    }
+                    resetForm()
                     _effects.send(CreatePodUiEffect.Created(podName))
                 }
 
@@ -229,6 +215,18 @@ class CreatePodViewModel @AssistedInject constructor(
                     )
                 }
             }
+        }
+    }
+
+    /** Clears the form, keeping the namespace and the namespaces on offer. */
+    private fun resetForm() {
+        _uiState.update { current ->
+            validated(
+                CreatePodUiState(
+                    namespace = current.namespace,
+                    availableNamespaces = current.availableNamespaces,
+                ),
+            )
         }
     }
 

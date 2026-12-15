@@ -6,6 +6,7 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.usecase.CreateNamespaceUseCase
 import dev.hridaya.kubenexus.domain.usecase.CreateServiceUseCase
+import dev.hridaya.kubenexus.presentation.common.CreateStep
 import dev.hridaya.kubenexus.presentation.testing.FakeNamespaceRepository
 import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -103,7 +104,7 @@ class CreateServiceViewModelTest {
         viewModel.onAction(CreateServiceUiAction.PreviewSubmitted)
 
         val state = viewModel.uiState.value
-        assertEquals(CreateServiceStep.REVIEW, state.step)
+        assertEquals(CreateStep.REVIEW, state.step)
         assertNull(state.errorMessage)
         assertNotNull(state.generatedYaml)
         val yaml = state.generatedYaml!!
@@ -150,7 +151,7 @@ class CreateServiceViewModelTest {
 
         // Preview is blocked while the draft is invalid.
         viewModel.onAction(CreateServiceUiAction.PreviewSubmitted)
-        assertEquals(CreateServiceStep.FORM, viewModel.uiState.value.step)
+        assertEquals(CreateStep.FORM, viewModel.uiState.value.step)
         assertNull(viewModel.uiState.value.generatedYaml)
         assertNotNull(viewModel.uiState.value.errorMessage)
 
@@ -184,7 +185,7 @@ class CreateServiceViewModelTest {
         assertEquals("c-1", clusterId)
         assertEquals(reviewedYaml, manifest)
         assertFalse(viewModel.uiState.value.isSubmitting)
-        assertEquals(CreateServiceStep.FORM, viewModel.uiState.value.step)
+        assertEquals(CreateStep.FORM, viewModel.uiState.value.step)
         assertEquals("", viewModel.uiState.value.name)
         assertNull(viewModel.uiState.value.errorMessage)
     }
@@ -196,7 +197,7 @@ class CreateServiceViewModelTest {
         val state = viewModel.uiState.value
         assertEquals("", state.name)
         assertEquals("", state.port)
-        assertEquals(CreateServiceStep.FORM, state.step)
+        assertEquals(CreateStep.FORM, state.step)
     }
 
     @Test
@@ -242,7 +243,7 @@ class CreateServiceViewModelTest {
 
         val state = viewModel.uiState.value
         // Still on review with every edit preserved for another attempt.
-        assertEquals(CreateServiceStep.REVIEW, state.step)
+        assertEquals(CreateStep.REVIEW, state.step)
         assertEquals(edited, state.reviewedYaml)
         assertEquals("web-app", state.name)
         assertEquals("web-app", state.selectorApp)

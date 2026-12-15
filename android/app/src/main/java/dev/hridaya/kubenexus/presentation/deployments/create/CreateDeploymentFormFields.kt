@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.deployments
+package dev.hridaya.kubenexus.presentation.deployments.create
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

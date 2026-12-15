@@ -7,9 +7,9 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
-import dev.hridaya.kubenexus.presentation.deployments.CreateDeploymentRoute
-import dev.hridaya.kubenexus.presentation.deployments.CreateDeploymentUiEffect
-import dev.hridaya.kubenexus.presentation.deployments.CreateDeploymentViewModel
+import dev.hridaya.kubenexus.presentation.deployments.create.CreateDeploymentRoute
+import dev.hridaya.kubenexus.presentation.deployments.create.CreateDeploymentUiEffect
+import dev.hridaya.kubenexus.presentation.deployments.create.CreateDeploymentViewModel
 import dev.hridaya.kubenexus.presentation.home.HomeUiAction
 import dev.hridaya.kubenexus.presentation.home.HomeViewModel
 

@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.deployments
+package dev.hridaya.kubenexus.presentation.common.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,14 +20,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
-import dev.hridaya.kubenexus.presentation.common.components.ErrorBanner
-import dev.hridaya.kubenexus.presentation.common.components.StepHeader
 
+/** The review step shared by the create flows: an editable manifest to Apply or go back from. */
 @Composable
-internal fun CreateDeploymentReviewFields(
-    uiState: CreateDeploymentUiState,
-    onAction: (CreateDeploymentUiAction) -> Unit,
+fun CreateReviewFields(
+    reviewedYaml: String,
+    isSubmitting: Boolean,
+    errorMessage: String?,
+    onYamlChange: (String) -> Unit,
+    onDismissError: () -> Unit,
+    onBack: () -> Unit,
+    onApply: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -36,11 +39,8 @@ internal fun CreateDeploymentReviewFields(
     ) {
         StepHeader(stepLabel = "Step 2 of 2", description = "Review the manifest before applying")
 
-        uiState.errorMessage?.let { message ->
-            ErrorBanner(
-                message = message,
-                onDismiss = { onAction(CreateDeploymentUiAction.DismissError) },
-            )
+        errorMessage?.let { message ->
+            ErrorBanner(message = message, onDismiss = onDismissError)
         }
 
         Text(
@@ -50,12 +50,12 @@ internal fun CreateDeploymentReviewFields(
         )
 
         OutlinedTextField(
-            value = uiState.reviewedYaml,
-            onValueChange = { onAction(CreateDeploymentUiAction.ReviewedYamlChanged(it)) },
+            value = reviewedYaml,
+            onValueChange = onYamlChange,
             textStyle = MaterialTheme.typography.bodySmall.copy(
                 fontFamily = FontFamily.Monospace,
             ),
-            enabled = !uiState.isSubmitting,
+            enabled = !isSubmitting,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 340.dp),
@@ -66,8 +66,8 @@ internal fun CreateDeploymentReviewFields(
             modifier = Modifier.fillMaxWidth(),
         ) {
             OutlinedButton(
-                onClick = { onAction(CreateDeploymentUiAction.BackToFormClicked) },
-                enabled = !uiState.isSubmitting,
+                onClick = onBack,
+                enabled = !isSubmitting,
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp),
@@ -80,14 +80,14 @@ internal fun CreateDeploymentReviewFields(
             }
 
             Button(
-                onClick = { onAction(CreateDeploymentUiAction.ApplySubmitted) },
-                enabled = !uiState.isSubmitting && uiState.reviewedYaml.isNotBlank(),
+                onClick = onApply,
+                enabled = !isSubmitting && reviewedYaml.isNotBlank(),
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp),
                 shapes = ButtonDefaults.shapes(),
             ) {
-                if (uiState.isSubmitting) {
+                if (isSubmitting) {
                     AppLoadingIndicator(
                         modifier = Modifier.size(18.dp),
                         color = LocalContentColor.current,

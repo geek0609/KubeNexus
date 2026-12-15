@@ -25,7 +25,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hridaya.kubenexus.presentation.common.CreateStep
 import dev.hridaya.kubenexus.presentation.common.components.CreateNamespaceDialog
+import dev.hridaya.kubenexus.presentation.common.components.CreateReviewFields
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.appBarColors
 
@@ -92,14 +94,19 @@ fun CreatePodScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when (uiState.step) {
-                CreatePodStep.FORM -> CreatePodFormFields(
+                CreateStep.FORM -> CreatePodFormFields(
                     uiState = uiState,
                     onAction = onAction,
                 )
 
-                CreatePodStep.REVIEW -> CreatePodReviewFields(
-                    uiState = uiState,
-                    onAction = onAction,
+                CreateStep.REVIEW -> CreateReviewFields(
+                    reviewedYaml = uiState.reviewedYaml,
+                    isSubmitting = uiState.isSubmitting,
+                    errorMessage = uiState.errorMessage,
+                    onYamlChange = { onAction(CreatePodUiAction.ReviewedYamlChanged(it)) },
+                    onDismissError = { onAction(CreatePodUiAction.DismissError) },
+                    onBack = { onAction(CreatePodUiAction.BackToFormClicked) },
+                    onApply = { onAction(CreatePodUiAction.ApplySubmitted) },
                 )
             }
         }
@@ -143,7 +150,7 @@ private fun CreatePodReviewPreview() {
                 name = "my-pod",
                 namespace = "default",
                 image = "nginx:1.27",
-                step = CreatePodStep.REVIEW,
+                step = CreateStep.REVIEW,
                 generatedYaml = PodYamlPreviewSample,
                 reviewedYaml = PodYamlPreviewSample,
                 availableNamespaces = listOf("default", "kube-system"),

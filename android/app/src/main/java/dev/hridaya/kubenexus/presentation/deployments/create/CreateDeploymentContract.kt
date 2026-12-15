@@ -1,11 +1,7 @@
-package dev.hridaya.kubenexus.presentation.deployments
+package dev.hridaya.kubenexus.presentation.deployments.create
 
 import dev.hridaya.kubenexus.domain.model.DeploymentDraft
-
-enum class CreateDeploymentStep {
-    FORM,
-    REVIEW,
-}
+import dev.hridaya.kubenexus.presentation.common.CreateStep
 
 data class CreateDeploymentUiState(
     val name: String = "",
@@ -21,7 +17,7 @@ data class CreateDeploymentUiState(
     val newNamespaceName: String = "",
     val newNamespaceError: String? = null,
     val isCreatingNamespace: Boolean = false,
-    val step: CreateDeploymentStep = CreateDeploymentStep.FORM,
+    val step: CreateStep = CreateStep.FORM,
     val generatedYaml: String? = null,
 
     /** Exactly what the editor shows; Apply sends this text verbatim. */

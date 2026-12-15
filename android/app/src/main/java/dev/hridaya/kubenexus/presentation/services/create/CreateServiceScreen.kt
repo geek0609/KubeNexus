@@ -25,7 +25,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hridaya.kubenexus.presentation.common.CreateStep
 import dev.hridaya.kubenexus.presentation.common.components.CreateNamespaceDialog
+import dev.hridaya.kubenexus.presentation.common.components.CreateReviewFields
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.appBarColors
 
@@ -92,14 +94,19 @@ fun CreateServiceScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when (uiState.step) {
-                CreateServiceStep.FORM -> CreateServiceFormFields(
+                CreateStep.FORM -> CreateServiceFormFields(
                     uiState = uiState,
                     onAction = onAction,
                 )
 
-                CreateServiceStep.REVIEW -> CreateServiceReviewFields(
-                    uiState = uiState,
-                    onAction = onAction,
+                CreateStep.REVIEW -> CreateReviewFields(
+                    reviewedYaml = uiState.reviewedYaml,
+                    isSubmitting = uiState.isSubmitting,
+                    errorMessage = uiState.errorMessage,
+                    onYamlChange = { onAction(CreateServiceUiAction.ReviewedYamlChanged(it)) },
+                    onDismissError = { onAction(CreateServiceUiAction.DismissError) },
+                    onBack = { onAction(CreateServiceUiAction.BackToFormClicked) },
+                    onApply = { onAction(CreateServiceUiAction.ApplySubmitted) },
                 )
             }
         }
@@ -147,7 +154,7 @@ private fun CreateServiceReviewPreview() {
                 selectorApp = "my-web-app",
                 port = "80",
                 targetPort = "8080",
-                step = CreateServiceStep.REVIEW,
+                step = CreateStep.REVIEW,
                 generatedYaml = ServiceYamlPreviewSample,
                 reviewedYaml = ServiceYamlPreviewSample,
                 availableNamespaces = listOf("default", "kube-system"),

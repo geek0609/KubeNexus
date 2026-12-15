@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.deployments
+package dev.hridaya.kubenexus.presentation.deployments.create
 
 import androidx.lifecycle.viewModelScope
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
@@ -6,6 +6,7 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.usecase.CreateDeploymentUseCase
 import dev.hridaya.kubenexus.domain.usecase.CreateNamespaceUseCase
+import dev.hridaya.kubenexus.presentation.common.CreateStep
 import dev.hridaya.kubenexus.presentation.testing.FakeNamespaceRepository
 import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -101,7 +102,7 @@ class CreateDeploymentViewModelTest {
             viewModel.onAction(CreateDeploymentUiAction.PreviewSubmitted)
 
             assertEquals("Replicas is required", viewModel.uiState.value.fieldErrors["replicas"])
-            assertEquals(CreateDeploymentStep.FORM, viewModel.uiState.value.step)
+            assertEquals(CreateStep.FORM, viewModel.uiState.value.step)
         }
 
     @Test
@@ -112,7 +113,7 @@ class CreateDeploymentViewModelTest {
         viewModel.onAction(CreateDeploymentUiAction.PreviewSubmitted)
 
         val state = viewModel.uiState.value
-        assertEquals(CreateDeploymentStep.REVIEW, state.step)
+        assertEquals(CreateStep.REVIEW, state.step)
         assertNull(state.errorMessage)
         assertNotNull(state.generatedYaml)
         val yaml = state.generatedYaml!!
@@ -145,7 +146,7 @@ class CreateDeploymentViewModelTest {
 
         // Preview is blocked while the draft is invalid.
         viewModel.onAction(CreateDeploymentUiAction.PreviewSubmitted)
-        assertEquals(CreateDeploymentStep.FORM, viewModel.uiState.value.step)
+        assertEquals(CreateStep.FORM, viewModel.uiState.value.step)
         assertNull(viewModel.uiState.value.generatedYaml)
         assertNotNull(viewModel.uiState.value.errorMessage)
 
@@ -177,7 +178,7 @@ class CreateDeploymentViewModelTest {
         assertEquals("c-1", clusterId)
         assertEquals(reviewedYaml, manifest)
         assertFalse(viewModel.uiState.value.isSubmitting)
-        assertEquals(CreateDeploymentStep.FORM, viewModel.uiState.value.step)
+        assertEquals(CreateStep.FORM, viewModel.uiState.value.step)
         assertEquals("", viewModel.uiState.value.name)
         assertNull(viewModel.uiState.value.errorMessage)
     }
@@ -189,7 +190,7 @@ class CreateDeploymentViewModelTest {
         val state = viewModel.uiState.value
         assertEquals("", state.name)
         assertEquals("", state.image)
-        assertEquals(CreateDeploymentStep.FORM, state.step)
+        assertEquals(CreateStep.FORM, state.step)
     }
 
     @Test
@@ -235,7 +236,7 @@ class CreateDeploymentViewModelTest {
 
         val state = viewModel.uiState.value
         // Still on review with every edit preserved for another attempt.
-        assertEquals(CreateDeploymentStep.REVIEW, state.step)
+        assertEquals(CreateStep.REVIEW, state.step)
         assertEquals(edited, state.reviewedYaml)
         assertEquals("web-app", state.name)
         assertEquals("nginx:1.27", state.image)
@@ -257,7 +258,7 @@ class CreateDeploymentViewModelTest {
         viewModel.onAction(CreateDeploymentUiAction.PreviewSubmitted)
 
         val state = viewModel.uiState.value
-        assertEquals(CreateDeploymentStep.REVIEW, state.step)
+        assertEquals(CreateStep.REVIEW, state.step)
         assertNotNull(state.generatedYaml)
         val yaml = state.generatedYaml!!.replace("'", "")
         assertTrue(yaml.contains("kind: Deployment"))

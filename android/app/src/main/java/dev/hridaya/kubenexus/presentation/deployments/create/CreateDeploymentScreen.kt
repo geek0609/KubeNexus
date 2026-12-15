@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.deployments
+package dev.hridaya.kubenexus.presentation.deployments.create
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,7 +25,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hridaya.kubenexus.presentation.common.CreateStep
 import dev.hridaya.kubenexus.presentation.common.components.CreateNamespaceDialog
+import dev.hridaya.kubenexus.presentation.common.components.CreateReviewFields
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.appBarColors
 
@@ -92,14 +94,19 @@ fun CreateDeploymentScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when (uiState.step) {
-                CreateDeploymentStep.FORM -> CreateDeploymentFormFields(
+                CreateStep.FORM -> CreateDeploymentFormFields(
                     uiState = uiState,
                     onAction = onAction,
                 )
 
-                CreateDeploymentStep.REVIEW -> CreateDeploymentReviewFields(
-                    uiState = uiState,
-                    onAction = onAction,
+                CreateStep.REVIEW -> CreateReviewFields(
+                    reviewedYaml = uiState.reviewedYaml,
+                    isSubmitting = uiState.isSubmitting,
+                    errorMessage = uiState.errorMessage,
+                    onYamlChange = { onAction(CreateDeploymentUiAction.ReviewedYamlChanged(it)) },
+                    onDismissError = { onAction(CreateDeploymentUiAction.DismissError) },
+                    onBack = { onAction(CreateDeploymentUiAction.BackToFormClicked) },
+                    onApply = { onAction(CreateDeploymentUiAction.ApplySubmitted) },
                 )
             }
         }
@@ -143,7 +150,7 @@ private fun CreateDeploymentReviewPreview() {
                 name = "my-web-app",
                 namespace = "default",
                 image = "nginx:1.27",
-                step = CreateDeploymentStep.REVIEW,
+                step = CreateStep.REVIEW,
                 generatedYaml = DeploymentYamlPreviewSample,
                 reviewedYaml = DeploymentYamlPreviewSample,
                 availableNamespaces = listOf("default", "kube-system"),

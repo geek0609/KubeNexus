@@ -1,11 +1,7 @@
 package dev.hridaya.kubenexus.presentation.services.create
 
 import dev.hridaya.kubenexus.domain.model.ServiceDraft
-
-enum class CreateServiceStep {
-    FORM,
-    REVIEW,
-}
+import dev.hridaya.kubenexus.presentation.common.CreateStep
 
 data class CreateServiceUiState(
     val name: String = "",
@@ -20,7 +16,7 @@ data class CreateServiceUiState(
     val newNamespaceName: String = "",
     val newNamespaceError: String? = null,
     val isCreatingNamespace: Boolean = false,
-    val step: CreateServiceStep = CreateServiceStep.FORM,
+    val step: CreateStep = CreateStep.FORM,
     val generatedYaml: String? = null,
 
     /** Exactly what the editor shows; Apply sends this text verbatim. */

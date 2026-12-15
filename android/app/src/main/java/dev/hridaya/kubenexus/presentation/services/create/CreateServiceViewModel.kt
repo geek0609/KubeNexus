@@ -12,6 +12,7 @@ import dev.hridaya.kubenexus.domain.model.ServiceDraft
 import dev.hridaya.kubenexus.domain.usecase.CreateNamespaceUseCase
 import dev.hridaya.kubenexus.domain.usecase.CreateServiceUseCase
 import dev.hridaya.kubenexus.presentation.common.ALL_NAMESPACES_FILTER
+import dev.hridaya.kubenexus.presentation.common.CreateStep
 import dev.hridaya.kubenexus.presentation.common.NamespaceNameValidator
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,7 +74,7 @@ class CreateServiceViewModel @AssistedInject constructor(
             is CreateServiceUiAction.PreviewSubmitted -> previewYaml()
 
             is CreateServiceUiAction.BackToFormClicked -> _uiState.update {
-                it.copy(step = CreateServiceStep.FORM, errorMessage = null)
+                it.copy(step = CreateStep.FORM, errorMessage = null)
             }
 
             is CreateServiceUiAction.ApplySubmitted -> applyReviewedYaml()
@@ -111,14 +112,7 @@ class CreateServiceViewModel @AssistedInject constructor(
 
             is CreateServiceUiAction.CreateNamespaceSubmitted -> createNamespace()
 
-            is CreateServiceUiAction.Reset -> _uiState.update { current ->
-                validated(
-                    CreateServiceUiState(
-                        namespace = current.namespace,
-                        availableNamespaces = current.availableNamespaces,
-                    ),
-                )
-            }
+            is CreateServiceUiAction.Reset -> resetForm()
         }
     }
 
@@ -145,7 +139,7 @@ class CreateServiceViewModel @AssistedInject constructor(
         when (val result = createServiceUseCase.previewYaml(draft)) {
             is Result.Success -> _uiState.update {
                 it.copy(
-                    step = CreateServiceStep.REVIEW,
+                    step = CreateStep.REVIEW,
                     generatedYaml = result.data,
                     reviewedYaml = result.data,
                     errorMessage = null,
@@ -173,15 +167,7 @@ class CreateServiceViewModel @AssistedInject constructor(
         viewModelScope.launch(dispatcherProvider.io) {
             when (val result = createServiceUseCase(clusterId, state.reviewedYaml)) {
                 is Result.Success -> {
-                    // Reset form state so reopening the dialog starts clean without stale data
-                    _uiState.update { current ->
-                        validated(
-                            CreateServiceUiState(
-                                namespace = current.namespace,
-                                availableNamespaces = current.availableNamespaces,
-                            ),
-                        )
-                    }
+                    resetForm()
                     _effects.send(CreateServiceUiEffect.Created(serviceName))
                 }
 
@@ -231,6 +217,18 @@ class CreateServiceViewModel @AssistedInject constructor(
                     )
                 }
             }
+        }
+    }
+
+    /** Clears the form, keeping the namespace and the namespaces on offer. */
+    private fun resetForm() {
+        _uiState.update { current ->
+            validated(
+                CreateServiceUiState(
+                    namespace = current.namespace,
+                    availableNamespaces = current.availableNamespaces,
+                ),
+            )
         }
     }
 

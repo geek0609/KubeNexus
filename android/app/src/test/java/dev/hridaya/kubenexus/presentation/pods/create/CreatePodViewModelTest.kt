@@ -6,6 +6,7 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.usecase.CreateNamespaceUseCase
 import dev.hridaya.kubenexus.domain.usecase.CreatePodUseCase
+import dev.hridaya.kubenexus.presentation.common.CreateStep
 import dev.hridaya.kubenexus.presentation.testing.FakeNamespaceRepository
 import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -111,7 +112,7 @@ class CreatePodViewModelTest {
         viewModel.onAction(CreatePodUiAction.PreviewSubmitted)
 
         val state = viewModel.uiState.value
-        assertEquals(CreatePodStep.REVIEW, state.step)
+        assertEquals(CreateStep.REVIEW, state.step)
         assertNull(state.errorMessage)
         assertNotNull(state.generatedYaml)
         val yaml = state.generatedYaml!!
@@ -141,7 +142,7 @@ class CreatePodViewModelTest {
 
         // Preview is blocked while the draft is invalid.
         viewModel.onAction(CreatePodUiAction.PreviewSubmitted)
-        assertEquals(CreatePodStep.FORM, viewModel.uiState.value.step)
+        assertEquals(CreateStep.FORM, viewModel.uiState.value.step)
         assertNull(viewModel.uiState.value.generatedYaml)
         assertNotNull(viewModel.uiState.value.errorMessage)
 
@@ -173,7 +174,7 @@ class CreatePodViewModelTest {
         assertEquals("c-1", clusterId)
         assertEquals(reviewedYaml, manifest)
         assertFalse(viewModel.uiState.value.isSubmitting)
-        assertEquals(CreatePodStep.FORM, viewModel.uiState.value.step)
+        assertEquals(CreateStep.FORM, viewModel.uiState.value.step)
         assertEquals("", viewModel.uiState.value.name)
         assertNull(viewModel.uiState.value.errorMessage)
     }
@@ -185,7 +186,7 @@ class CreatePodViewModelTest {
         val state = viewModel.uiState.value
         assertEquals("", state.name)
         assertEquals("", state.image)
-        assertEquals(CreatePodStep.FORM, state.step)
+        assertEquals(CreateStep.FORM, state.step)
     }
 
     @Test
@@ -231,7 +232,7 @@ class CreatePodViewModelTest {
 
         val state = viewModel.uiState.value
         // Still on review with every edit preserved for another attempt.
-        assertEquals(CreatePodStep.REVIEW, state.step)
+        assertEquals(CreateStep.REVIEW, state.step)
         assertEquals(edited, state.reviewedYaml)
         assertEquals("web-app", state.name)
         assertEquals("nginx:1.27", state.image)
