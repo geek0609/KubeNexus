@@ -41,8 +41,8 @@ class GhosttyTerminalEngine(
 
     // Guarded by lock.
     private var handle: Long = 0L
-    private var cols: Int = 80
-    private var rows: Int = 24
+    private var cols: Int = DEFAULT_COLS
+    private var rows: Int = DEFAULT_ROWS
     private var cellWidth: Int = 0
     private var cellHeight: Int = 0
 
@@ -66,7 +66,7 @@ class GhosttyTerminalEngine(
 
     /**
      * Creates the native terminal, replacing any existing one. Without arguments the current
-     * grid size is kept, so clearing the screen does not fall back to 80x24.
+     * grid size is kept, so clearing the screen does not fall back to the default size.
      */
     fun initialize(initialCols: Int? = null, initialRows: Int? = null) {
         if (!bridge.isLoaded()) return
@@ -74,8 +74,8 @@ class GhosttyTerminalEngine(
             if (handle != 0L) {
                 bridge.nativeDestroy(handle)
             }
-            cols = (initialCols ?: cols).coerceAtLeast(10)
-            rows = (initialRows ?: rows).coerceAtLeast(4)
+            cols = (initialCols ?: cols).coerceAtLeast(MIN_COLS)
+            rows = (initialRows ?: rows).coerceAtLeast(MIN_ROWS)
             handle = bridge.nativeCreate(cols, rows, maxScrollback)
             if (cellWidth > 0 && cellHeight > 0) {
                 bridge.nativeResize(handle, cols, rows, cellWidth, cellHeight)
@@ -275,6 +275,10 @@ class GhosttyTerminalEngine(
     }
 
     private companion object {
+        const val DEFAULT_COLS = 80
+        const val DEFAULT_ROWS = 24
+        const val MIN_COLS = 10
+        const val MIN_ROWS = 4
         const val SNAPSHOT_INTERVAL_MS = 16L
         const val TAG = "$APP_LOG_TAG_PREFIX/GhosttyTerminalEngine"
         val EMPTY = ByteArray(0)

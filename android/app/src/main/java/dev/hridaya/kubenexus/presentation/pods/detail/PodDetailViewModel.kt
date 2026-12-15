@@ -106,7 +106,7 @@ class PodDetailViewModel @AssistedInject constructor(
     )
 
     init {
-        terminalEngine.initialize(80, 24)
+        terminalEngine.initialize()
         observeNetwork()
         loadClusterAndDescribe()
     }

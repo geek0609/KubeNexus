@@ -96,7 +96,6 @@ class ServiceDetailViewModel @AssistedInject constructor(
         loadJob = viewModelScope.launch(dispatcher) {
             val clusterId = getActiveClusterUseCase().firstOrNull()?.id
 
-            // Instant offline load from Room cache
             if (_uiState.value.service == null) {
                 val cachedSummary = observeResources(
                     clusterId,

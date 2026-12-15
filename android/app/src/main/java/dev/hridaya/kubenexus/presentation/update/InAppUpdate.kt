@@ -1,5 +1,7 @@
 package dev.hridaya.kubenexus.presentation.update
 
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.AlertDialog
@@ -22,9 +24,13 @@ import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.ktx.AppUpdateResult
 import com.google.android.play.core.ktx.isFlexibleUpdateAllowed
 import com.google.android.play.core.ktx.requestUpdateFlow
+import dev.hridaya.kubenexus.core.common.log.APP_LOG_TAG_PREFIX
+import dev.hridaya.kubenexus.core.security.LogSanitizer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+
+private const val TAG = "$APP_LOG_TAG_PREFIX/InAppUpdate"
 
 /**
  * Offers Play's flexible in-app update once per session, and asks to restart once it has
@@ -49,7 +55,7 @@ fun InAppUpdate() {
             runCatching { manager.requestUpdateFlow() }.getOrNull() ?: return@LaunchedEffect
         updates
             .flowWithLifecycle(lifecycleOwner.lifecycle, Lifecycle.State.STARTED)
-            .catch { }
+            .catch { Log.w(TAG, "In-app update check failed: ${LogSanitizer.sanitize(it.message)}") }
             .collect { result ->
                 when (result) {
                     is AppUpdateResult.Available -> {
@@ -79,6 +85,12 @@ fun InAppUpdate() {
                                 ready.completeUpdate()
                             } catch (e: Exception) {
                                 if (e is CancellationException) throw e
+                                Log.w(TAG, "Completing the update failed: ${LogSanitizer.sanitize(e.message)}")
+                                Toast.makeText(
+                                    context,
+                                    "Couldn't restart to finish the update. Please try again.",
+                                    Toast.LENGTH_LONG,
+                                ).show()
                             }
                         }
                     },

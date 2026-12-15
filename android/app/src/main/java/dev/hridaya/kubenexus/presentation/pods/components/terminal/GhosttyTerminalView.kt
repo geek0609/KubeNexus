@@ -69,7 +69,7 @@ fun GhosttyTerminalView(
 
     LaunchedEffect(Unit) {
         if (!engine.isNativeLoaded) {
-            engine.initialize(80, 24)
+            engine.initialize()
         }
     }
 

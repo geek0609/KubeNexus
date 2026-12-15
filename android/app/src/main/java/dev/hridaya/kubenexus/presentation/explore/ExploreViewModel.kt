@@ -79,7 +79,6 @@ class ExploreViewModel @Inject constructor(
                     ).refiltered()
                 }
 
-                // Cache-first: only fetch from remote cluster if local cache is empty on initial observation
                 if (!hasCheckedEmptyForCluster) {
                     hasCheckedEmptyForCluster = true
                     if (list.isEmpty()) {
@@ -242,7 +241,6 @@ class ExploreViewModel @Inject constructor(
         val clusterId = _uiState.value.activeCluster?.id
 
         explainJob = viewModelScope.launch(dispatcherProvider.main) {
-            // Check cached schema from Room database
             val cached =
                 explainResourceUseCase.getCached(clusterId, resource.name, resource.groupVersion)
             if (cached != null && !forceRefresh) {
@@ -270,7 +268,6 @@ class ExploreViewModel @Inject constructor(
                 )
             }
 
-            // Fetch fresh from native / cluster and sync to Room database
             val result = explainResourceUseCase(
                 clusterId,
                 resource.name,

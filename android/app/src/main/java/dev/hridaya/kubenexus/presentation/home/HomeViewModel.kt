@@ -337,41 +337,27 @@ class HomeViewModel @Inject constructor(
 
         viewModelScope.launch(dispatcherProvider.main) {
             when (val result = testClusterConnectionUseCase.testCluster(clusterId)) {
-                is Result.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            clusterTestStatuses = it.clusterTestStatuses + (clusterId to ClusterTestStatus.HEALTHY),
-                            clusterConnectionStatus = if (it.activeCluster?.id == clusterId) ClusterConnectionStatus.CONNECTED else it.clusterConnectionStatus,
-                        )
-                    }
-                    delay(2500)
-                    _uiState.update {
-                        it.copy(
-                            clusterTestStatuses = it.clusterTestStatuses - clusterId,
-                        )
-                    }
+                is Result.Success -> _uiState.update {
+                    it.copy(
+                        clusterTestStatuses = it.clusterTestStatuses + (clusterId to ClusterTestStatus.HEALTHY),
+                        clusterConnectionStatus = if (it.activeCluster?.id == clusterId) ClusterConnectionStatus.CONNECTED else it.clusterConnectionStatus,
+                    )
                 }
 
-                is Result.Error -> {
-                    _uiState.update {
-                        it.copy(
-                            clusterTestStatuses = it.clusterTestStatuses + (clusterId to ClusterTestStatus.UNHEALTHY),
-                            clusterConnectionStatus = if (it.activeCluster?.id == clusterId) ClusterConnectionStatus.DISCONNECTED else it.clusterConnectionStatus,
-                            errorDialogData = ErrorDialogData(
-                                title = "Connection Check Failed",
-                                errorMessage = "Failed to connect to cluster.",
-                                rawErrorTrace = result.error.message,
-                            ),
-                        )
-                    }
-                    delay(2500)
-                    _uiState.update {
-                        it.copy(
-                            clusterTestStatuses = it.clusterTestStatuses - clusterId,
-                        )
-                    }
+                is Result.Error -> _uiState.update {
+                    it.copy(
+                        clusterTestStatuses = it.clusterTestStatuses + (clusterId to ClusterTestStatus.UNHEALTHY),
+                        clusterConnectionStatus = if (it.activeCluster?.id == clusterId) ClusterConnectionStatus.DISCONNECTED else it.clusterConnectionStatus,
+                        errorDialogData = ErrorDialogData(
+                            title = "Connection Check Failed",
+                            errorMessage = "Failed to connect to cluster.",
+                            rawErrorTrace = result.error.message,
+                        ),
+                    )
                 }
             }
+            delay(TEST_RESULT_VISIBLE_MS)
+            _uiState.update { it.copy(clusterTestStatuses = it.clusterTestStatuses - clusterId) }
         }
     }
 
@@ -419,5 +405,6 @@ class HomeViewModel @Inject constructor(
 
     private companion object {
         const val TAG = "$APP_LOG_TAG_PREFIX/HomeViewModel"
+        const val TEST_RESULT_VISIBLE_MS = 2500L
     }
 }

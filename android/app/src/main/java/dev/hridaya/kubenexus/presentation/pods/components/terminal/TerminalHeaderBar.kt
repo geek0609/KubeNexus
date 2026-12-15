@@ -44,7 +44,6 @@ internal fun TerminalHeaderBar(
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Header bar
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -105,7 +104,6 @@ internal fun TerminalHeaderBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            // Toggle Keyboard button
             IconButton(
                 onClick = onToggleKeyboard,
                 shapes = IconButtonDefaults.shapes(),
@@ -118,7 +116,6 @@ internal fun TerminalHeaderBar(
                 )
             }
 
-            // Select All button
             IconButton(
                 onClick = onSelectAll,
                 shapes = IconButtonDefaults.shapes(),
@@ -131,7 +128,6 @@ internal fun TerminalHeaderBar(
                 )
             }
 
-            // Copy button
             IconButton(
                 onClick = onCopy,
                 shapes = IconButtonDefaults.shapes(),
@@ -144,7 +140,6 @@ internal fun TerminalHeaderBar(
                 )
             }
 
-            // Paste button
             IconButton(
                 onClick = onPaste,
                 shapes = IconButtonDefaults.shapes(),
@@ -157,7 +152,6 @@ internal fun TerminalHeaderBar(
                 )
             }
 
-            // Clear button
             IconButton(
                 onClick = onClear,
                 shapes = IconButtonDefaults.shapes(),
