@@ -9,7 +9,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.di.ApplicationScope
-import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
 import dev.hridaya.kubenexus.domain.model.PortForwardTargetKind
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObservePortForwardSessionsUseCase
@@ -67,24 +66,8 @@ class PortForwardViewModel @AssistedInject constructor(
                                 it.kind == PortForwardTargetKind.Pod &&
                                 it.isActive
                     }
-                    .map { session ->
-                        ActivePortForward(
-                            handleId = session.handleId,
-                            namespace = session.namespace,
-                            podName = session.podName ?: session.targetName,
-                            localPort = session.localPort,
-                            remotePort = session.remotePort,
-                            status = when (session.status) {
-                                PortForwardSessionStatus.STARTING -> PortForwardStatus.STARTING
-                                PortForwardSessionStatus.READY -> PortForwardStatus.READY
-                                PortForwardSessionStatus.ERROR -> PortForwardStatus.ERROR
-                                PortForwardSessionStatus.STOPPED -> PortForwardStatus.ERROR
-                            },
-                            message = session.message,
-                        )
-                    }
-                // Local ports are device-wide, so every active forward holds one.
-                val takenLocalPorts = sessions.filter { it.isActive }.mapTo(HashSet()) { it.localPort }
+                    .map { it.toActivePortForward() }
+                val takenLocalPorts = sessions.takenLocalPorts()
                 _uiState.update {
                     it.copy(activeForwards = podForwards, takenLocalPorts = takenLocalPorts)
                 }
@@ -101,7 +84,7 @@ class PortForwardViewModel @AssistedInject constructor(
     }
 
     /** Opens a tunnel 127.0.0.1:[localPort] -> pod:[remotePort]. */
-    fun start(localPort: Int, remotePort: Int) {
+    private fun start(localPort: Int, remotePort: Int) {
         if (_uiState.value.isStarting) return
         val clusterId = activeClusterId.value
         if (clusterId == null) {
@@ -131,7 +114,7 @@ class PortForwardViewModel @AssistedInject constructor(
     }
 
     /** Closes one tunnel. */
-    fun stop(handleId: String) {
+    private fun stop(handleId: String) {
         externalScope.launch(dispatcherProvider.io) {
             stopPortForward(handleId)
         }

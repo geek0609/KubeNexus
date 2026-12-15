@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
+import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
 
 /** Lifecycle of a single port-forward tunnel. */
 enum class PortForwardStatus {
@@ -35,6 +37,25 @@ data class ActivePortForward(
     val localAddress: String get() = "127.0.0.1:$localPort"
     val targetLabel: String get() = "$podName:$remotePort"
 }
+
+/** What the dialogs show of one tracked forward. */
+internal fun ActivePortForwardSession.toActivePortForward() = ActivePortForward(
+    handleId = handleId,
+    namespace = namespace,
+    podName = podName ?: targetName,
+    localPort = localPort,
+    remotePort = remotePort,
+    status = when (status) {
+        PortForwardSessionStatus.STARTING -> PortForwardStatus.STARTING
+        PortForwardSessionStatus.READY -> PortForwardStatus.READY
+        PortForwardSessionStatus.ERROR, PortForwardSessionStatus.STOPPED -> PortForwardStatus.ERROR
+    },
+    message = message,
+)
+
+/** Local ports are device-wide, so every active forward holds one, whatever its cluster. */
+internal fun List<ActivePortForwardSession>.takenLocalPorts(): Set<Int> =
+    filter { it.isActive }.mapTo(HashSet()) { it.localPort }
 
 /**
  * State of the port-forward UX for one pod. The decrypted kubeconfig and

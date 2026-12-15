@@ -9,7 +9,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.di.ApplicationScope
-import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
 import dev.hridaya.kubenexus.domain.model.PortForwardTargetKind
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
@@ -18,8 +17,8 @@ import dev.hridaya.kubenexus.domain.usecase.ResolveServiceForwardTargetUseCase
 import dev.hridaya.kubenexus.domain.usecase.StartServicePortForwardUseCase
 import dev.hridaya.kubenexus.domain.usecase.StopPortForwardUseCase
 import dev.hridaya.kubenexus.presentation.common.NO_ACTIVE_CLUSTER_MESSAGE
-import dev.hridaya.kubenexus.presentation.portforward.ActivePortForward
-import dev.hridaya.kubenexus.presentation.portforward.PortForwardStatus
+import dev.hridaya.kubenexus.presentation.portforward.takenLocalPorts
+import dev.hridaya.kubenexus.presentation.portforward.toActivePortForward
 import dev.hridaya.kubenexus.presentation.portforward.PortForwardUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,24 +72,8 @@ class ServicePortForwardViewModel @AssistedInject constructor(
                                 it.kind == PortForwardTargetKind.Service &&
                                 it.isActive
                     }
-                    .map { session ->
-                        ActivePortForward(
-                            handleId = session.handleId,
-                            namespace = session.namespace,
-                            podName = session.podName ?: session.targetName,
-                            localPort = session.localPort,
-                            remotePort = session.remotePort,
-                            status = when (session.status) {
-                                PortForwardSessionStatus.STARTING -> PortForwardStatus.STARTING
-                                PortForwardSessionStatus.READY -> PortForwardStatus.READY
-                                PortForwardSessionStatus.ERROR -> PortForwardStatus.ERROR
-                                PortForwardSessionStatus.STOPPED -> PortForwardStatus.ERROR
-                            },
-                            message = session.message,
-                        )
-                    }
-                // Local ports are device-wide, so every active forward holds one.
-                val takenLocalPorts = sessions.filter { it.isActive }.mapTo(HashSet()) { it.localPort }
+                    .map { it.toActivePortForward() }
+                val takenLocalPorts = sessions.takenLocalPorts()
                 _uiState.update {
                     it.copy(activeForwards = serviceForwards, takenLocalPorts = takenLocalPorts)
                 }

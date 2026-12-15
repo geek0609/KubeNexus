@@ -21,6 +21,7 @@ import dev.hridaya.kubenexus.domain.usecase.StartExecSessionUseCase
 import dev.hridaya.kubenexus.domain.usecase.StreamPodLogsUseCase
 import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
 import dev.hridaya.kubenexus.presentation.common.NO_ACTIVE_CLUSTER_MESSAGE
+import dev.hridaya.kubenexus.presentation.common.toConnectionStatus
 import dev.hridaya.kubenexus.presentation.pods.components.terminal.GhosttyTerminalEngine
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -243,17 +244,7 @@ class PodDetailViewModel @AssistedInject constructor(
             return
         }
         viewModelScope.launch(dispatcherProvider.io) {
-            val status = when (val result = checkClusterHealthUseCase.checkHealth(clusterId)) {
-                is Result.Success -> {
-                    if (result.data.livez && result.data.readyz) {
-                        ClusterConnectionStatus.CONNECTED
-                    } else {
-                        ClusterConnectionStatus.DISCONNECTED
-                    }
-                }
-
-                is Result.Error -> ClusterConnectionStatus.DISCONNECTED
-            }
+            val status = checkClusterHealthUseCase.checkHealth(clusterId).toConnectionStatus()
             _uiState.update { it.copy(clusterConnectionStatus = status) }
         }
     }
