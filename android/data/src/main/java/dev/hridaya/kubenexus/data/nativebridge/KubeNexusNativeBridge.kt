@@ -123,11 +123,6 @@ interface KubeNexusNativeBridge {
     fun createNamespace(rawKubeconfig: String, name: String): Result<Unit>
 
     /**
-     * Deletes a namespace from native runtime.
-     */
-    fun deleteNamespace(rawKubeconfig: String, namespace: String): Result<Unit>
-
-    /**
      * Retrieves all discovered Kubernetes API resources from native runtime.
      */
     fun listAPIResources(rawKubeconfig: String): Result<List<APIResource>>

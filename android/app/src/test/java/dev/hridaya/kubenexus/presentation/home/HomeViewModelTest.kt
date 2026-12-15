@@ -85,31 +85,19 @@ class HomeViewModelTest {
             getNamespacesUseCase = GetNamespacesUseCase(namespaces),
             observeLastSynced = ObserveLastSyncedUseCase(resources),
             refreshWorkloadsUseCase = RefreshWorkloadsUseCase(namespaces, resources),
-            setActiveClusterUseCase = SetActiveClusterUseCase(
-                fakeClusterRepository,
-                testDispatcherProvider,
-            ),
-            deleteClusterUseCase = DeleteClusterUseCase(
-                fakeClusterRepository,
-                testDispatcherProvider,
-            ),
+            setActiveClusterUseCase = SetActiveClusterUseCase(fakeClusterRepository),
+            deleteClusterUseCase = DeleteClusterUseCase(fakeClusterRepository),
             clearCachedDataUseCase = ClearCachedDataUseCase(fakeClusterRepository),
             updateClusterNameUseCase = UpdateClusterNameUseCase(fakeClusterRepository),
-            testClusterConnectionUseCase = TestClusterConnectionUseCase(
-                fakeClusterRepository,
-                testDispatcherProvider,
-            ),
-            checkClusterHealthUseCase = CheckClusterHealthUseCase(
-                fakeClusterRepository,
-                testDispatcherProvider,
-            ),
+            testClusterConnectionUseCase = TestClusterConnectionUseCase(fakeClusterRepository),
+            checkClusterHealthUseCase = CheckClusterHealthUseCase(fakeClusterRepository),
             networkMonitor = fakeNetworkMonitor,
             dispatcherProvider = testDispatcherProvider,
         )
     }
 
     private suspend fun addCluster(kubeconfig: String) {
-        AddClusterUseCase(fakeClusterRepository, testDispatcherProvider)(kubeconfig)
+        AddClusterUseCase(fakeClusterRepository)(kubeconfig)
     }
 
     @After

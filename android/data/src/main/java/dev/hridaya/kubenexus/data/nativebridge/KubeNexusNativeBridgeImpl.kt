@@ -281,11 +281,6 @@ class KubeNexusNativeBridgeImpl @Inject constructor(
         }
     }
 
-    override fun deleteNamespace(rawKubeconfig: String, namespace: String): Result<Unit> =
-        nativeCatching("Failed to delete namespace '$namespace' from native client") {
-            clientFor(rawKubeconfig).deleteResource(namespacesResource, "", namespace, null)
-        }
-
     override fun listAPIResources(rawKubeconfig: String): Result<List<APIResource>> =
         nativeCatching("Failed to listAPIResources from native client") {
             jsonParser.parseAPIResources(clientFor(rawKubeconfig).listAPIResourcesJSON())

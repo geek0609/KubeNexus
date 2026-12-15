@@ -61,11 +61,6 @@ class InMemoryResourceCacheDao : ResourceCacheDao {
         rows.value -= id
     }
 
-    override suspend fun deleteNamespace(clusterId: String, namespace: String) {
-        rows.value =
-            rows.value.filterValues { !(it.clusterId == clusterId && it.namespace == namespace) }
-    }
-
     override fun observeLastSynced(key: String): Flow<Long?> =
         syncMetadata.map { it[key]?.lastRefreshedAt }
 

@@ -27,8 +27,4 @@ class FakeNamespaceRepository(names: List<String> = listOf("default", "kube-syst
         return createResult
     }
 
-    override suspend fun delete(clusterId: String?, name: String): Result<Unit> {
-        deleted += name
-        return deleteResult
-    }
 }

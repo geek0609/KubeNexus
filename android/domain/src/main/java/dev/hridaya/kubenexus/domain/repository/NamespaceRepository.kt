@@ -20,7 +20,4 @@ interface NamespaceRepository {
      * callers validate UX-side, the API server has final say.
      */
     suspend fun create(clusterId: String?, name: String): Result<Unit>
-
-    /** Deletes a namespace and drops everything cached inside it. */
-    suspend fun delete(clusterId: String?, name: String): Result<Unit>
 }

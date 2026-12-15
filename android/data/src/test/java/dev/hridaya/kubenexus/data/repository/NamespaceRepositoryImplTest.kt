@@ -3,10 +3,8 @@ package dev.hridaya.kubenexus.data.repository
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.security.AesGcmKubeconfigEncryptor
 import dev.hridaya.kubenexus.data.nativebridge.FakeKubeNexusNativeBridge
-import dev.hridaya.kubenexus.data.source.local.entity.CachedResourceEntity
 import dev.hridaya.kubenexus.data.testing.InMemoryClusterDao
 import dev.hridaya.kubenexus.data.testing.InMemoryNamespaceDao
-import dev.hridaya.kubenexus.data.testing.InMemoryResourceCacheDao
 import dev.hridaya.kubenexus.data.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.model.Namespace
 import kotlinx.coroutines.flow.first
@@ -26,7 +24,6 @@ class NamespaceRepositoryImplTest {
         )
     }
     private val namespaceDao = InMemoryNamespaceDao()
-    private val cacheDao = InMemoryResourceCacheDao()
     private var liveNamespaces: Result<List<Namespace>> = Result.Success(emptyList())
 
     private val bridge = object : FakeKubeNexusNativeBridge() {
@@ -41,7 +38,6 @@ class NamespaceRepositoryImplTest {
         ),
         nativeBridge = bridge,
         namespaceDao = namespaceDao,
-        resourceCacheDao = cacheDao,
         dispatcherProvider = TestDispatcherProvider(testDispatcher),
     )
 
@@ -73,29 +69,6 @@ class NamespaceRepositoryImplTest {
 
         assertEquals(listOf("team-a"), repository.observeNames(CLUSTER).first())
     }
-
-    @Test
-    fun `deleting a namespace drops everything cached inside it`() = runTest(testDispatcher) {
-        liveNamespaces = Result.Success(listOf(Namespace("team-a"), Namespace("team-b")))
-        repository.sync(CLUSTER)
-        cacheDao.upsert(listOf(cachedPod("team-a", "web-1"), cachedPod("team-b", "api-1")))
-
-        val result = repository.delete(CLUSTER, "team-a")
-
-        assertEquals(Result.Success(Unit), result)
-        assertEquals(listOf("team-b"), repository.observeNames(CLUSTER).first())
-        assertEquals(listOf("api-1"), cacheDao.rows.value.values.map { it.name })
-    }
-
-    private fun cachedPod(namespace: String, name: String) = CachedResourceEntity(
-        id = CachedResourceEntity.idOf(CLUSTER, "v1/pods", namespace, name),
-        clusterId = CLUSTER,
-        resourceKey = "v1/pods",
-        namespace = namespace,
-        name = name,
-        payload = "{}",
-        lastUpdated = 0L,
-    )
 
     private companion object {
         const val CLUSTER = "c-1"

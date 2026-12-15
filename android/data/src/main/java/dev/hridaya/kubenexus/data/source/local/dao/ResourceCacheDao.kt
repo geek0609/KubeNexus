@@ -54,10 +54,6 @@ interface ResourceCacheDao {
     @Query("DELETE FROM cached_resources WHERE id = :id")
     suspend fun deleteById(id: String)
 
-    /** Drops every kind cached inside [namespace], e.g. after the namespace is deleted. */
-    @Query("DELETE FROM cached_resources WHERE clusterId = :clusterId AND namespace = :namespace")
-    suspend fun deleteNamespace(clusterId: String, namespace: String)
-
     @Query("SELECT lastRefreshedAt FROM sync_metadata WHERE `key` = :key LIMIT 1")
     fun observeLastSynced(key: String): Flow<Long?>
 

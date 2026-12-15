@@ -21,8 +21,4 @@ class InMemoryNamespaceDao : NamespaceDao {
         namespaces.value = namespaces.value.filterNot { it.clusterId == clusterId }
     }
 
-    override suspend fun deleteNamespace(clusterId: String, name: String) {
-        namespaces.value =
-            namespaces.value.filterNot { it.clusterId == clusterId && it.name == name }
-    }
 }

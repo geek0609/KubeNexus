@@ -40,7 +40,7 @@ class AddClusterViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        viewModel = AddClusterViewModel(AddClusterUseCase(repository, dispatchers), dispatchers)
+        viewModel = AddClusterViewModel(AddClusterUseCase(repository), dispatchers)
     }
 
     @After

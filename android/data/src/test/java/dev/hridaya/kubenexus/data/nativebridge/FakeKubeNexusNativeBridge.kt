@@ -83,9 +83,6 @@ open class FakeKubeNexusNativeBridge : KubeNexusNativeBridge {
     override fun listNamespaces(rawKubeconfig: String): Result<List<Namespace>> =
         Result.Success(emptyList())
 
-    override fun deleteNamespace(rawKubeconfig: String, namespace: String): Result<Unit> =
-        Result.Success(Unit)
-
     override fun listAPIResources(rawKubeconfig: String): Result<List<APIResource>> =
         Result.Success(emptyList())
 

@@ -111,10 +111,7 @@ class PodDetailViewModelTest {
             streamPodLogsUseCase = StreamPodLogsUseCase(fakePodRepository),
             deleteResource = DeleteResourceUseCase(resources),
             startExecSessionUseCase = StartExecSessionUseCase(fakePodRepository),
-            checkClusterHealthUseCase = CheckClusterHealthUseCase(
-                fakeClusterRepository,
-                testDispatcherProvider,
-            ),
+            checkClusterHealthUseCase = CheckClusterHealthUseCase(fakeClusterRepository),
             uploadLogsUseCase = UploadLogsUseCase(FakeLogPasteRepository(), testDispatcherProvider),
             networkMonitor = fakeNetworkMonitor,
             dispatcherProvider = testDispatcherProvider,

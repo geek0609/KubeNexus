@@ -8,7 +8,6 @@ import dev.hridaya.kubenexus.data.mapper.toDomainName
 import dev.hridaya.kubenexus.data.mapper.toEntity
 import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridge
 import dev.hridaya.kubenexus.data.source.local.dao.NamespaceDao
-import dev.hridaya.kubenexus.data.source.local.dao.ResourceCacheDao
 import dev.hridaya.kubenexus.domain.repository.NamespaceRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -20,7 +19,6 @@ class NamespaceRepositoryImpl @Inject constructor(
     private val clusterCalls: ClusterCallRunner,
     private val nativeBridge: KubeNexusNativeBridge,
     private val namespaceDao: NamespaceDao,
-    private val resourceCacheDao: ResourceCacheDao,
     private val dispatcherProvider: DispatcherProvider,
 ) : NamespaceRepository {
 
@@ -47,14 +45,6 @@ class NamespaceRepositoryImpl @Inject constructor(
     override suspend fun create(clusterId: String?, name: String): Result<Unit> =
         clusterCalls.run(clusterId, "Failed to create namespace '$name'") { cluster ->
             nativeBridge.createNamespace(cluster.kubeconfig, name)
-        }
-
-    override suspend fun delete(clusterId: String?, name: String): Result<Unit> =
-        clusterCalls.run(clusterId, "Failed to delete namespace '$name'") { cluster ->
-            nativeBridge.deleteNamespace(cluster.kubeconfig, name).onSuccess {
-                namespaceDao.deleteNamespace(cluster.id, name)
-                resourceCacheDao.deleteNamespace(cluster.id, name)
-            }
         }
 
     private companion object {

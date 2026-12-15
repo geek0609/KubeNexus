@@ -1,12 +1,10 @@
 package dev.hridaya.kubenexus.domain.usecase
 
-import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
 import dev.hridaya.kubenexus.domain.repository.ClusterRepository
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -19,12 +17,6 @@ import org.junit.Test
 class CheckClusterHealthUseCaseTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private val testDispatcherProvider = object : DispatcherProvider {
-        override val main: CoroutineDispatcher = testDispatcher
-        override val io: CoroutineDispatcher = testDispatcher
-        override val default: CoroutineDispatcher = testDispatcher
-        override val unconfined: CoroutineDispatcher = testDispatcher
-    }
 
     private lateinit var fakeRepository: FakeClusterRepository
     private lateinit var useCase: CheckClusterHealthUseCase
@@ -32,7 +24,7 @@ class CheckClusterHealthUseCaseTest {
     @Before
     fun setUp() {
         fakeRepository = FakeClusterRepository()
-        useCase = CheckClusterHealthUseCase(fakeRepository, testDispatcherProvider)
+        useCase = CheckClusterHealthUseCase(fakeRepository)
     }
 
     @Test
