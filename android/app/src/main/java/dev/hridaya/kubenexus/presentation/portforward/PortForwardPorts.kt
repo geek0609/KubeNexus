@@ -7,6 +7,8 @@ private const val MIN_LOCAL_PORT = 1024
 
 private const val MAX_PORT = 65535
 
+private const val LOCAL_PORT_OFFSET = 2000
+
 /**
  * A forwardable port advertised by one pod container, parsed from the
  * kubectl-style entries in [ContainerDetail.ports] ("80/TCP",
@@ -59,23 +61,20 @@ private fun parsePodPortEntry(entry: String): Triple<Int?, Int, String?>? {
     val containerSide = portPart.substringAfter("->")
     val remote = containerSide.substringAfterLast(':').trim().toIntOrNull()
 
-    val hostPort = portPart
-        .substringBefore("->")
-        .substringAfterLast(':', missingDelimiterValue = "")
-        .trim()
-        .toIntOrNull()
+    val hostSide =
+        if ("->" in portPart) portPart.substringBefore("->") else portPart.substringBeforeLast(':', "")
+    val hostPort = hostSide.substringAfterLast(':').trim().toIntOrNull()
 
     return remote?.takeIf { it in 1..MAX_PORT }?.let { Triple(hostPort, it, protocol) }
 }
 
-/** Suggested local port: remote plus 2000, skipping any already taken local ports. */
-fun defaultLocalPort(remotePort: Int, takenPorts: Set<Int> = emptySet()): Int {
-    var candidate = (remotePort + 2000).coerceIn(MIN_LOCAL_PORT, MAX_PORT)
-    while (candidate in takenPorts && candidate < MAX_PORT) {
-        candidate++
-    }
-    return candidate
-}
+/**
+ * Suggested local port: remote plus [LOCAL_PORT_OFFSET], skipping any already taken local
+ * ports. Null when no free port remains from there up to the maximum.
+ */
+fun defaultLocalPort(remotePort: Int, takenPorts: Set<Int> = emptySet()): Int? =
+    (remotePort + LOCAL_PORT_OFFSET).coerceIn(MIN_LOCAL_PORT, MAX_PORT)
+        .let { start -> (start..MAX_PORT).firstOrNull { it !in takenPorts } }
 
 /**
  * Validates a local port text field. Returns null when acceptable, otherwise a

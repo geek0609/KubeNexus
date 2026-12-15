@@ -4,6 +4,7 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.data.portforward.PortForwardListener
 import dev.hridaya.kubenexus.data.portforward.PortForwardRepository
+import dev.hridaya.kubenexus.data.portforward.PortForwardKeepAlive
 import dev.hridaya.kubenexus.data.portforward.PortForwardSessionManager
 import dev.hridaya.kubenexus.data.portforward.PortForwardSessionRepositoryImpl
 import dev.hridaya.kubenexus.domain.model.Pod
@@ -58,6 +59,11 @@ class ServicePortForwardViewModelTest {
             repository = fakeRepository,
             externalScope = TestScope(testDispatcher),
             dispatcherProvider = testDispatcherProvider,
+            keepAlive = object : PortForwardKeepAlive {
+                override fun start() = Unit
+
+                override fun dismiss() = Unit
+            },
         )
         fakeClusterRepository = FakeClusterRepository()
 

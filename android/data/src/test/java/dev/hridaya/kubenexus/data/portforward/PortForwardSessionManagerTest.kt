@@ -38,6 +38,11 @@ class PortForwardSessionManagerTest {
             repository = fakeRepository,
             externalScope = TestScope(testDispatcher),
             dispatcherProvider = testDispatcherProvider,
+            keepAlive = object : PortForwardKeepAlive {
+                override fun start() = Unit
+
+                override fun dismiss() = Unit
+            },
         )
     }
 

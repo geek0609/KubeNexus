@@ -1,6 +1,7 @@
 package dev.hridaya.kubenexus.presentation.logcat
 
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
+import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.LogLevel
 import dev.hridaya.kubenexus.domain.model.LogcatEntry
@@ -14,6 +15,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -72,6 +75,7 @@ class LogcatViewModelTest {
 
     private val fakeRepository = object : LogcatRepository {
         var clearCalled = false
+        var clearFails = false
 
         /** Lines logged after the stream started. */
         val newLines = MutableSharedFlow<LogcatEntry>(extraBufferCapacity = 16)
@@ -92,6 +96,7 @@ class LogcatViewModelTest {
         }
 
         override suspend fun clearLogs(): Result<Unit> {
+            if (clearFails) return Result.Error(AppError.Unknown("logcat -c failed"))
             clearCalled = true
             return Result.Success(Unit)
         }
@@ -163,6 +168,23 @@ class LogcatViewModelTest {
         assertTrue(state.logs.isEmpty())
         assertTrue(state.filteredLogs.isEmpty())
         assertTrue(fakeRepository.clearCalled)
+    }
+
+    @Test
+    fun `failed clear keeps the logs and reports the failure`() = runTest(testDispatcher) {
+        advanceUntilIdle()
+        fakeRepository.clearFails = true
+        val events = mutableListOf<LogcatUiEvent>()
+        backgroundScope.launch(testDispatcher) { viewModel.events.toList(events) }
+
+        viewModel.onAction(LogcatUiAction.ClearLogs)
+        advanceUntilIdle()
+
+        assertEquals(3, viewModel.uiState.value.logs.size)
+        assertEquals(
+            listOf<LogcatUiEvent>(LogcatUiEvent.ShowMessage("Couldn't clear the logs. Please try again.")),
+            events,
+        )
     }
 
     // The next line logged after a clear must not bring the cleared ones back.

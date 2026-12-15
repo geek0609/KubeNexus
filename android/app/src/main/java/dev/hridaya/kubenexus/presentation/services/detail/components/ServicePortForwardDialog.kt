@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -17,7 +16,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
@@ -31,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
@@ -42,6 +39,7 @@ import dev.hridaya.kubenexus.presentation.portforward.ActivePortForward
 import dev.hridaya.kubenexus.presentation.portforward.CloseWhenStarted
 import dev.hridaya.kubenexus.presentation.portforward.PortForwardStatus
 import dev.hridaya.kubenexus.presentation.portforward.PortForwardUiState
+import dev.hridaya.kubenexus.presentation.portforward.LocalPortField
 import dev.hridaya.kubenexus.presentation.portforward.defaultLocalPort
 import dev.hridaya.kubenexus.presentation.portforward.validateLocalPort
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
@@ -61,7 +59,7 @@ fun ServicePortForwardDialog(
     }
     var localPortInput by remember(ports) {
         mutableStateOf(
-            ports.firstOrNull()?.port?.let { defaultLocalPort(it, takenLocalPorts).toString() }
+            ports.firstOrNull()?.port?.let { defaultLocalPort(it, takenLocalPorts)?.toString() }
                 .orEmpty(),
         )
     }
@@ -70,7 +68,7 @@ fun ServicePortForwardDialog(
 
     LaunchedEffect(selectedPort) {
         selectedPort?.let { port ->
-            localPortInput = defaultLocalPort(port, takenLocalPorts).toString()
+            localPortInput = defaultLocalPort(port, takenLocalPorts)?.toString().orEmpty()
         }
     }
 
@@ -193,36 +191,6 @@ private fun ServicePortsSection(
             }
         }
     }
-}
-
-@Composable
-private fun LocalPortField(
-    input: String,
-    errorMessage: String?,
-    onChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    OutlinedTextField(
-        value = input,
-        onValueChange = onChange,
-        label = { Text("Local port") },
-        prefix = { Text("127.0.0.1:") },
-        singleLine = true,
-        isError = errorMessage != null,
-        supportingText = {
-            Text(
-                text = errorMessage ?: "Defaults to the remote port plus 2000",
-                color =
-                    if (errorMessage != null) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-            )
-        },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = modifier.fillMaxWidth(),
-    )
 }
 
 @Preview(showBackground = true)

@@ -3,6 +3,7 @@ package dev.hridaya.kubenexus.presentation.portforward
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.data.portforward.PortForwardListener
 import dev.hridaya.kubenexus.data.portforward.PortForwardRepository
+import dev.hridaya.kubenexus.data.portforward.PortForwardKeepAlive
 import dev.hridaya.kubenexus.data.portforward.PortForwardSessionManager
 import dev.hridaya.kubenexus.data.portforward.PortForwardSessionRepositoryImpl
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
@@ -42,6 +43,11 @@ class PortForwardViewModelTest {
             repository = tunnels,
             externalScope = TestScope(testDispatcher),
             dispatcherProvider = dispatchers,
+            keepAlive = object : PortForwardKeepAlive {
+                override fun start() = Unit
+
+                override fun dismiss() = Unit
+            },
         )
         val sessions = PortForwardSessionRepositoryImpl(manager) { "fake-kubeconfig" }
         viewModel = PortForwardViewModel(

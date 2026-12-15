@@ -91,16 +91,22 @@ class LogcatViewModel @Inject constructor(
                     // The stream keeps its own rolling buffer and would re-send the old lines
                     // with the next new one, so it is stopped and started afresh around the clear.
                     logStreamJob?.cancel()
-                    clearLogcatUseCase()
-                    _uiState.update {
-                        it.copy(
-                            logs = emptyList(),
-                            filteredLogs = emptyList(),
-                            levelCounts = emptyMap(),
-                        )
+                    val message = when (clearLogcatUseCase()) {
+                        is Result.Success -> {
+                            _uiState.update {
+                                it.copy(
+                                    logs = emptyList(),
+                                    filteredLogs = emptyList(),
+                                    levelCounts = emptyMap(),
+                                )
+                            }
+                            "Logs cleared"
+                        }
+
+                        is Result.Error -> "Couldn't clear the logs. Please try again."
                     }
                     if (!_uiState.value.isPaused) startLogStream()
-                    _events.send(LogcatUiEvent.ShowMessage("Logs cleared"))
+                    _events.send(LogcatUiEvent.ShowMessage(message))
                 }
             }
 

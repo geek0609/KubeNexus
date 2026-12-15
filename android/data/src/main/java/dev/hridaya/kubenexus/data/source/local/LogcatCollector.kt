@@ -41,9 +41,12 @@ class LogcatCollector @Inject constructor(
     suspend fun clear() {
         val previous = synchronized(this) { job.also { job = null } }
         previous?.cancelAndJoin()
-        localDataSource.clearLogs()
-        _logs.value = emptyList()
-        start()
+        try {
+            localDataSource.clearLogs()
+            _logs.value = emptyList()
+        } finally {
+            start()
+        }
     }
 
     companion object {

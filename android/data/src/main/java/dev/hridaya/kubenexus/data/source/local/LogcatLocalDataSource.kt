@@ -1,6 +1,5 @@
 package dev.hridaya.kubenexus.data.source.local
 
-import android.util.Log
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.log.APP_LOG_TAG_PREFIX
 import dev.hridaya.kubenexus.domain.model.LogLevel
@@ -34,7 +33,6 @@ internal fun isKubeNexusLog(tag: String): Boolean =
 
 private const val GO_ENGINE_LOG_TAG = "GoLog"
 private const val CRASH_LOG_TAG = "AndroidRuntime"
-private const val DUMP_LOG_TAG = "$APP_LOG_TAG_PREFIX/LogcatDump"
 
 interface LogcatLocalDataSource {
     fun streamLogs(maxBufferSize: Int): Flow<List<LogcatEntry>>
@@ -119,15 +117,10 @@ class DefaultLogcatLocalDataSource @Inject constructor(private val dispatcherPro
     override suspend fun dumpLogs(maxLines: Int): List<LogcatEntry> =
         withContext(dispatcherProvider.io) {
             val pid = AndroidProcess.myPid().toString()
-            try {
-                // An unsupported --pid is reported by exit code, not an exception.
-                readLogcat(pid, maxLines, filterByPid = true)
-                    ?: readLogcat(pid, maxLines, filterByPid = false)
-                    ?: emptyList()
-            } catch (e: IOException) {
-                Log.w(DUMP_LOG_TAG, "Could not read logcat: ${e.message}")
-                emptyList()
-            }
+            // An unsupported --pid is reported by exit code, not an exception.
+            readLogcat(pid, maxLines, filterByPid = true)
+                ?: readLogcat(pid, maxLines, filterByPid = false)
+                ?: throw IOException("logcat exited with an error")
         }
 
     /** This process's lines from a logcat dump, or null when logcat exits with an error. */
@@ -147,11 +140,12 @@ class DefaultLogcatLocalDataSource @Inject constructor(private val dispatcherPro
     }
 
     override suspend fun clearLogs(): Unit = withContext(dispatcherProvider.io) {
+        val process = ProcessBuilder("logcat", "-c").start()
         try {
-            val process = ProcessBuilder("logcat", "-c").start()
-            process.waitFor()
+            val exitCode = process.waitFor()
+            if (exitCode != 0) throw IOException("logcat -c exited with code $exitCode")
+        } finally {
             process.destroy()
-        } catch (_: Exception) {
         }
     }
 

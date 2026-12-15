@@ -1,0 +1,39 @@
+package dev.hridaya.kubenexus.data.portforward
+
+import android.content.Context
+import android.content.Intent
+import android.util.Log
+import androidx.core.content.ContextCompat
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.hridaya.kubenexus.core.common.log.APP_LOG_TAG_PREFIX
+import dev.hridaya.kubenexus.core.security.LogSanitizer
+import javax.inject.Inject
+
+/** Keeps the process alive, and the user informed, while port forwards run. */
+interface PortForwardKeepAlive {
+    fun start()
+
+    fun dismiss()
+}
+
+class AndroidPortForwardKeepAlive @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+    private val notificationManager: PortForwardNotificationManager,
+) : PortForwardKeepAlive {
+
+    override fun start() {
+        try {
+            ContextCompat.startForegroundService(context, Intent(context, PortForwardService::class.java))
+        } catch (e: Exception) {
+            // IllegalStateException / ForegroundServiceStartNotAllowedException: the tunnel
+            // still works while the app is visible, it just will not survive backgrounding.
+            Log.w(TAG, LogSanitizer.withStackTrace("Could not start the port-forward service", e))
+        }
+    }
+
+    override fun dismiss() = notificationManager.dismissNotification()
+
+    private companion object {
+        const val TAG = "$APP_LOG_TAG_PREFIX/PortForwardKeepAlive"
+    }
+}

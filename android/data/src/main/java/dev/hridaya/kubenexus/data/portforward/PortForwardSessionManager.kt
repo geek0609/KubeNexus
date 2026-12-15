@@ -1,10 +1,6 @@
 package dev.hridaya.kubenexus.data.portforward
 
-import android.content.Context
-import android.content.Intent
 import android.util.Log
-import androidx.core.content.ContextCompat
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.log.APP_LOG_TAG_PREFIX
 import dev.hridaya.kubenexus.core.common.result.Result
@@ -39,8 +35,7 @@ class PortForwardSessionManager @Inject constructor(
     private val repository: PortForwardRepository,
     @param:ApplicationScope private val externalScope: CoroutineScope,
     private val dispatcherProvider: DispatcherProvider,
-    @param:ApplicationContext private val context: Context? = null,
-    private val notificationManager: PortForwardNotificationManager? = null,
+    private val keepAlive: PortForwardKeepAlive,
 ) {
     private val _sessions = MutableStateFlow<List<ActivePortForwardSession>>(emptyList())
     val sessions: StateFlow<List<ActivePortForwardSession>> = _sessions.asStateFlow()
@@ -77,7 +72,7 @@ class PortForwardSessionManager @Inject constructor(
     init {
         externalScope.launch(dispatcherProvider.io) {
             needsForegroundService.collect { needed ->
-                if (!needed) notificationManager?.dismissNotification()
+                if (!needed) keepAlive.dismiss()
             }
         }
     }
@@ -180,7 +175,7 @@ class PortForwardSessionManager @Inject constructor(
     ): Result<String> {
         pendingStarts.update { it + 1 }
         try {
-            requestForegroundService()
+            keepAlive.start()
             val result = withContext(dispatcherProvider.io) {
                 repository.start(
                     rawKubeconfig = rawKubeconfig,
@@ -200,17 +195,6 @@ class PortForwardSessionManager @Inject constructor(
                 pendingStarts.update { it - 1 }
                 if (pendingStarts.value == 0) earlyUpdates.clear()
             }
-        }
-    }
-
-    private fun requestForegroundService() {
-        val ctx = context ?: return
-        try {
-            ContextCompat.startForegroundService(ctx, Intent(ctx, PortForwardService::class.java))
-        } catch (e: Exception) {
-            // IllegalStateException / ForegroundServiceStartNotAllowedException: the tunnel
-            // still works while the app is visible, it just will not survive backgrounding.
-            Log.w(TAG, LogSanitizer.withStackTrace("Could not start the port-forward service", e))
         }
     }
 
