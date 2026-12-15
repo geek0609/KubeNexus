@@ -18,6 +18,7 @@ import dev.hridaya.kubenexus.domain.usecase.ListResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.RestartDeploymentUseCase
 import dev.hridaya.kubenexus.domain.usecase.ScaleDeploymentUseCase
+import dev.hridaya.kubenexus.presentation.common.onReconnected
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -72,23 +73,13 @@ class DeploymentDetailViewModel @AssistedInject constructor(
     private val _effects = Channel<DeploymentDetailUiEffect>(Channel.BUFFERED)
     val effects: Flow<DeploymentDetailUiEffect> = _effects.receiveAsFlow()
 
-    private var wasOffline = false
-
     init {
         observeNetwork()
         load()
     }
 
     private fun observeNetwork() {
-        val dispatcher = dispatcherProvider.main
-        viewModelScope.launch(dispatcher) {
-            networkMonitor.isOnline.collect { online ->
-                if (online && wasOffline) {
-                    load()
-                }
-                wasOffline = !online
-            }
-        }
+        viewModelScope.launch(dispatcherProvider.main) { networkMonitor.onReconnected(::load) }
     }
 
     fun onAction(action: DeploymentDetailUiAction) {
@@ -266,114 +257,61 @@ class DeploymentDetailViewModel @AssistedInject constructor(
     }
 
     private fun performScale() {
-        if (_uiState.value.isMutating) return
         val targetReplicas = _uiState.value.scaleInput
-        _uiState.update {
-            it.copy(
-                showScaleDialog = false,
-                isMutating = true,
-                mutationErrorMessage = null,
-            )
-        }
-        viewModelScope.launch {
-            val clusterId = getActiveClusterUseCase().firstOrNull()?.id
-            val result =
-                scaleDeploymentUseCase(clusterId, namespace, deploymentName, targetReplicas)
-            when (result) {
-                is Result.Success -> {
-                    _uiState.update { it.copy(isMutating = false) }
-                    _effects.send(DeploymentDetailUiEffect.ShowSnackbar("Scaled \"$deploymentName\" to $targetReplicas replicas"))
-                    load()
-                }
-
-                is Result.Error -> {
-                    val message = result.error.message
-                    _uiState.update {
-                        it.copy(
-                            isMutating = false,
-                            mutationErrorMessage = message,
-                        )
-                    }
-                    _effects.send(DeploymentDetailUiEffect.ShowSnackbar(message))
-                }
-
-                else -> {
-                    _uiState.update { it.copy(isMutating = false) }
-                }
-            }
+        mutate(
+            closeDialog = { it.copy(showScaleDialog = false) },
+            successMessage = "Scaled \"$deploymentName\" to $targetReplicas replicas",
+            afterSuccess = ::load,
+        ) { clusterId ->
+            scaleDeploymentUseCase(clusterId, namespace, deploymentName, targetReplicas)
         }
     }
 
     private fun performRestart() {
-        if (_uiState.value.isMutating) return
-        _uiState.update {
-            it.copy(
-                showRestartDialog = false,
-                isMutating = true,
-                mutationErrorMessage = null,
-            )
-        }
-        viewModelScope.launch {
-            val clusterId = getActiveClusterUseCase().firstOrNull()?.id
-            val result = restartDeploymentUseCase(clusterId, namespace, deploymentName)
-            when (result) {
-                is Result.Success -> {
-                    _uiState.update { it.copy(isMutating = false) }
-                    _effects.send(DeploymentDetailUiEffect.ShowSnackbar("Initiated rollout restart for \"$deploymentName\""))
-                    load()
-                }
-
-                is Result.Error -> {
-                    val message = result.error.message
-                    _uiState.update {
-                        it.copy(
-                            isMutating = false,
-                            mutationErrorMessage = message,
-                        )
-                    }
-                    _effects.send(DeploymentDetailUiEffect.ShowSnackbar(message))
-                }
-
-                else -> {
-                    _uiState.update { it.copy(isMutating = false) }
-                }
-            }
+        mutate(
+            closeDialog = { it.copy(showRestartDialog = false) },
+            successMessage = "Initiated rollout restart for \"$deploymentName\"",
+            afterSuccess = ::load,
+        ) { clusterId ->
+            restartDeploymentUseCase(clusterId, namespace, deploymentName)
         }
     }
 
     private fun performDelete() {
-        if (_uiState.value.isMutating) return
-        _uiState.update {
-            it.copy(
-                showDeleteDialog = false,
-                isMutating = true,
-                mutationErrorMessage = null,
-            )
+        mutate(
+            closeDialog = { it.copy(showDeleteDialog = false) },
+            successMessage = "Deleted deployment \"$deploymentName\"",
+            afterSuccess = { _effects.send(DeploymentDetailUiEffect.NavigateBack) },
+        ) { clusterId ->
+            deleteResource(clusterId, ResourceKinds.Deployments, namespace, deploymentName)
         }
+    }
+
+    /**
+     * Runs one change to the deployment against the active cluster. A failure is shown on the
+     * screen and as a snackbar; a success is announced, then [afterSuccess] runs.
+     */
+    private fun mutate(
+        closeDialog: (DeploymentDetailUiState) -> DeploymentDetailUiState,
+        successMessage: String,
+        afterSuccess: suspend () -> Unit,
+        call: suspend (clusterId: String?) -> Result<*>,
+    ) {
+        if (_uiState.value.isMutating) return
+        _uiState.update { closeDialog(it).copy(isMutating = true, mutationErrorMessage = null) }
         viewModelScope.launch {
             val clusterId = getActiveClusterUseCase().firstOrNull()?.id
-            val result =
-                deleteResource(clusterId, ResourceKinds.Deployments, namespace, deploymentName)
-            when (result) {
+            when (val result = call(clusterId)) {
                 is Result.Success -> {
                     _uiState.update { it.copy(isMutating = false) }
-                    _effects.send(DeploymentDetailUiEffect.ShowSnackbar("Deleted deployment \"$deploymentName\""))
-                    _effects.send(DeploymentDetailUiEffect.NavigateBack)
+                    _effects.send(DeploymentDetailUiEffect.ShowSnackbar(successMessage))
+                    afterSuccess()
                 }
 
                 is Result.Error -> {
                     val message = result.error.message
-                    _uiState.update {
-                        it.copy(
-                            isMutating = false,
-                            mutationErrorMessage = message,
-                        )
-                    }
+                    _uiState.update { it.copy(isMutating = false, mutationErrorMessage = message) }
                     _effects.send(DeploymentDetailUiEffect.ShowSnackbar(message))
-                }
-
-                else -> {
-                    _uiState.update { it.copy(isMutating = false) }
                 }
             }
         }

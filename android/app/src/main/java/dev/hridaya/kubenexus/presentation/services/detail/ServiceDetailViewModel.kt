@@ -15,6 +15,7 @@ import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveResourcesUseCase
+import dev.hridaya.kubenexus.presentation.common.onReconnected
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,7 +58,6 @@ class ServiceDetailViewModel @AssistedInject constructor(
     )
     val uiState: StateFlow<ServiceDetailUiState> = _uiState.asStateFlow()
 
-    private var wasOffline = false
     private var loadJob: Job? = null
 
     init {
@@ -66,15 +66,7 @@ class ServiceDetailViewModel @AssistedInject constructor(
     }
 
     private fun observeNetwork() {
-        val dispatcher = dispatcherProvider.main
-        viewModelScope.launch(dispatcher) {
-            networkMonitor.isOnline.collect { online ->
-                if (online && wasOffline) {
-                    load()
-                }
-                wasOffline = !online
-            }
-        }
+        viewModelScope.launch(dispatcherProvider.main) { networkMonitor.onReconnected(::load) }
     }
 
     fun onAction(action: ServiceDetailUiAction) {
