@@ -5,20 +5,22 @@ import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ResourceExplain
 import dev.hridaya.kubenexus.domain.model.ResourceField
 
+/** The filter chips above the resource list. */
+enum class ExploreCategory(val label: String, val matches: (APIResource) -> Boolean) {
+    All("All", { true }),
+    Namespaced("Namespaced", { it.namespaced }),
+    Cluster("Cluster", { !it.namespaced }),
+    Core("Core (v1)", { it.group.isEmpty() || it.groupVersion == "v1" }),
+    Apps("Apps", { it.group.equals("apps", ignoreCase = true) }),
+    Batch("Batch", { it.group.equals("batch", ignoreCase = true) }),
+    Networking("Networking", { it.group.contains("networking", ignoreCase = true) }),
+}
+
 data class ExploreUiState(
     val resources: List<APIResource> = emptyList(),
     val filteredResources: List<APIResource> = emptyList(),
     val searchQuery: String = "",
-    val selectedCategory: String = "All",
-    val availableCategories: List<String> = listOf(
-        "All",
-        "Namespaced",
-        "Cluster",
-        "Core (v1)",
-        "Apps",
-        "Batch",
-        "Networking",
-    ),
+    val selectedCategory: ExploreCategory = ExploreCategory.All,
     val pagedResources: List<APIResource> = emptyList(),
     val currentPage: Int = 1,
     val pageSize: Int = 30,
@@ -41,7 +43,7 @@ sealed interface ExploreUiAction {
     data object OpenSearch : ExploreUiAction
     data object CloseSearch : ExploreUiAction
     data class UpdateSearchQuery(val query: String) : ExploreUiAction
-    data class SelectCategory(val category: String) : ExploreUiAction
+    data class SelectCategory(val category: ExploreCategory) : ExploreUiAction
     data object LoadNextPage : ExploreUiAction
     data object Refresh : ExploreUiAction
     data class SelectResource(val resource: APIResource) : ExploreUiAction

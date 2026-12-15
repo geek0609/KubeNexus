@@ -47,6 +47,7 @@ import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.ChoiceToggleButton
 import dev.hridaya.kubenexus.presentation.common.components.SearchField
 import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
+import dev.hridaya.kubenexus.presentation.explore.ExploreCategory
 import dev.hridaya.kubenexus.presentation.explore.ExploreUiAction
 import dev.hridaya.kubenexus.presentation.explore.ExploreUiState
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
@@ -154,14 +155,14 @@ fun ExploreSearchScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 items(
-                    uiState.availableCategories,
+                    ExploreCategory.entries,
                     key = { it },
                     contentType = { "category" }) { cat ->
                     val isSelected = cat == uiState.selectedCategory
                     ChoiceToggleButton(
                         selected = isSelected,
                         onClick = { onAction(ExploreUiAction.SelectCategory(cat)) },
-                        label = { Text(cat) },
+                        label = { Text(cat.label) },
                     )
                 }
             }
@@ -195,7 +196,7 @@ fun ExploreSearchScreen(
                                 text = if (uiState.searchQuery.isNotEmpty()) {
                                     "No resources match '${uiState.searchQuery}'"
                                 } else {
-                                    "No resources available for category '${uiState.selectedCategory}'"
+                                    "No resources available for category '${uiState.selectedCategory.label}'"
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,

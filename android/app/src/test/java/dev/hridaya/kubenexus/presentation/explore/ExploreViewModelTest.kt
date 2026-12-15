@@ -125,12 +125,12 @@ class ExploreViewModelTest {
     fun `category selection filters namespaced vs cluster resources`() = runTest(testDispatcher) {
         advanceUntilIdle()
 
-        viewModel.onAction(ExploreUiAction.SelectCategory("Namespaced"))
+        viewModel.onAction(ExploreUiAction.SelectCategory(ExploreCategory.Namespaced))
         var state = viewModel.uiState.value
         assertEquals(2, state.filteredResources.size)
         assertTrue(state.filteredResources.all { it.namespaced })
 
-        viewModel.onAction(ExploreUiAction.SelectCategory("Cluster"))
+        viewModel.onAction(ExploreUiAction.SelectCategory(ExploreCategory.Cluster))
         state = viewModel.uiState.value
         assertEquals(1, state.filteredResources.size)
         assertEquals("nodes", state.filteredResources[0].name)

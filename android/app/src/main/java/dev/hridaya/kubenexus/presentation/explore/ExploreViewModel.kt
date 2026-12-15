@@ -74,20 +74,9 @@ class ExploreViewModel @Inject constructor(
         streamJob = viewModelScope.launch(dispatcherProvider.main) {
             getAPIResourcesUseCase.getStream(clusterId).collectLatest { list ->
                 _uiState.update { state ->
-                    val (filtered, paged, hasMore) = updateFilterAndPaging(
-                        resources = list,
-                        query = state.searchQuery,
-                        category = state.selectedCategory,
-                        page = 1,
-                        pageSize = state.pageSize,
-                    )
                     state.copy(
                         resources = list,
-                        filteredResources = filtered,
-                        pagedResources = paged,
-                        currentPage = 1,
-                        hasMorePages = hasMore,
-                    )
+                    ).refiltered()
                 }
 
                 // Cache-first: only fetch from remote cluster if local cache is empty on initial observation
@@ -118,59 +107,26 @@ class ExploreViewModel @Inject constructor(
 
             is ExploreUiAction.CloseSearch -> {
                 _uiState.update { state ->
-                    val (filtered, paged, hasMore) = updateFilterAndPaging(
-                        resources = state.resources,
-                        query = "",
-                        category = state.selectedCategory,
-                        page = 1,
-                        pageSize = state.pageSize,
-                    )
                     state.copy(
                         isSearchActive = false,
                         searchQuery = "",
-                        filteredResources = filtered,
-                        pagedResources = paged,
-                        currentPage = 1,
-                        hasMorePages = hasMore,
-                    )
+                    ).refiltered()
                 }
             }
 
             is ExploreUiAction.UpdateSearchQuery -> {
                 _uiState.update { state ->
-                    val (filtered, paged, hasMore) = updateFilterAndPaging(
-                        resources = state.resources,
-                        query = action.query,
-                        category = state.selectedCategory,
-                        page = 1,
-                        pageSize = state.pageSize,
-                    )
                     state.copy(
                         searchQuery = action.query,
-                        filteredResources = filtered,
-                        pagedResources = paged,
-                        currentPage = 1,
-                        hasMorePages = hasMore,
-                    )
+                    ).refiltered()
                 }
             }
 
             is ExploreUiAction.SelectCategory -> {
                 _uiState.update { state ->
-                    val (filtered, paged, hasMore) = updateFilterAndPaging(
-                        resources = state.resources,
-                        query = state.searchQuery,
-                        category = action.category,
-                        page = 1,
-                        pageSize = state.pageSize,
-                    )
                     state.copy(
                         selectedCategory = action.category,
-                        filteredResources = filtered,
-                        pagedResources = paged,
-                        currentPage = 1,
-                        hasMorePages = hasMore,
-                    )
+                    ).refiltered()
                 }
             }
 
@@ -244,22 +200,11 @@ class ExploreViewModel @Inject constructor(
             when (val result = getAPIResourcesUseCase.refresh(clusterId)) {
                 is Result.Success -> {
                     _uiState.update { state ->
-                        val (filtered, paged, hasMore) = updateFilterAndPaging(
-                            resources = result.data,
-                            query = state.searchQuery,
-                            category = state.selectedCategory,
-                            page = 1,
-                            pageSize = state.pageSize,
-                        )
                         state.copy(
                             resources = result.data,
-                            filteredResources = filtered,
-                            pagedResources = paged,
-                            currentPage = 1,
-                            hasMorePages = hasMore,
                             isRefreshing = false,
                             isLoading = false,
-                        )
+                        ).refiltered()
                     }
                 }
 
@@ -281,17 +226,15 @@ class ExploreViewModel @Inject constructor(
         }
     }
 
-    private fun updateFilterAndPaging(
-        resources: List<APIResource>,
-        query: String,
-        category: String,
-        page: Int = 1,
-        pageSize: Int = 30,
-    ): Triple<List<APIResource>, List<APIResource>, Boolean> {
-        val filtered = applyFilter(resources, query, category)
-        val paged = filtered.take(page * pageSize)
-        val hasMore = paged.size < filtered.size
-        return Triple(filtered, paged, hasMore)
+    private fun ExploreUiState.refiltered(): ExploreUiState {
+        val filtered = applyFilter(resources, searchQuery, selectedCategory)
+        val paged = filtered.take(pageSize)
+        return copy(
+            filteredResources = filtered,
+            pagedResources = paged,
+            currentPage = 1,
+            hasMorePages = paged.size < filtered.size,
+        )
     }
 
     private fun loadExplain(resource: APIResource, forceRefresh: Boolean = false) {
@@ -375,33 +318,19 @@ class ExploreViewModel @Inject constructor(
     private fun applyFilter(
         resources: List<APIResource>,
         query: String,
-        category: String,
+        category: ExploreCategory,
     ): List<APIResource> {
-        val trimmed = query.trim().lowercase()
+        val trimmed = query.trim()
         return resources.filter { r ->
-            val matchesCategory = when (category) {
-                "All" -> true
-                "Namespaced" -> r.namespaced
-                "Cluster" -> !r.namespaced
-                "Core (v1)" -> r.group.isEmpty() || r.groupVersion == "v1"
-                "Apps" -> r.group.equals("apps", ignoreCase = true)
-                "Batch" -> r.group.equals("batch", ignoreCase = true)
-                "Networking" -> r.group.contains("networking", ignoreCase = true)
-                else -> true
-            }
-
-            val matchesQuery = if (trimmed.isEmpty()) {
-                true
-            } else {
-                r.name.lowercase().contains(trimmed) ||
-                        r.kind.lowercase().contains(trimmed) ||
-                        r.groupVersion.lowercase().contains(trimmed) ||
-                        r.singularName.lowercase().contains(trimmed) ||
-                        r.shortNames.any { it.lowercase().contains(trimmed) } ||
-                        r.categories.any { it.lowercase().contains(trimmed) }
-            }
-
-            matchesCategory && matchesQuery
+            category.matches(r) && (
+                    trimmed.isEmpty() ||
+                            r.name.contains(trimmed, ignoreCase = true) ||
+                            r.kind.contains(trimmed, ignoreCase = true) ||
+                            r.groupVersion.contains(trimmed, ignoreCase = true) ||
+                            r.singularName.contains(trimmed, ignoreCase = true) ||
+                            r.shortNames.any { it.contains(trimmed, ignoreCase = true) } ||
+                            r.categories.any { it.contains(trimmed, ignoreCase = true) }
+                    )
         }
     }
 
