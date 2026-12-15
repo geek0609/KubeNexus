@@ -1,7 +1,6 @@
 package dev.hridaya.kubenexus.data.nativebridge
 
 import client.ExecCallback
-import client.ExecResult
 import client.ExecSession
 import client.LogCallback
 import dev.hridaya.kubenexus.core.common.result.AppError
@@ -30,10 +29,6 @@ open class FakeKubeNexusNativeBridge : KubeNexusNativeBridge {
     override fun initialize() {
         initialized = true
     }
-
-    override fun isAvailable(): Boolean = initialized
-
-    override fun touch(): Boolean = true
 
     override fun listResources(
         rawKubeconfig: String,
@@ -92,9 +87,6 @@ open class FakeKubeNexusNativeBridge : KubeNexusNativeBridge {
         podName: String,
     ): Result<PodMetricSample?> = Result.Success(null)
 
-    override fun topPods(rawKubeconfig: String, namespace: String?): Result<List<PodMetricSample>> =
-        Result.Success(emptyList())
-
     override fun openAPISchemaJSON(rawKubeconfig: String): Result<String> =
         Result.Error(AppError.Unknown("OpenAPI schema not configured"))
 
@@ -128,23 +120,6 @@ open class FakeKubeNexusNativeBridge : KubeNexusNativeBridge {
         callback: LogCallback,
     ): Result<LogStreamHandle> = Result.Success(LogStreamHandle {})
 
-    override fun exec(
-        rawKubeconfig: String,
-        namespace: String,
-        podName: String,
-        container: String,
-        command: String,
-        stdin: String,
-    ): Result<ExecResult> = Result.Error(AppError.Unknown("exec unavailable on the JVM"))
-
-    override fun startTerminal(
-        rawKubeconfig: String,
-        namespace: String,
-        podName: String,
-        container: String,
-        callback: ExecCallback,
-    ): Result<ExecSession> = Result.Error(AppError.Unknown("exec unavailable on the JVM"))
-
     override fun startExecSession(
         rawKubeconfig: String,
         namespace: String,
@@ -167,14 +142,6 @@ open class FakeKubeNexusNativeBridge : KubeNexusNativeBridge {
 
     override fun ping(rawKubeconfig: String): Result<String> =
         Result.Success("Cluster ready & healthy (Kubernetes v1.30.0)")
-
-    override fun checkLivez(rawKubeconfig: String): Result<Boolean> = Result.Success(true)
-
-    override fun checkReadyz(rawKubeconfig: String): Result<Boolean> = Result.Success(true)
-
-    override fun checkHealthz(rawKubeconfig: String): Result<Boolean> = Result.Success(true)
-
-    override fun serverVersion(rawKubeconfig: String): Result<String> = Result.Success("v1.30.0")
 
     override fun checkHealth(rawKubeconfig: String): Result<ClusterHealth> = Result.Success(
         ClusterHealth(

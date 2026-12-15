@@ -1,7 +1,6 @@
 package dev.hridaya.kubenexus.domain.repository
 
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.model.CommandExecResult
 import dev.hridaya.kubenexus.domain.model.PodMetricSample
 import dev.hridaya.kubenexus.domain.model.TerminalSession
 import kotlinx.coroutines.flow.Flow
@@ -11,8 +10,6 @@ import kotlinx.coroutines.flow.Flow
  * Listing, describing, creating and deleting pods go through [ResourceRepository].
  */
 interface PodRepository {
-
-    suspend fun getPodMetrics(clusterId: String?, namespace: String?): Result<List<PodMetricSample>>
 
     /**
      * Usage for a single pod. Preferred over [getPodMetrics] when polling one
@@ -39,26 +36,6 @@ interface PodRepository {
         containerName: String? = null,
         tailLines: Long? = null,
     ): Flow<String>
-
-    suspend fun execCommand(
-        clusterId: String?,
-        namespace: String,
-        podName: String,
-        containerName: String,
-        command: String,
-        stdin: String = "",
-    ): Result<CommandExecResult>
-
-    suspend fun startTerminalSession(
-        clusterId: String?,
-        namespace: String,
-        podName: String,
-        containerName: String,
-        onStdout: (String) -> Unit,
-        onStderr: (String) -> Unit,
-        onError: (String) -> Unit,
-        onDone: () -> Unit,
-    ): Result<TerminalSession>
 
     suspend fun startExecSession(
         clusterId: String?,

@@ -1,7 +1,6 @@
 package dev.hridaya.kubenexus.data.nativebridge
 
 import client.ExecCallback
-import client.ExecResult
 import client.ExecSession
 import client.LogCallback
 import dev.hridaya.kubenexus.core.common.result.Result
@@ -37,16 +36,6 @@ interface KubeNexusNativeBridge {
      * Initializes the Go Mobile Seq context and loads native client bindings.
      */
     fun initialize()
-
-    /**
-     * Returns true if the native runtime and library were successfully loaded and initialized.
-     */
-    fun isAvailable(): Boolean
-
-    /**
-     * Touches the native package to trigger runtime static initialization.
-     */
-    fun touch(): Boolean
 
     /**
      * Lists objects of [type] and returns the verbatim Kubernetes list as JSON.
@@ -128,15 +117,6 @@ interface KubeNexusNativeBridge {
     fun listAPIResources(rawKubeconfig: String): Result<List<APIResource>>
 
     /**
-     * Fetches metrics.k8s.io usage for pods in [namespace], or across all
-     * namespaces when null/blank. One sample per pod, container usage summed.
-     *
-     * Prefer [topPod] when only one pod is of interest; this transfers usage for
-     * every pod in the namespace.
-     */
-    fun topPods(rawKubeconfig: String, namespace: String?): Result<List<PodMetricSample>>
-
-    /**
      * Fetches metrics.k8s.io usage for a single pod, with container usage
      * summed. Returns null on success when the pod has no usable sample, which
      * is distinct from the request itself failing.
@@ -200,29 +180,6 @@ interface KubeNexusNativeBridge {
     ): Result<LogStreamHandle>
 
     /**
-     * Executes a non-interactive command inside a container and captures stdout and stderr.
-     */
-    fun exec(
-        rawKubeconfig: String,
-        namespace: String,
-        podName: String,
-        container: String,
-        command: String,
-        stdin: String = "",
-    ): Result<ExecResult>
-
-    /**
-     * Starts an interactive terminal shell session attached to the container.
-     */
-    fun startTerminal(
-        rawKubeconfig: String,
-        namespace: String,
-        podName: String,
-        container: String,
-        callback: ExecCallback,
-    ): Result<ExecSession>
-
-    /**
      * Starts an interactive exec session for a specific command with TTY support.
      */
     fun startExecSession(
@@ -266,26 +223,6 @@ interface KubeNexusNativeBridge {
      * Pings the Kubernetes cluster verifying connectivity and health endpoints (/readyz, /livez, /healthz, /version).
      */
     fun ping(rawKubeconfig: String): Result<String>
-
-    /**
-     * Performs a liveness check against the /livez endpoint.
-     */
-    fun checkLivez(rawKubeconfig: String): Result<Boolean>
-
-    /**
-     * Performs a readiness check against the /readyz endpoint.
-     */
-    fun checkReadyz(rawKubeconfig: String): Result<Boolean>
-
-    /**
-     * Performs a legacy health check against the /healthz endpoint.
-     */
-    fun checkHealthz(rawKubeconfig: String): Result<Boolean>
-
-    /**
-     * Fetches the Kubernetes server version.
-     */
-    fun serverVersion(rawKubeconfig: String): Result<String>
 
     /**
      * Returns detailed cluster health inspection data.

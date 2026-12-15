@@ -7,7 +7,6 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
-import dev.hridaya.kubenexus.domain.model.CommandExecResult
 import dev.hridaya.kubenexus.domain.model.ContainerDetail
 import dev.hridaya.kubenexus.domain.model.LogPasteDestination
 import dev.hridaya.kubenexus.domain.model.PodConditionDetail
@@ -549,11 +548,6 @@ class PodDetailViewModelTest {
         }
 
 
-        override suspend fun getPodMetrics(
-            clusterId: String?,
-            namespace: String?,
-        ): Result<List<PodMetricSample>> = Result.Success(emptyList())
-
         override suspend fun getSinglePodMetrics(
             clusterId: String?,
             namespace: String,
@@ -595,27 +589,6 @@ class PodDetailViewModelTest {
                 }
             }
         }
-
-        override suspend fun execCommand(
-            clusterId: String?,
-            namespace: String,
-            podName: String,
-            containerName: String,
-            command: String,
-            stdin: String,
-        ): Result<CommandExecResult> =
-            Result.Success(CommandExecResult(stdout = "Linux k8s-node 5.15.0", stderr = ""))
-
-        override suspend fun startTerminalSession(
-            clusterId: String?,
-            namespace: String,
-            podName: String,
-            containerName: String,
-            onStdout: (String) -> Unit,
-            onStderr: (String) -> Unit,
-            onError: (String) -> Unit,
-            onDone: () -> Unit,
-        ): Result<TerminalSession> = Result.Success(echoSession(onStdout, onDone))
 
         override suspend fun startExecSession(
             clusterId: String?,

@@ -5,7 +5,6 @@ import android.util.Log
 import client.Client
 import client.Client_
 import client.ExecCallback
-import client.ExecResult
 import client.ExecSession
 import client.GroupVersionResource
 import client.ListOptions
@@ -22,7 +21,6 @@ import dev.hridaya.kubenexus.data.portforward.PortForwardListener
 import dev.hridaya.kubenexus.data.source.remote.dto.K8sJson
 import dev.hridaya.kubenexus.data.source.remote.dto.NamespaceListDto
 import dev.hridaya.kubenexus.data.source.remote.dto.PodMetricsDto
-import dev.hridaya.kubenexus.data.source.remote.dto.PodMetricsListDto
 import dev.hridaya.kubenexus.data.source.remote.dto.toSample
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
@@ -120,25 +118,6 @@ class KubeNexusNativeBridgeImpl @Inject constructor(
                 initialized = false
                 Log.e(TAG, LogSanitizer.withStackTrace("Failed to initialize native Go runtime", t))
             }
-        }
-    }
-
-    override fun isAvailable(): Boolean = initialized
-
-    override fun touch(): Boolean {
-        return try {
-            Client.touch()
-            true
-        } catch (t: Throwable) {
-            Log.e(
-                TAG,
-                LogSanitizer.withStackTrace(
-                    "Failed to touch native Client: ${
-                        LogSanitizer.sanitize(t.message)
-                    }", t
-                )
-            )
-            false
         }
     }
 
@@ -286,14 +265,6 @@ class KubeNexusNativeBridgeImpl @Inject constructor(
             jsonParser.parseAPIResources(clientFor(rawKubeconfig).listAPIResourcesJSON())
         }
 
-    override fun topPods(rawKubeconfig: String, namespace: String?): Result<List<PodMetricSample>> =
-        nativeCatching("Failed to fetch pod metrics from native client") {
-            val json = clientFor(rawKubeconfig).topPodsJSON(normalizeNamespace(namespace))
-            K8sJson.decodeFromString<PodMetricsListDto>(json)
-                .items
-                .mapNotNull { it.toSample() }
-        }
-
     override fun topPod(
         rawKubeconfig: String,
         namespace: String,
@@ -364,29 +335,6 @@ class KubeNexusNativeBridgeImpl @Inject constructor(
                 callback,
             )
             LogStreamHandle { stream.cancel() }
-        }
-
-    override fun exec(
-        rawKubeconfig: String,
-        namespace: String,
-        podName: String,
-        container: String,
-        command: String,
-        stdin: String,
-    ): Result<ExecResult> =
-        nativeCatching("Failed to exec command in pod '$podName'") {
-            clientFor(rawKubeconfig).exec(namespace, podName, container, command, stdin)
-        }
-
-    override fun startTerminal(
-        rawKubeconfig: String,
-        namespace: String,
-        podName: String,
-        container: String,
-        callback: ExecCallback,
-    ): Result<ExecSession> =
-        nativeCatching("Failed to start terminal session for pod '$podName'") {
-            clientFor(rawKubeconfig).startTerminal(namespace, podName, container, callback)
         }
 
     override fun startExecSession(
@@ -461,39 +409,9 @@ class KubeNexusNativeBridgeImpl @Inject constructor(
             clientFor(rawKubeconfig).ping()
         }
 
-    override fun checkLivez(rawKubeconfig: String): Result<Boolean> =
-        nativeCatching("Failed to check /livez") {
-            clientFor(rawKubeconfig).checkLivez()
-        }
-
-    override fun checkReadyz(rawKubeconfig: String): Result<Boolean> =
-        nativeCatching("Failed to check /readyz") {
-            clientFor(rawKubeconfig).checkReadyz()
-        }
-
-    override fun checkHealthz(rawKubeconfig: String): Result<Boolean> =
-        nativeCatching("Failed to check /healthz") {
-            clientFor(rawKubeconfig).checkHealthz()
-        }
-
-    override fun serverVersion(rawKubeconfig: String): Result<String> =
-        nativeCatching("Failed to retrieve server version") {
-            clientFor(rawKubeconfig).serverVersion()
-        }
-
     override fun checkHealth(rawKubeconfig: String): Result<ClusterHealth> =
         nativeCatching("Failed to check cluster health") {
             jsonParser.parseClusterHealth(clientFor(rawKubeconfig).checkHealthJSON())
         }
 
-    private fun normalizeNamespace(namespace: String?): String {
-        return if (namespace.isNullOrBlank() ||
-            namespace == "All Namespaces" ||
-            namespace.equals("all", ignoreCase = true)
-        ) {
-            ""
-        } else {
-            namespace.trim()
-        }
-    }
 }

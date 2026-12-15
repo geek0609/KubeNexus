@@ -68,7 +68,7 @@ class PodRepositoryImplTest {
         bridge.metricsResult =
             Result.Error(AppError.Unknown("metrics denied: token: secret-token-12345"))
 
-        val result = repository.getPodMetrics(CLUSTER, "web")
+        val result = repository.getSinglePodMetrics(CLUSTER, "web", "web-1")
 
         assertEquals(Result.Error(AppError.Network("metrics denied: token: [REDACTED]")), result)
     }
@@ -96,7 +96,7 @@ class PodRepositoryImplTest {
 
     private class RecordingPodBridge : FakeKubeNexusNativeBridge() {
         var lastLogsRequest: List<String?>? = null
-        var metricsResult: Result<List<PodMetricSample>> = Result.Success(emptyList())
+        var metricsResult: Result<PodMetricSample?> = Result.Success(null)
         var streamResult: Result<LogStreamHandle> = Result.Success(LogStreamHandle {})
 
         override fun getPodLogs(
@@ -111,10 +111,11 @@ class PodRepositoryImplTest {
             return Result.Success("log line")
         }
 
-        override fun topPods(
+        override fun topPod(
             rawKubeconfig: String,
-            namespace: String?
-        ): Result<List<PodMetricSample>> = metricsResult
+            namespace: String,
+            podName: String,
+        ): Result<PodMetricSample?> = metricsResult
 
         override fun streamPodLogs(
             rawKubeconfig: String,

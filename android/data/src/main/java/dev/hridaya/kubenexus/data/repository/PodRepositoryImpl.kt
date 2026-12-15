@@ -7,7 +7,6 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.common.result.map
 import dev.hridaya.kubenexus.core.security.LogSanitizer
 import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridge
-import dev.hridaya.kubenexus.domain.model.CommandExecResult
 import dev.hridaya.kubenexus.domain.model.PodMetricSample
 import dev.hridaya.kubenexus.domain.model.TerminalSession
 import dev.hridaya.kubenexus.domain.repository.PodRepository
@@ -41,14 +40,6 @@ class PodRepositoryImpl @Inject constructor(
     private val nativeBridge: KubeNexusNativeBridge,
     private val dispatcherProvider: DispatcherProvider,
 ) : PodRepository {
-
-    override suspend fun getPodMetrics(
-        clusterId: String?,
-        namespace: String?,
-    ): Result<List<PodMetricSample>> =
-        clusterCalls.run(clusterId, "Failed to fetch pod metrics") { cluster ->
-            nativeBridge.topPods(cluster.kubeconfig, namespace)
-        }
 
     override suspend fun getSinglePodMetrics(
         clusterId: String?,
@@ -130,54 +121,6 @@ class PodRepositoryImpl @Inject constructor(
             }
         }
     }.flowOn(dispatcherProvider.io)
-
-    override suspend fun execCommand(
-        clusterId: String?,
-        namespace: String,
-        podName: String,
-        containerName: String,
-        command: String,
-        stdin: String,
-    ): Result<CommandExecResult> =
-        clusterCalls.run(clusterId, "Failed to exec command in pod '$podName'") { cluster ->
-            nativeBridge.exec(
-                rawKubeconfig = cluster.kubeconfig,
-                namespace = namespace,
-                podName = podName,
-                container = containerName,
-                command = command,
-                stdin = stdin,
-            ).map { result ->
-                CommandExecResult(
-                    stdout = result.stdout.orEmpty(),
-                    stderr = result.stderr.orEmpty(),
-                    exitCode = result.exitCode,
-                )
-            }
-        }
-
-    override suspend fun startTerminalSession(
-        clusterId: String?,
-        namespace: String,
-        podName: String,
-        containerName: String,
-        onStdout: (String) -> Unit,
-        onStderr: (String) -> Unit,
-        onError: (String) -> Unit,
-        onDone: () -> Unit,
-    ): Result<TerminalSession> =
-        clusterCalls.run(
-            clusterId,
-            "Failed to start terminal session in pod '$podName'"
-        ) { cluster ->
-            nativeBridge.startTerminal(
-                rawKubeconfig = cluster.kubeconfig,
-                namespace = namespace,
-                podName = podName,
-                container = containerName,
-                callback = execCallback(onStdout, onStderr, onError, onDone),
-            ).map(::NativeTerminalSession)
-        }
 
     override suspend fun startExecSession(
         clusterId: String?,
