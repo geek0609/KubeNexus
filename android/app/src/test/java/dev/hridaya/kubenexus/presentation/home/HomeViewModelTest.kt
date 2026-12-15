@@ -15,7 +15,6 @@ import dev.hridaya.kubenexus.domain.usecase.AddClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.CheckClusterHealthUseCase
 import dev.hridaya.kubenexus.domain.usecase.ClearCachedDataUseCase
 import dev.hridaya.kubenexus.domain.usecase.DeleteClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.DeleteNamespaceUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetClustersUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetNamespacesUseCase
@@ -100,7 +99,6 @@ class HomeViewModelTest {
                 testDispatcherProvider,
             ),
             clearCachedDataUseCase = ClearCachedDataUseCase(fakeClusterRepository),
-            deleteNamespaceUseCase = DeleteNamespaceUseCase(namespaces),
             updateClusterNameUseCase = UpdateClusterNameUseCase(fakeClusterRepository),
             testClusterConnectionUseCase = TestClusterConnectionUseCase(
                 fakeClusterRepository,
@@ -197,28 +195,6 @@ class HomeViewModelTest {
         }
 
     @Test
-    fun `SelectNamespace updates the selected namespace`() = runTest(testDispatcher) {
-        val validYaml = """
-            apiVersion: v1
-            kind: Config
-            clusters:
-            - cluster:
-                server: https://127.0.0.1:6443
-              name: test-cluster
-            current-context: test-cluster
-        """.trimIndent()
-
-        viewModel.onAction(HomeUiAction.KubeconfigInputChanged(validYaml))
-        viewModel.onAction(HomeUiAction.ConnectAndSaveSubmitted)
-        advanceUntilIdle()
-
-        viewModel.onAction(HomeUiAction.SelectNamespace("kube-system"))
-        advanceUntilIdle()
-
-        assertEquals("kube-system", viewModel.uiState.value.selectedNamespace)
-    }
-
-    @Test
     fun `RefreshWorkloads triggers refresh and updates lastRefreshedAt`() =
         runTest(testDispatcher) {
             val validYaml = """
@@ -277,77 +253,7 @@ class HomeViewModelTest {
         }
 
     @Test
-    fun `refreshing after selecting a namespace syncs that namespace's pods`() =
-        runTest(testDispatcher) {
-            val validYaml = """
-            apiVersion: v1
-            kind: Config
-            clusters:
-            - cluster:
-                server: https://127.0.0.1:6443
-              name: test-cluster
-            current-context: test-cluster
-        """.trimIndent()
-
-            viewModel.onAction(HomeUiAction.KubeconfigInputChanged(validYaml))
-            viewModel.onAction(HomeUiAction.ConnectAndSaveSubmitted)
-            advanceUntilIdle()
-
-            viewModel.onAction(HomeUiAction.SelectNamespace("default"))
-            viewModel.onAction(HomeUiAction.RefreshWorkloads)
-            advanceUntilIdle()
-
-            val lastPodSync = resources.syncCalls.last { it.kind == ResourceKinds.Pods }
-            assertEquals(NamespaceScope.Only("default"), lastPodSync.scope)
-        }
-
-    @Test
-    fun `request delete namespace updates state and dismiss clears state`() =
-        runTest(testDispatcher) {
-            viewModel.onAction(HomeUiAction.RequestDeleteNamespace("test-namespace"))
-            assertEquals("test-namespace", viewModel.uiState.value.namespaceToDelete)
-
-            viewModel.onAction(HomeUiAction.DismissDeleteNamespace)
-            assertEquals(null, viewModel.uiState.value.namespaceToDelete)
-        }
-
-    @Test
-    fun `confirm delete namespace clears delete state and deletes namespace`() =
-        runTest(testDispatcher) {
-            val validYaml = """
-            apiVersion: v1
-            kind: Config
-            clusters:
-            - cluster:
-                server: https://127.0.0.1:6443
-              name: test-cluster
-            contexts:
-            - context:
-                cluster: test-cluster
-                user: test-user
-              name: test-cluster
-            current-context: test-cluster
-        """.trimIndent()
-
-            viewModel.onAction(HomeUiAction.KubeconfigInputChanged(validYaml))
-            viewModel.onAction(HomeUiAction.ConnectAndSaveSubmitted)
-            advanceUntilIdle()
-
-            viewModel.onAction(HomeUiAction.SelectNamespace("test-namespace"))
-            advanceUntilIdle()
-
-            viewModel.onAction(HomeUiAction.RequestDeleteNamespace("test-namespace"))
-            assertEquals("test-namespace", viewModel.uiState.value.namespaceToDelete)
-
-            viewModel.onAction(HomeUiAction.ConfirmDeleteNamespace("test-namespace"))
-            advanceUntilIdle()
-
-            assertEquals(null, viewModel.uiState.value.namespaceToDelete)
-            assertEquals("All Namespaces", viewModel.uiState.value.selectedNamespace)
-        }
-
-    @Test
-    fun `test cluster connection sets testingClusterId during execution and clears upon completion`() =
+    fun `test cluster connection clears its status upon completion`() =
         runTest(testDispatcher) {
             val validYaml = """
                 apiVersion: v1
@@ -368,7 +274,6 @@ class HomeViewModelTest {
             // After execution and delay
             advanceUntilIdle()
 
-            assertEquals(null, viewModel.uiState.value.testingClusterId)
             assertEquals(null, viewModel.uiState.value.clusterTestStatuses[clusterId])
             assertEquals(
                 ClusterConnectionStatus.CONNECTED,
@@ -417,7 +322,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `switching clusters resets the namespace filter`() = runTest(testDispatcher) {
+    fun `switching clusters syncs pods for the new cluster`() = runTest(testDispatcher) {
         fakeClusterRepository.clustersFlow.value = listOf(
             Cluster(
                 id = "a",
@@ -429,16 +334,11 @@ class HomeViewModelTest {
             Cluster(id = "b", name = "b", serverUrl = "https://b:6443", contextName = "b"),
         )
         advanceUntilIdle()
-        viewModel.onAction(HomeUiAction.SelectNamespace("kube-system"))
-        advanceUntilIdle()
-        assertEquals("kube-system", viewModel.uiState.value.selectedNamespace)
-
         resources.lastSynced.value = null
         fakeClusterRepository.setActiveCluster("b")
         advanceUntilIdle()
 
         assertEquals("b", viewModel.uiState.value.activeCluster?.id)
-        assertEquals("All Namespaces", viewModel.uiState.value.selectedNamespace)
         val lastSyncOfB =
             resources.syncCalls.last { it.clusterId == "b" && it.kind == ResourceKinds.Pods }
         assertEquals(NamespaceScope.All, lastSyncOfB.scope)

@@ -2,7 +2,6 @@ package dev.hridaya.kubenexus.presentation.home
 
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
-import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.presentation.common.ALL_NAMESPACES_FILTER
 
 enum class ClusterTestStatus {
@@ -22,27 +21,16 @@ data class HomeUiState(
     val clusterConnectionStatus: ClusterConnectionStatus = ClusterConnectionStatus.OFFLINE,
     val clusters: List<Cluster> = emptyList(),
     val activeCluster: Cluster? = null,
-    val availableNamespaces: List<String> = listOf(
-        ALL_NAMESPACES_FILTER,
-        "default",
-        "kube-system",
-        "monitoring",
-    ),
-    val selectedNamespace: String = ALL_NAMESPACES_FILTER,
-    val showNamespacePicker: Boolean = false,
-    val selectedPod: Pod? = null,
+    val availableNamespaces: List<String> = listOf(ALL_NAMESPACES_FILTER),
     val showFabMenu: Boolean = false,
     val showAddClusterSheet: Boolean = false,
     val editingCluster: Cluster? = null,
     val clusterToDelete: Cluster? = null,
-    val namespaceToDelete: String? = null,
-    val isDeletingNamespace: Boolean = false,
     val kubeconfigInput: String = "",
     val customClusterName: String = "",
     val kubeconfigError: String? = null,
     val errorDialogData: ErrorDialogData? = null,
     val isOnline: Boolean = true,
-    val testingClusterId: String? = null,
     val clusterTestStatuses: Map<String, ClusterTestStatus> = emptyMap(),
 )
 
@@ -66,14 +54,6 @@ sealed interface HomeUiAction {
     data object DismissDeleteCluster : HomeUiAction
     data class ConfirmDeleteCluster(val clusterId: String) : HomeUiAction
     data object ClearCachedData : HomeUiAction
-    data class RequestDeleteNamespace(val namespace: String) : HomeUiAction
-    data object DismissDeleteNamespace : HomeUiAction
-    data class ConfirmDeleteNamespace(val namespace: String) : HomeUiAction
-    data class SelectPod(val pod: Pod) : HomeUiAction
-    data object DismissPodDetails : HomeUiAction
-    data object OpenNamespacePicker : HomeUiAction
-    data object DismissNamespacePicker : HomeUiAction
-    data class SelectNamespace(val namespace: String) : HomeUiAction
     data object DismissErrorDialog : HomeUiAction
 }
 

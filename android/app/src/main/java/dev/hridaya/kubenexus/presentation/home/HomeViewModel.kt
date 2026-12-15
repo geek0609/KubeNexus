@@ -16,7 +16,6 @@ import dev.hridaya.kubenexus.domain.usecase.AddClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.CheckClusterHealthUseCase
 import dev.hridaya.kubenexus.domain.usecase.ClearCachedDataUseCase
 import dev.hridaya.kubenexus.domain.usecase.DeleteClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.DeleteNamespaceUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetClustersUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetNamespacesUseCase
@@ -25,10 +24,7 @@ import dev.hridaya.kubenexus.domain.usecase.RefreshWorkloadsUseCase
 import dev.hridaya.kubenexus.domain.usecase.SetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.TestClusterConnectionUseCase
 import dev.hridaya.kubenexus.domain.usecase.UpdateClusterNameUseCase
-import dev.hridaya.kubenexus.presentation.common.ALL_NAMESPACES_FILTER
-import dev.hridaya.kubenexus.presentation.common.isAllNamespaces
 import dev.hridaya.kubenexus.presentation.common.namespaceFilterOptions
-import dev.hridaya.kubenexus.presentation.common.namespaceOrNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -60,7 +56,6 @@ class HomeViewModel @Inject constructor(
     private val setActiveClusterUseCase: SetActiveClusterUseCase,
     private val deleteClusterUseCase: DeleteClusterUseCase,
     private val clearCachedDataUseCase: ClearCachedDataUseCase,
-    private val deleteNamespaceUseCase: DeleteNamespaceUseCase,
     private val updateClusterNameUseCase: UpdateClusterNameUseCase,
     private val testClusterConnectionUseCase: TestClusterConnectionUseCase,
     private val checkClusterHealthUseCase: CheckClusterHealthUseCase,
@@ -82,7 +77,6 @@ class HomeViewModel @Inject constructor(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    private val _selectedNamespace = MutableStateFlow(ALL_NAMESPACES_FILTER)
     private var lastSyncedClusterId: String? = null
 
     // At most one refresh and one health check run at a time. A newer one cancels the
@@ -123,10 +117,8 @@ class HomeViewModel @Inject constructor(
             combine(
                 getClustersUseCase(),
                 getActiveClusterUseCase(),
-                _selectedNamespace,
-            ) { clusters, activeCluster, ns ->
-                Triple(clusters, activeCluster, ns)
-            }.flatMapLatest { (clusters, activeCluster, ns) ->
+                ::Pair,
+            ).flatMapLatest { (clusters, activeCluster) ->
                 val clusterId = activeCluster?.id
                 combine(
                     getNamespacesUseCase(clusterId),
@@ -136,10 +128,10 @@ class HomeViewModel @Inject constructor(
                         clusters = clusters,
                         activeCluster = activeCluster,
                         namespaces = namespaces,
-                        selectedNamespace = ns,
                         lastRefreshed = lastRefreshed,
                     )
                 }.catch { t ->
+                    Log.w(TAG, LogSanitizer.withStackTrace("Could not load workloads", t))
                     _uiState.update {
                         it.copy(
                             isRefreshing = false,
@@ -159,14 +151,9 @@ class HomeViewModel @Inject constructor(
                     else -> ClusterConnectionStatus.CONNECTED
                 }
 
-                // A namespace picked on the previous cluster may not exist on this one.
                 val switchedCluster = data.activeCluster != null &&
                         lastSyncedClusterId != null &&
                         lastSyncedClusterId != data.activeCluster.id
-                if (switchedCluster && !isAllNamespaces(data.selectedNamespace)) {
-                    _selectedNamespace.value = ALL_NAMESPACES_FILTER
-                    return@collect
-                }
 
                 _uiState.update { state ->
                     state.copy(
@@ -178,7 +165,6 @@ class HomeViewModel @Inject constructor(
                         } else {
                             state.availableNamespaces
                         },
-                        selectedNamespace = data.selectedNamespace,
                         lastRefreshedAt = data.lastRefreshed ?: state.lastRefreshedAt,
                         clusterConnectionStatus = status,
                     )
@@ -188,11 +174,7 @@ class HomeViewModel @Inject constructor(
                     lastSyncedClusterId = data.activeCluster.id
                     checkActiveClusterHealth(data.activeCluster.id)
                     if (data.lastRefreshed == null) {
-                        performRefresh(
-                            data.activeCluster.id,
-                            data.selectedNamespace,
-                            showLoading = true,
-                        )
+                        performRefresh(data.activeCluster.id)
                     }
                 }
             }
@@ -229,19 +211,13 @@ class HomeViewModel @Inject constructor(
         val clusters: List<Cluster>,
         val activeCluster: Cluster?,
         val namespaces: List<String>,
-        val selectedNamespace: String,
         val lastRefreshed: Long?,
     )
 
     fun onAction(action: HomeUiAction) {
         when (action) {
             is HomeUiAction.RefreshWorkloads -> {
-                val activeClusterId = _uiState.value.activeCluster?.id
-                performRefresh(
-                    activeClusterId,
-                    _uiState.value.selectedNamespace,
-                    showLoading = true,
-                )
+                performRefresh(_uiState.value.activeCluster?.id)
             }
 
             is HomeUiAction.OpenFabMenu -> {
@@ -332,64 +308,25 @@ class HomeViewModel @Inject constructor(
 
             is HomeUiAction.ClearCachedData -> clearCachedData()
 
-            is HomeUiAction.RequestDeleteNamespace -> {
-                _uiState.update { it.copy(namespaceToDelete = action.namespace) }
-            }
-
-            is HomeUiAction.DismissDeleteNamespace -> {
-                _uiState.update { it.copy(namespaceToDelete = null) }
-            }
-
-            is HomeUiAction.ConfirmDeleteNamespace -> {
-                _uiState.update { it.copy(namespaceToDelete = null) }
-                deleteNamespace(action.namespace)
-            }
-
-            is HomeUiAction.SelectPod -> {
-                _uiState.update { it.copy(selectedPod = action.pod) }
-            }
-
-            is HomeUiAction.DismissPodDetails -> {
-                _uiState.update { it.copy(selectedPod = null) }
-            }
-
-            is HomeUiAction.OpenNamespacePicker -> {
-                _uiState.update { it.copy(showNamespacePicker = true) }
-            }
-
-            is HomeUiAction.DismissNamespacePicker -> {
-                _uiState.update { it.copy(showNamespacePicker = false) }
-            }
-
-            is HomeUiAction.SelectNamespace -> {
-                _selectedNamespace.value = action.namespace
-                _uiState.update {
-                    it.copy(
-                        selectedNamespace = action.namespace,
-                        showNamespacePicker = false,
-                    )
-                }
-            }
-
             is HomeUiAction.DismissErrorDialog -> {
                 _uiState.update { it.copy(errorDialogData = null) }
             }
         }
     }
 
-    private fun performRefresh(clusterId: String?, namespace: String?, showLoading: Boolean) {
+    private fun performRefresh(clusterId: String?) {
         if (clusterId == null) return
 
         _uiState.update {
             it.copy(
-                isRefreshing = showLoading,
+                isRefreshing = true,
                 clusterConnectionStatus = ClusterConnectionStatus.CONNECTING,
             )
         }
 
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch(dispatcherProvider.main) {
-            val result = refreshWorkloadsUseCase(clusterId, namespace?.let(::namespaceOrNull))
+            val result = refreshWorkloadsUseCase(clusterId)
             if (!isActiveCluster(clusterId)) return@launch
             when (result) {
                 is Result.Success -> {
@@ -508,7 +445,6 @@ class HomeViewModel @Inject constructor(
     private fun testClusterConnection(clusterId: String) {
         _uiState.update {
             it.copy(
-                testingClusterId = clusterId,
                 clusterTestStatuses = it.clusterTestStatuses + (clusterId to ClusterTestStatus.TESTING),
             )
         }
@@ -518,7 +454,6 @@ class HomeViewModel @Inject constructor(
                 is Result.Success -> {
                     _uiState.update {
                         it.copy(
-                            testingClusterId = null,
                             clusterTestStatuses = it.clusterTestStatuses + (clusterId to ClusterTestStatus.HEALTHY),
                             clusterConnectionStatus = if (it.activeCluster?.id == clusterId) ClusterConnectionStatus.CONNECTED else it.clusterConnectionStatus,
                         )
@@ -534,7 +469,6 @@ class HomeViewModel @Inject constructor(
                 is Result.Error -> {
                     _uiState.update {
                         it.copy(
-                            testingClusterId = null,
                             clusterTestStatuses = it.clusterTestStatuses + (clusterId to ClusterTestStatus.UNHEALTHY),
                             clusterConnectionStatus = if (it.activeCluster?.id == clusterId) ClusterConnectionStatus.DISCONNECTED else it.clusterConnectionStatus,
                             errorDialogData = ErrorDialogData(
@@ -593,38 +527,6 @@ class HomeViewModel @Inject constructor(
                 is Result.Error -> _effects.send(
                     HomeUiEffect.ShowMessage("Couldn't clear cached data. Please try again."),
                 )
-            }
-        }
-    }
-
-    private fun deleteNamespace(namespace: String) {
-        val activeClusterId = _uiState.value.activeCluster?.id ?: return
-        _uiState.update { it.copy(isDeletingNamespace = true) }
-
-        viewModelScope.launch(dispatcherProvider.main) {
-            when (val result = deleteNamespaceUseCase(activeClusterId, namespace)) {
-                is Result.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            isDeletingNamespace = false,
-                            selectedNamespace = if (it.selectedNamespace == namespace) ALL_NAMESPACES_FILTER else it.selectedNamespace,
-                        )
-                    }
-                    if (_selectedNamespace.value == namespace) {
-                        _selectedNamespace.value = ALL_NAMESPACES_FILTER
-                    }
-                    _effects.send(HomeUiEffect.ShowMessage("Namespace deleted"))
-                    performRefresh(
-                        activeClusterId,
-                        _selectedNamespace.value,
-                        showLoading = false,
-                    )
-                }
-
-                is Result.Error -> {
-                    _uiState.update { it.copy(isDeletingNamespace = false) }
-                    _effects.send(HomeUiEffect.ShowMessage("Couldn't delete this namespace. It may still contain workloads, or the cluster is unreachable."))
-                }
             }
         }
     }

@@ -41,7 +41,6 @@ import dev.hridaya.kubenexus.presentation.common.AppMessenger
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.components.AppSnackbarHost
 import dev.hridaya.kubenexus.presentation.common.components.LoadingContent
-import dev.hridaya.kubenexus.presentation.common.namespaceOrNull
 import dev.hridaya.kubenexus.presentation.home.HomeUiEffect
 import dev.hridaya.kubenexus.presentation.home.HomeViewModel
 import dev.hridaya.kubenexus.presentation.home.ManageClustersScreen
@@ -163,7 +162,7 @@ fun MainScreen(
                             ResourceListDestination(
                                 screen = screen,
                                 clusterId = homeUiState.activeCluster?.id,
-                                initialNamespace = namespaceOrNull(homeUiState.selectedNamespace),
+                                initialNamespace = null,
                                 onNavigateBack = goBack,
                                 onOpen = openFromList,
                                 modifier = Modifier.fillMaxSize(),

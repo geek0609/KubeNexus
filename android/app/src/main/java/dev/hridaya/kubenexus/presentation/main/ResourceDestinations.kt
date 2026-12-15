@@ -9,7 +9,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.domain.model.resource.GenericKind
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
-import dev.hridaya.kubenexus.presentation.common.namespaceOrNull
 import dev.hridaya.kubenexus.presentation.deployments.detail.DeploymentDetailRoute
 import dev.hridaya.kubenexus.presentation.deployments.detail.DeploymentDetailViewModel
 import dev.hridaya.kubenexus.presentation.home.HomeViewModel
@@ -247,8 +246,7 @@ private fun DataObjectEditorDestination(
             factory.create(
                 kind = kind,
                 clusterId = homeUiState.activeCluster?.id,
-                namespace = editNamespace ?: namespaceOrNull(homeUiState.selectedNamespace)
-                ?: "default",
+                namespace = editNamespace ?: "default",
                 availableNamespaces = homeUiState.availableNamespaces,
                 name = editName,
             )

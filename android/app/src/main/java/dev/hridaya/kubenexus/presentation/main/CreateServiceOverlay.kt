@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
-import dev.hridaya.kubenexus.presentation.common.namespaceOrNull
 import dev.hridaya.kubenexus.presentation.home.HomeUiAction
 import dev.hridaya.kubenexus.presentation.home.HomeViewModel
 import dev.hridaya.kubenexus.presentation.services.create.CreateServiceRoute
@@ -26,7 +25,7 @@ internal fun CreateServiceOverlay(
         creationCallback = { factory: CreateServiceViewModel.Factory ->
             factory.create(
                 clusterId = homeUiState.activeCluster?.id,
-                namespace = namespaceOrNull(homeUiState.selectedNamespace) ?: "default",
+                namespace = "default",
                 availableNamespaces = homeUiState.availableNamespaces,
             )
         },
