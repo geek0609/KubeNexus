@@ -88,8 +88,6 @@ class GenericDetailViewModel @AssistedInject constructor(
                         staleNotice = if (it.details != null) STALE_REFRESH_NOTICE else null,
                     )
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }

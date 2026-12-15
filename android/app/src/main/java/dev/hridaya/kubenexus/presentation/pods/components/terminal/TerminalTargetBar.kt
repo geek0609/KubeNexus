@@ -38,7 +38,6 @@ internal fun TerminalTargetBar(
     val containers =
         (uiState.podDetails?.initContainers.orEmpty() + uiState.podDetails?.containers.orEmpty()).distinctBy { it.name }
 
-    // Target container selector and attach/disconnect button
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,

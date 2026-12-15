@@ -82,7 +82,7 @@ class HomeViewModel @Inject constructor(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    private val _selectedNamespace = MutableStateFlow("All Namespaces")
+    private val _selectedNamespace = MutableStateFlow(ALL_NAMESPACES_FILTER)
     private var lastSyncedClusterId: String? = null
 
     // At most one refresh and one health check run at a time. A newer one cancels the
@@ -221,8 +221,6 @@ class HomeViewModel @Inject constructor(
                 is Result.Error -> {
                     _uiState.update { it.copy(clusterConnectionStatus = ClusterConnectionStatus.DISCONNECTED) }
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -376,7 +374,6 @@ class HomeViewModel @Inject constructor(
             is HomeUiAction.DismissErrorDialog -> {
                 _uiState.update { it.copy(errorDialogData = null) }
             }
-
         }
     }
 
@@ -413,8 +410,6 @@ class HomeViewModel @Inject constructor(
                     }
                     _effects.send(HomeUiEffect.ShowMessage("Couldn't refresh the cluster right now. Check that it is reachable and try again."))
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -470,8 +465,6 @@ class HomeViewModel @Inject constructor(
                         )
                     }
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -508,8 +501,6 @@ class HomeViewModel @Inject constructor(
                         )
                     }
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -560,8 +551,6 @@ class HomeViewModel @Inject constructor(
                         )
                     }
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -576,8 +565,6 @@ class HomeViewModel @Inject constructor(
                 is Result.Error -> {
                     _effects.send(HomeUiEffect.ShowMessage("Couldn't rename the cluster. Please try again."))
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -592,8 +579,6 @@ class HomeViewModel @Inject constructor(
                 is Result.Error -> {
                     _effects.send(HomeUiEffect.ShowMessage("Couldn't remove the cluster. Check your connection and try again."))
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -608,8 +593,6 @@ class HomeViewModel @Inject constructor(
                 is Result.Error -> _effects.send(
                     HomeUiEffect.ShowMessage("Couldn't clear cached data. Please try again."),
                 )
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -624,11 +607,11 @@ class HomeViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isDeletingNamespace = false,
-                            selectedNamespace = if (it.selectedNamespace == namespace) "All Namespaces" else it.selectedNamespace,
+                            selectedNamespace = if (it.selectedNamespace == namespace) ALL_NAMESPACES_FILTER else it.selectedNamespace,
                         )
                     }
                     if (_selectedNamespace.value == namespace) {
-                        _selectedNamespace.value = "All Namespaces"
+                        _selectedNamespace.value = ALL_NAMESPACES_FILTER
                     }
                     _effects.send(HomeUiEffect.ShowMessage("Namespace deleted"))
                     performRefresh(
@@ -642,8 +625,6 @@ class HomeViewModel @Inject constructor(
                     _uiState.update { it.copy(isDeletingNamespace = false) }
                     _effects.send(HomeUiEffect.ShowMessage("Couldn't delete this namespace. It may still contain workloads, or the cluster is unreachable."))
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }

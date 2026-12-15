@@ -277,8 +277,6 @@ class ExploreViewModel @Inject constructor(
                         )
                     )
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -369,8 +367,6 @@ class ExploreViewModel @Inject constructor(
                         ),
                     )
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }

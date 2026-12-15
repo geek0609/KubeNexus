@@ -20,6 +20,7 @@ import dev.hridaya.kubenexus.domain.usecase.GetPodMetricsUseCase
 import dev.hridaya.kubenexus.domain.usecase.StartExecSessionUseCase
 import dev.hridaya.kubenexus.domain.usecase.StreamPodLogsUseCase
 import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
+import dev.hridaya.kubenexus.presentation.common.NO_ACTIVE_CLUSTER_MESSAGE
 import dev.hridaya.kubenexus.presentation.pods.components.terminal.GhosttyTerminalEngine
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -184,8 +185,6 @@ class PodDetailViewModel @AssistedInject constructor(
                 _uiState.update { it.copy(isLoadingMetrics = false) }
                 false
             }
-
-            is Result.Loading -> false
         }
     }
 
@@ -230,7 +229,7 @@ class PodDetailViewModel @AssistedInject constructor(
                         it.copy(
                             isLoading = false,
                             clusterConnectionStatus = ClusterConnectionStatus.OFFLINE,
-                            errorMessage = "No active Kubernetes cluster configured.",
+                            errorMessage = NO_ACTIVE_CLUSTER_MESSAGE,
                         )
                     }
                 }
@@ -254,7 +253,6 @@ class PodDetailViewModel @AssistedInject constructor(
                 }
 
                 is Result.Error -> ClusterConnectionStatus.DISCONNECTED
-                is Result.Loading -> ClusterConnectionStatus.CONNECTING
             }
             _uiState.update { it.copy(clusterConnectionStatus = status) }
         }
@@ -365,7 +363,7 @@ class PodDetailViewModel @AssistedInject constructor(
                 it.copy(
                     isLoading = false,
                     isRefreshing = false,
-                    errorMessage = "No active Kubernetes cluster configured.",
+                    errorMessage = NO_ACTIVE_CLUSTER_MESSAGE,
                 )
             }
             return
@@ -411,8 +409,6 @@ class PodDetailViewModel @AssistedInject constructor(
                     }
                     _effects.send(PodDetailUiEffect.ShowMessage("Failed to describe pod: ${result.error.message}"))
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -449,8 +445,6 @@ class PodDetailViewModel @AssistedInject constructor(
                         )
                     }
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -519,7 +513,6 @@ class PodDetailViewModel @AssistedInject constructor(
             when (val result = uploadLogsUseCase(logs)) {
                 is Result.Success -> _effects.send(PodDetailUiEffect.LogsUploaded(result.data))
                 is Result.Error -> _effects.send(PodDetailUiEffect.ShowMessage("Export failed: ${result.error.message}"))
-                is Result.Loading -> Unit
             }
         }
     }
@@ -550,8 +543,6 @@ class PodDetailViewModel @AssistedInject constructor(
                     }
                     _effects.send(PodDetailUiEffect.ShowMessage("Failed to delete pod: ${result.error.message}"))
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }

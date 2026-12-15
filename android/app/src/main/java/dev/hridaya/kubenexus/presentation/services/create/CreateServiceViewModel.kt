@@ -11,6 +11,7 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.ServiceDraft
 import dev.hridaya.kubenexus.domain.usecase.CreateNamespaceUseCase
 import dev.hridaya.kubenexus.domain.usecase.CreateServiceUseCase
+import dev.hridaya.kubenexus.presentation.common.ALL_NAMESPACES_FILTER
 import dev.hridaya.kubenexus.presentation.common.NamespaceNameValidator
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,7 +51,7 @@ class CreateServiceViewModel @AssistedInject constructor(
             CreateServiceUiState(
                 namespace = initialNamespace.ifBlank { "default" },
                 availableNamespaces = initialAvailableNamespaces
-                    .filter { it.isNotBlank() && it != "All Namespaces" }
+                    .filter { it.isNotBlank() && it != ALL_NAMESPACES_FILTER }
                     .distinct(),
             ),
         ),
@@ -141,8 +142,7 @@ class CreateServiceViewModel @AssistedInject constructor(
             }
             return
         }
-        val draftValid = buildDraft(state = _uiState.value)
-        when (val result = createServiceUseCase.previewYaml(draftValid)) {
+        when (val result = createServiceUseCase.previewYaml(draft)) {
             is Result.Success -> _uiState.update {
                 it.copy(
                     step = CreateServiceStep.REVIEW,
@@ -155,8 +155,6 @@ class CreateServiceViewModel @AssistedInject constructor(
             is Result.Error -> _uiState.update {
                 it.copy(errorMessage = PREVIEW_ERROR_MESSAGE)
             }
-
-            is Result.Loading -> Unit
         }
     }
 
@@ -192,8 +190,6 @@ class CreateServiceViewModel @AssistedInject constructor(
                         ?: APPLY_ERROR_MESSAGE
                     it.copy(isSubmitting = false, errorMessage = errorMsg)
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -234,8 +230,6 @@ class CreateServiceViewModel @AssistedInject constructor(
                         newNamespaceError = result.error.message.ifBlank { NAMESPACE_ERROR_MESSAGE }
                     )
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -247,10 +241,6 @@ class CreateServiceViewModel @AssistedInject constructor(
                 includeRequired = state.hasSubmitted
             ).second
         )
-    }
-
-    private fun buildDraft(state: CreateServiceUiState): ServiceDraft {
-        return draftWithErrors(state).first
     }
 
     /** Parses the ports safely; unparseable text becomes field errors instead of a crash. */

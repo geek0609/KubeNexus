@@ -132,8 +132,6 @@ internal class PodTerminalController(
                 showNotice("Failed to start $command: ${sessionResult.error.message}")
                 return false
             }
-
-            is Result.Loading -> return false
         }
 
         try {

@@ -51,213 +51,155 @@ class ClusterRepositoryImpl @Inject constructor(
         kubeconfigRaw: String,
         customName: String?,
         setAsActive: Boolean
-    ): Result<Cluster> = withContext(dispatcherProvider.io) {
-        try {
-            val parsed = KubeconfigParser.parse(kubeconfigRaw, customName)
-            connectionTester.testConnection(parsed)
+    ): Result<Cluster> = guarded(unknown("Failed to add cluster due to unknown error.")) {
+        val parsed = KubeconfigParser.parse(kubeconfigRaw, customName)
+        connectionTester.testConnection(parsed)
 
-            val clusterId = UUID.randomUUID().toString()
-            val newCluster = Cluster(
-                id = clusterId,
-                name = parsed.clusterName,
-                serverUrl = parsed.serverUrl,
-                contextName = parsed.contextName,
-                userName = parsed.userName,
-                namespace = parsed.namespace,
-                isActive = setAsActive,
-                createdAt = System.currentTimeMillis(),
-                lastConnectedAt = System.currentTimeMillis(),
-                status = ClusterStatus.CONNECTED,
-            )
+        val clusterId = UUID.randomUUID().toString()
+        val newCluster = Cluster(
+            id = clusterId,
+            name = parsed.clusterName,
+            serverUrl = parsed.serverUrl,
+            contextName = parsed.contextName,
+            userName = parsed.userName,
+            namespace = parsed.namespace,
+            isActive = setAsActive,
+            createdAt = System.currentTimeMillis(),
+            lastConnectedAt = System.currentTimeMillis(),
+            status = ClusterStatus.CONNECTED,
+        )
 
-            clusterDao.addCluster(newCluster.toEntity(parsed.rawKubeconfig, encryptor))
+        clusterDao.addCluster(newCluster.toEntity(parsed.rawKubeconfig, encryptor))
 
-            Result.Success(newCluster)
-        } catch (t: Throwable) {
-            if (t is CancellationException) throw t
-            val sanitizedMsg = LogSanitizer.sanitize(t.message)
-            val errorMsg = sanitizedMsg.ifEmpty { "Failed to add cluster due to unknown error." }
-            Result.Error(AppError.Unknown(errorMsg, t))
-        }
+        Result.Success(newCluster)
     }
 
-    override suspend fun setActiveCluster(id: String): Result<Unit> =
-        withContext(dispatcherProvider.io) {
-            try {
-                val clusterEntity = clusterDao.getClusterById(id)
-                    ?: return@withContext Result.Error(AppError.Unknown("Cluster with ID '$id' not found."))
+    override suspend fun setActiveCluster(id: String): Result<Unit> = guarded(
+        toError = unknown("Failed to switch active cluster."),
+        onError = { clusterDao.updateStatus(id, ClusterStatus.ERROR.name, null) },
+    ) {
+        val clusterEntity = clusterDao.getClusterById(id)
+            ?: return@guarded Result.Error(AppError.Unknown("Cluster with ID '$id' not found."))
 
-                val decryptedKubeconfig = encryptor.decryptOrEmpty(clusterEntity.rawKubeconfig)
-                val parsed = KubeconfigParser.parse(decryptedKubeconfig, clusterEntity.name)
-                connectionTester.testConnection(parsed)
+        val decryptedKubeconfig = encryptor.decryptOrEmpty(clusterEntity.rawKubeconfig)
+        val parsed = KubeconfigParser.parse(decryptedKubeconfig, clusterEntity.name)
+        connectionTester.testConnection(parsed)
 
-                // Opportunistic migration if this record was still stored as plaintext
-                if (!encryptor.isEncrypted(clusterEntity.rawKubeconfig)) {
-                    val encrypted = encryptor.encrypt(clusterEntity.rawKubeconfig)
-                    clusterDao.updateCluster(clusterEntity.copy(rawKubeconfig = encrypted))
-                }
-
-                clusterDao.setActiveCluster(id)
-                clusterDao.updateStatus(
-                    id,
-                    ClusterStatus.CONNECTED.name,
-                    System.currentTimeMillis(),
-                )
-
-                Result.Success(Unit)
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                clusterDao.updateStatus(id, ClusterStatus.ERROR.name, null)
-                val sanitizedMsg = LogSanitizer.sanitize(t.message)
-                val errorMsg = sanitizedMsg.ifEmpty { "Failed to switch active cluster." }
-                Result.Error(AppError.Unknown(errorMsg, t))
-            }
+        // Opportunistic migration if this record was still stored as plaintext
+        if (!encryptor.isEncrypted(clusterEntity.rawKubeconfig)) {
+            val encrypted = encryptor.encrypt(clusterEntity.rawKubeconfig)
+            clusterDao.updateCluster(clusterEntity.copy(rawKubeconfig = encrypted))
         }
+
+        clusterDao.setActiveCluster(id)
+        clusterDao.updateStatus(id, ClusterStatus.CONNECTED.name, System.currentTimeMillis())
+
+        Result.Success(Unit)
+    }
 
     override suspend fun deleteCluster(id: String): Result<Unit> =
-        withContext(dispatcherProvider.io) {
-            try {
-                val kubeconfig = clusterDao.getClusterById(id)
-                    ?.let { encryptor.decryptOrEmpty(it.rawKubeconfig) }
-                // Removes the cached workloads, namespaces, discovery, explains and
-                // OpenAPI schema blob along with the cluster row.
-                clusterDao.deleteClusterWithCachedData(id)
-                kubeconfig?.let(nativeBridge::forgetClient)
-                Result.Success(Unit)
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                val sanitizedMsg = LogSanitizer.sanitize(t.message)
-                Result.Error(AppError.Unknown("Failed to delete cluster: $sanitizedMsg", t))
-            }
+        guarded(prefixed("Failed to delete cluster")) {
+            val kubeconfig = clusterDao.getClusterById(id)
+                ?.let { encryptor.decryptOrEmpty(it.rawKubeconfig) }
+            // Removes the cached workloads, namespaces, discovery, explains and
+            // OpenAPI schema blob along with the cluster row.
+            clusterDao.deleteClusterWithCachedData(id)
+            kubeconfig?.let(nativeBridge::forgetClient)
+            Result.Success(Unit)
         }
 
-    override suspend fun clearCachedData(): Result<Unit> =
-        withContext(dispatcherProvider.io) {
-            try {
-                clusterDao.clearCachedData()
-                Result.Success(Unit)
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                val sanitizedMsg = LogSanitizer.sanitize(t.message)
-                Result.Error(AppError.Database("Failed to clear cached data: $sanitizedMsg"))
-            }
-        }
+    override suspend fun clearCachedData(): Result<Unit> = guarded(
+        { message, _ -> AppError.Database("Failed to clear cached data: $message") },
+    ) {
+        clusterDao.clearCachedData()
+        Result.Success(Unit)
+    }
 
     override suspend fun testConnection(kubeconfigRaw: String): Result<String> =
-        withContext(dispatcherProvider.io) {
-            try {
-                val parsed = KubeconfigParser.parse(kubeconfigRaw)
-                val info = connectionTester.testConnection(parsed)
-                Result.Success(info)
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                val sanitizedMsg = LogSanitizer.sanitize(t.message)
-                val errorMsg = sanitizedMsg.ifEmpty { "Connection test failed." }
-                Result.Error(AppError.Unknown(errorMsg, t))
-            }
+        guarded(unknown("Connection test failed.")) {
+            val parsed = KubeconfigParser.parse(kubeconfigRaw)
+            Result.Success(connectionTester.testConnection(parsed))
         }
 
-    override suspend fun testClusterById(id: String): Result<String> =
-        withContext(dispatcherProvider.io) {
-            try {
-                val clusterEntity = clusterDao.getClusterById(id)
-                    ?: return@withContext Result.Error(AppError.Unknown("Cluster with ID '$id' not found."))
-                val decryptedKubeconfig = encryptor.decryptOrEmpty(clusterEntity.rawKubeconfig)
-                val parsed = KubeconfigParser.parse(decryptedKubeconfig, clusterEntity.name)
-                val info = connectionTester.testConnection(parsed)
-                clusterDao.updateStatus(
-                    id,
-                    ClusterStatus.CONNECTED.name,
-                    System.currentTimeMillis(),
-                )
-                Result.Success(info)
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                clusterDao.updateStatus(id, ClusterStatus.ERROR.name, null)
-                val sanitizedMsg = LogSanitizer.sanitize(t.message)
-                val errorMsg = sanitizedMsg.ifEmpty { "Connection test failed." }
-                Result.Error(AppError.Unknown(errorMsg, t))
-            }
-        }
+    override suspend fun testClusterById(id: String): Result<String> = guarded(
+        toError = unknown("Connection test failed."),
+        onError = { clusterDao.updateStatus(id, ClusterStatus.ERROR.name, null) },
+    ) {
+        val clusterEntity = clusterDao.getClusterById(id)
+            ?: return@guarded Result.Error(AppError.Unknown("Cluster with ID '$id' not found."))
+        val decryptedKubeconfig = encryptor.decryptOrEmpty(clusterEntity.rawKubeconfig)
+        val parsed = KubeconfigParser.parse(decryptedKubeconfig, clusterEntity.name)
+        val info = connectionTester.testConnection(parsed)
+        clusterDao.updateStatus(id, ClusterStatus.CONNECTED.name, System.currentTimeMillis())
+        Result.Success(info)
+    }
 
     override suspend fun checkClusterHealth(id: String): Result<ClusterHealth> =
-        withContext(dispatcherProvider.io) {
-            try {
-                val clusterEntity = clusterDao.getClusterById(id)
-                    ?: return@withContext Result.Error(AppError.Unknown("Cluster with ID '$id' not found."))
-                val decryptedKubeconfig = encryptor.decryptOrEmpty(clusterEntity.rawKubeconfig)
-                nativeBridge.checkHealth(decryptedKubeconfig)
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                val sanitizedMsg = LogSanitizer.sanitize(t.message)
-                val errorMsg = sanitizedMsg.ifEmpty { "Health check failed." }
-                Result.Error(AppError.Unknown(errorMsg, t))
-            }
+        guarded(unknown("Health check failed.")) {
+            val clusterEntity = clusterDao.getClusterById(id)
+                ?: return@guarded Result.Error(AppError.Unknown("Cluster with ID '$id' not found."))
+            nativeBridge.checkHealth(encryptor.decryptOrEmpty(clusterEntity.rawKubeconfig))
         }
 
     override suspend fun checkClusterHealthByKubeconfig(kubeconfigRaw: String): Result<ClusterHealth> =
-        withContext(dispatcherProvider.io) {
-            try {
-                nativeBridge.checkHealth(kubeconfigRaw)
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                val sanitizedMsg = LogSanitizer.sanitize(t.message)
-                val errorMsg = sanitizedMsg.ifEmpty { "Health check failed." }
-                Result.Error(AppError.Unknown(errorMsg, t))
-            }
-        }
+        guarded(unknown("Health check failed.")) { nativeBridge.checkHealth(kubeconfigRaw) }
 
     override suspend fun updateClusterName(id: String, newName: String): Result<Unit> =
-        withContext(dispatcherProvider.io) {
-            try {
-                require(newName.isNotBlank()) { "Cluster name cannot be blank." }
-                clusterDao.updateClusterName(id, newName.trim())
-                Result.Success(Unit)
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                val sanitizedMsg = LogSanitizer.sanitize(t.message)
-                Result.Error(AppError.Unknown("Failed to update cluster name: $sanitizedMsg", t))
-            }
+        guarded(prefixed("Failed to update cluster name")) {
+            require(newName.isNotBlank()) { "Cluster name cannot be blank." }
+            clusterDao.updateClusterName(id, newName.trim())
+            Result.Success(Unit)
         }
 
     override suspend fun updateClusterStatus(
         id: String,
         status: ClusterStatus,
         lastConnectedAt: Long?
-    ): Result<Unit> = withContext(dispatcherProvider.io) {
-        try {
-            clusterDao.updateStatus(id, status.name, lastConnectedAt)
-            Result.Success(Unit)
-        } catch (t: Throwable) {
-            if (t is CancellationException) throw t
-            val sanitizedMsg = LogSanitizer.sanitize(t.message)
-            Result.Error(AppError.Unknown("Failed to update status: $sanitizedMsg", t))
-        }
+    ): Result<Unit> = guarded(prefixed("Failed to update status")) {
+        clusterDao.updateStatus(id, status.name, lastConnectedAt)
+        Result.Success(Unit)
     }
 
     /** Encrypts kubeconfigs stored by versions that kept them in plain text. */
     suspend fun migratePlaintextClusters(): Result<Int> =
-        withContext(dispatcherProvider.io) {
-            try {
-                val clusters = clusterDao.getAllClusters()
-                var migratedCount = 0
-                for (entity in clusters) {
-                    if (!encryptor.isEncrypted(entity.rawKubeconfig)) {
-                        val encryptedKubeconfig = encryptor.encrypt(entity.rawKubeconfig)
-                        clusterDao.updateCluster(entity.copy(rawKubeconfig = encryptedKubeconfig))
-                        migratedCount++
-                    }
+        guarded(prefixed("Failed to migrate plaintext clusters")) {
+            var migratedCount = 0
+            for (entity in clusterDao.getAllClusters()) {
+                if (!encryptor.isEncrypted(entity.rawKubeconfig)) {
+                    val encryptedKubeconfig = encryptor.encrypt(entity.rawKubeconfig)
+                    clusterDao.updateCluster(entity.copy(rawKubeconfig = encryptedKubeconfig))
+                    migratedCount++
                 }
-                Result.Success(migratedCount)
-            } catch (t: Throwable) {
-                if (t is CancellationException) throw t
-                val sanitizedMsg = LogSanitizer.sanitize(t.message)
-                Result.Error(
-                    AppError.Unknown(
-                        "Failed to migrate plaintext clusters: $sanitizedMsg",
-                        t,
-                    ),
-                )
             }
+            Result.Success(migratedCount)
         }
+
+    /**
+     * Runs [block] on the IO dispatcher. Any failure other than cancellation becomes a
+     * [Result.Error] built by [toError] from the sanitized message, after [onError] runs.
+     */
+    private suspend inline fun <T> guarded(
+        crossinline toError: (message: String, cause: Throwable) -> AppError,
+        crossinline onError: suspend () -> Unit,
+        crossinline block: suspend () -> Result<T>,
+    ): Result<T> = withContext(dispatcherProvider.io) {
+        try {
+            block()
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
+            onError()
+            Result.Error(toError(LogSanitizer.sanitize(t.message), t))
+        }
+    }
+
+    private suspend inline fun <T> guarded(
+        crossinline toError: (message: String, cause: Throwable) -> AppError,
+        crossinline block: suspend () -> Result<T>,
+    ): Result<T> = guarded(toError, onError = {}, block = block)
+
+    private fun unknown(fallback: String): (String, Throwable) -> AppError =
+        { message, cause -> AppError.Unknown(message.ifEmpty { fallback }, cause) }
+
+    private fun prefixed(prefix: String): (String, Throwable) -> AppError =
+        { message, cause -> AppError.Unknown("$prefix: $message", cause) }
 }

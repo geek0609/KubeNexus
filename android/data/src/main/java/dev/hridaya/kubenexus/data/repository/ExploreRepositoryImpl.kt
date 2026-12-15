@@ -229,8 +229,6 @@ class ExploreRepositoryImpl @Inject constructor(
                         AppError.Network(sanitizedMsg.ifEmpty { "Failed to fetch schema for $resourceOrKind" })
                     )
                 }
-
-                is Result.Loading -> Unit
             }
         }
 
@@ -288,8 +286,6 @@ class ExploreRepositoryImpl @Inject constructor(
                 val sanitizedMsg = LogSanitizer.sanitize(nativeResult.error.message)
                 Result.Error(AppError.Network(sanitizedMsg.ifEmpty { "Failed to fetch OpenAPI schema" }))
             }
-
-            is Result.Loading -> Result.Error(AppError.Network("Schema fetch in progress"))
         }
     }
 

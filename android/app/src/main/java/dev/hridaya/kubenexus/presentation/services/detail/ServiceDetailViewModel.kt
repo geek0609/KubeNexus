@@ -140,7 +140,7 @@ class ServiceDetailViewModel @AssistedInject constructor(
                 }
             }
 
-            when (val result = getServiceDetails(clusterId, namespace, serviceName)) {
+            when (val result = describeResource(clusterId, ResourceKinds.Services, namespace, serviceName)) {
                 is Result.Success -> _uiState.update { state ->
                     state.copy(
                         isLoading = false,
@@ -164,18 +164,9 @@ class ServiceDetailViewModel @AssistedInject constructor(
                         },
                     )
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
-
-    /** Single integration point if the details use case signature drifts. */
-    private suspend fun getServiceDetails(
-        clusterId: String?,
-        namespace: String,
-        name: String,
-    ): Result<ServiceDetails> = describeResource(clusterId, ResourceKinds.Services, namespace, name)
 
     internal companion object {
         const val LOAD_ERROR_MESSAGE =

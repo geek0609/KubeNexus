@@ -15,6 +15,7 @@ import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObservePortForwardSessionsUseCase
 import dev.hridaya.kubenexus.domain.usecase.StartPodPortForwardUseCase
 import dev.hridaya.kubenexus.domain.usecase.StopPortForwardUseCase
+import dev.hridaya.kubenexus.presentation.common.NO_ACTIVE_CLUSTER_MESSAGE
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -125,8 +126,6 @@ class PortForwardViewModel @AssistedInject constructor(
                 is Result.Error -> _uiState.update {
                     it.copy(isStarting = false, error = result.error.message)
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -136,9 +135,5 @@ class PortForwardViewModel @AssistedInject constructor(
         externalScope.launch(dispatcherProvider.io) {
             stopPortForward(handleId)
         }
-    }
-
-    private companion object {
-        const val NO_ACTIVE_CLUSTER_MESSAGE = "No active Kubernetes cluster configured."
     }
 }

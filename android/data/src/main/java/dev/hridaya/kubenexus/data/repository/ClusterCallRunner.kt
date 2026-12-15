@@ -13,11 +13,8 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
- * Runs native bridge calls against a cluster.
- *
- * Every repository method used to repeat the same preamble and error handling:
- * look the cluster up, decrypt its kubeconfig, hop to the IO dispatcher, catch,
- * sanitize and log. [run] is that sequence, written once.
+ * Runs native bridge calls against a cluster: looks the cluster up, decrypts its
+ * kubeconfig, hops to the IO dispatcher, then catches, sanitizes and logs failures.
  */
 class ClusterCallRunner @Inject constructor(
     private val clusterDao: ClusterDao,
@@ -27,7 +24,6 @@ class ClusterCallRunner @Inject constructor(
 
     override suspend fun kubeconfigOf(clusterId: String): String? =
         (resolve(clusterId) as? Result.Success)?.data?.kubeconfig?.takeIf { it.isNotBlank() }
-
 
     /**
      * Resolves [clusterId] and runs [call] against it on the IO dispatcher.
@@ -45,7 +41,6 @@ class ClusterCallRunner @Inject constructor(
         val cluster = when (val resolved = resolve(clusterId)) {
             is Result.Success -> resolved.data
             is Result.Error -> return resolved
-            is Result.Loading -> return resolved
         }
         return withContext(dispatcherProvider.io) {
             try {

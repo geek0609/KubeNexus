@@ -90,11 +90,6 @@ class PodRepositoryImpl @Inject constructor(
                 close()
                 return@callbackFlow
             }
-
-            is Result.Loading -> {
-                close()
-                return@callbackFlow
-            }
         }
 
         // Callbacks arrive on a native thread. trySendBlocking applies backpressure to
@@ -133,8 +128,6 @@ class PodRepositoryImpl @Inject constructor(
                 trySend("[Stream error] ${LogSanitizer.sanitize(nativeResult.error.message)}")
                 close()
             }
-
-            Result.Loading -> close()
         }
     }.flowOn(dispatcherProvider.io)
 

@@ -15,6 +15,7 @@ import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
 import dev.hridaya.kubenexus.domain.usecase.CreateDataObjectUseCase
 import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.UpdateDataObjectUseCase
+import dev.hridaya.kubenexus.presentation.common.ALL_NAMESPACES_FILTER
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -65,7 +66,7 @@ class DataObjectEditorViewModel @AssistedInject constructor(
             isEdit = isEdit,
             name = editName.orEmpty(),
             namespace = initialNamespace.ifBlank { DEFAULT_NAMESPACE },
-            availableNamespaces = availableNamespaces.filter { it.isNotBlank() && it != ALL_NAMESPACES }
+            availableNamespaces = availableNamespaces.filter { it.isNotBlank() && it != ALL_NAMESPACES_FILTER }
                 .distinct(),
             type = if (kind.sensitive) DEFAULT_SECRET_TYPE else "",
             entries = if (isEdit) emptyList() else listOf(EntryField(nextId++, "", "")),
@@ -143,8 +144,6 @@ class DataObjectEditorViewModel @AssistedInject constructor(
                         errorMessage = result.error.message
                     )
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -183,15 +182,12 @@ class DataObjectEditorViewModel @AssistedInject constructor(
                 is Result.Error -> _uiState.update {
                     it.copy(isSaving = false, errorMessage = result.error.message)
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
 
     private companion object {
         const val DEFAULT_NAMESPACE = "default"
-        const val ALL_NAMESPACES = "All Namespaces"
         const val DEFAULT_SECRET_TYPE = "Opaque"
     }
 }

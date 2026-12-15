@@ -11,6 +11,7 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.PodDraft
 import dev.hridaya.kubenexus.domain.usecase.CreateNamespaceUseCase
 import dev.hridaya.kubenexus.domain.usecase.CreatePodUseCase
+import dev.hridaya.kubenexus.presentation.common.ALL_NAMESPACES_FILTER
 import dev.hridaya.kubenexus.presentation.common.NamespaceNameValidator
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,7 +51,7 @@ class CreatePodViewModel @AssistedInject constructor(
             CreatePodUiState(
                 namespace = initialNamespace.ifBlank { "default" },
                 availableNamespaces = initialAvailableNamespaces
-                    .filter { it.isNotBlank() && it != "All Namespaces" }
+                    .filter { it.isNotBlank() && it != ALL_NAMESPACES_FILTER }
                     .distinct(),
             ),
         ),
@@ -152,8 +153,6 @@ class CreatePodViewModel @AssistedInject constructor(
             is Result.Error -> _uiState.update {
                 it.copy(errorMessage = PREVIEW_ERROR_MESSAGE)
             }
-
-            is Result.Loading -> Unit
         }
     }
 
@@ -189,8 +188,6 @@ class CreatePodViewModel @AssistedInject constructor(
                         isSubmitting = false,
                         errorMessage = result.error.message.ifBlank { APPLY_ERROR_MESSAGE })
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -231,8 +228,6 @@ class CreatePodViewModel @AssistedInject constructor(
                         newNamespaceError = result.error.message.ifBlank { NAMESPACE_ERROR_MESSAGE }
                     )
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -244,10 +239,6 @@ class CreatePodViewModel @AssistedInject constructor(
                 includeRequired = state.hasSubmitted
             ).second
         )
-    }
-
-    private fun buildDraft(state: CreatePodUiState): PodDraft {
-        return draftWithErrors(state).first
     }
 
     /** Parses the port safely; unparseable text becomes a field error instead of a crash. */

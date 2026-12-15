@@ -209,8 +209,6 @@ class DeploymentDetailViewModel @AssistedInject constructor(
                     _effects.send(DeploymentDetailUiEffect.ShowSnackbar(STALE_REFRESH_MESSAGE))
                 }
             }
-
-            is Result.Loading -> Unit
         }
     }
 
@@ -238,8 +236,6 @@ class DeploymentDetailViewModel @AssistedInject constructor(
                     detailsErrorMessage = if (state.deployment == null) DETAILS_ERROR_MESSAGE else null,
                 )
             }
-
-            is Result.Loading -> Unit
         }
     }
 
@@ -266,8 +262,6 @@ class DeploymentDetailViewModel @AssistedInject constructor(
             is Result.Error -> _uiState.update {
                 it.copy(isPodsLoading = false, podsErrorMessage = podsResult.error.message)
             }
-
-            is Result.Loading -> Unit
         }
     }
 

@@ -11,6 +11,7 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.DeploymentDraft
 import dev.hridaya.kubenexus.domain.usecase.CreateDeploymentUseCase
 import dev.hridaya.kubenexus.domain.usecase.CreateNamespaceUseCase
+import dev.hridaya.kubenexus.presentation.common.ALL_NAMESPACES_FILTER
 import dev.hridaya.kubenexus.presentation.common.NamespaceNameValidator
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,7 +51,7 @@ class CreateDeploymentViewModel @AssistedInject constructor(
             CreateDeploymentUiState(
                 namespace = initialNamespace.ifBlank { "default" },
                 availableNamespaces = initialAvailableNamespaces
-                    .filter { it.isNotBlank() && it != "All Namespaces" }
+                    .filter { it.isNotBlank() && it != ALL_NAMESPACES_FILTER }
                     .distinct(),
             ),
         ),
@@ -142,8 +143,7 @@ class CreateDeploymentViewModel @AssistedInject constructor(
             }
             return
         }
-        val draftValid = buildDraft(state = _uiState.value)
-        when (val result = createDeploymentUseCase.previewYaml(draftValid)) {
+        when (val result = createDeploymentUseCase.previewYaml(draft)) {
             is Result.Success -> _uiState.update {
                 it.copy(
                     step = CreateDeploymentStep.REVIEW,
@@ -157,8 +157,6 @@ class CreateDeploymentViewModel @AssistedInject constructor(
                 it.copy(errorMessage = result.error.message.takeIf { msg -> msg.isNotBlank() }
                     ?: PREVIEW_ERROR_MESSAGE)
             }
-
-            is Result.Loading -> Unit
         }
     }
 
@@ -194,8 +192,6 @@ class CreateDeploymentViewModel @AssistedInject constructor(
                         ?: APPLY_ERROR_MESSAGE
                     it.copy(isSubmitting = false, errorMessage = errorMsg)
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -236,8 +232,6 @@ class CreateDeploymentViewModel @AssistedInject constructor(
                         newNamespaceError = result.error.message.ifBlank { NAMESPACE_ERROR_MESSAGE },
                     )
                 }
-
-                is Result.Loading -> Unit
             }
         }
     }
@@ -249,10 +243,6 @@ class CreateDeploymentViewModel @AssistedInject constructor(
                 includeRequired = state.hasSubmitted
             ).second
         )
-    }
-
-    private fun buildDraft(state: CreateDeploymentUiState): DeploymentDraft {
-        return draftWithErrors(state).first
     }
 
     /** Parses replicas/port safely; unparseable text becomes a field error instead of a crash. */

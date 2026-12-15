@@ -3,6 +3,7 @@ package dev.hridaya.kubenexus.presentation.home
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.model.Pod
+import dev.hridaya.kubenexus.presentation.common.ALL_NAMESPACES_FILTER
 
 enum class ClusterTestStatus {
     IDLE,
@@ -22,12 +23,12 @@ data class HomeUiState(
     val clusters: List<Cluster> = emptyList(),
     val activeCluster: Cluster? = null,
     val availableNamespaces: List<String> = listOf(
-        "All Namespaces",
+        ALL_NAMESPACES_FILTER,
         "default",
         "kube-system",
         "monitoring",
     ),
-    val selectedNamespace: String = "All Namespaces",
+    val selectedNamespace: String = ALL_NAMESPACES_FILTER,
     val showNamespacePicker: Boolean = false,
     val selectedPod: Pod? = null,
     val showFabMenu: Boolean = false,

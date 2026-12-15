@@ -45,7 +45,6 @@ class ResolveServiceForwardTargetUseCase @Inject constructor(
         val pods = when (podsResult) {
             is Result.Success -> podsResult.data
             is Result.Error -> return Result.Error(podsResult.error)
-            is Result.Loading -> return Result.Error(AppError.Validation("Pods loading"))
         }
 
         val portDetail = service.ports.firstOrNull { it.port == servicePort }

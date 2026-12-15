@@ -76,7 +76,7 @@ class LogcatViewModel @Inject constructor(
             is LogcatUiAction.ToggleSearch -> {
                 _uiState.update { state ->
                     val expanded = !state.isSearchExpanded
-                    val query = if (!expanded) "" else state.searchQuery
+                    val query = if (expanded) state.searchQuery else ""
                     val filtered = applyFilter(state.logs, query, state.selectedLogLevel)
                     state.copy(
                         isSearchExpanded = expanded,
@@ -116,12 +116,10 @@ class LogcatViewModel @Inject constructor(
                             _uiState.update { it.copy(isLoading = false) }
                             _events.send(
                                 LogcatUiEvent.ShowMessage(
-                                    "Couldn't export your logs right now. Please try again.",
+                                    "Couldn't refresh your logs right now. Please try again.",
                                 ),
                             )
                         }
-
-                        Result.Loading -> Unit
                     }
                 }
             }

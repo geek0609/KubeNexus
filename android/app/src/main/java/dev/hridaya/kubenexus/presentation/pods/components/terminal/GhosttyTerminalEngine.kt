@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class GhosttyTerminalEngine(
     private val maxScrollback: Int = 5000,
 ) {
-    val bridge = GhosttyBridge()
+    private val bridge = GhosttyBridge()
 
     private val lock = Any()
 

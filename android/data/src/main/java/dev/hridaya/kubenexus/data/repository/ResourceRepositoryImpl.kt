@@ -239,8 +239,6 @@ class ResourceRepositoryImpl @Inject constructor(
                 )
                 emptyList()
             }
-
-            is Result.Loading -> emptyList()
         }
 
     /**

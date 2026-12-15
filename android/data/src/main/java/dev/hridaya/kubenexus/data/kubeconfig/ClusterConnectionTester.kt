@@ -47,10 +47,6 @@ open class ClusterConnectionTester @Inject constructor(
                 val cause = (pingResult.error as? AppError.Unknown)?.throwable
                 throw Exception(errorReport, cause)
             }
-
-            is Result.Loading -> {
-                throw IllegalStateException("Connection test operation is unexpectedly in Loading state")
-            }
         }
     }
 }
