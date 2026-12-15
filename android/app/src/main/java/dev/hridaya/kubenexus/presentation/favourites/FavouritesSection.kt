@@ -83,6 +83,7 @@ import kotlinx.coroutines.launch
 private val MIN_CELL_WIDTH = 84.dp
 private val CELL_GAP = 8.dp
 private val ROW_GAP = 16.dp
+private val GRID_PADDING = 4.dp
 private const val DRAG_SCALE = 1.1f
 
 /** Home category of favourite resources. Shows nothing while [favourites] is null (not loaded yet). */
@@ -149,6 +150,7 @@ private fun FavouritesGrid(
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val columns =
             ((maxWidth + CELL_GAP) / (MIN_CELL_WIDTH + CELL_GAP)).toInt().coerceAtLeast(1)
+        val cellWidth = (maxWidth - GRID_PADDING * 2 - CELL_GAP * (columns - 1)) / columns
         LookaheadScope {
             FlowRow(
                 maxItemsInEachRow = columns,
@@ -156,7 +158,7 @@ private fun FavouritesGrid(
                 verticalArrangement = Arrangement.spacedBy(ROW_GAP),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp)
+                    .padding(GRID_PADDING)
                     .pointerInput(favourites, columns) {
                         val gap = CELL_GAP.toPx()
                         val rowGap = ROW_GAP.toPx()
@@ -244,7 +246,7 @@ private fun FavouritesGrid(
                                 { onMoveFavourite(presentation, index + 1) }
                             } else null,
                             modifier = Modifier
-                                .weight(1f)
+                                .width(cellWidth)
                                 .then(
                                     if (dragKey == itemKey) {
                                         Modifier
@@ -262,10 +264,7 @@ private fun FavouritesGrid(
                         )
                     }
                 }
-                EditRoundButton(onClick = onEdit, modifier = Modifier.weight(1f))
-                repeat((columns - (order.size + 1) % columns) % columns) {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
+                EditRoundButton(onClick = onEdit, modifier = Modifier.width(cellWidth))
             }
         }
     }
