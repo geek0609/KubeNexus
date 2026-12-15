@@ -26,7 +26,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -56,7 +57,7 @@ fun CreateFabMenu(
         }
     } + MenuEntry("Add Cluster", Icons.Outlined.CloudQueue, onAddClusterClick)
 
-    val windowHeight = LocalConfiguration.current.screenHeightDp.dp
+    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     if (MENU_ITEM_HEIGHT * items.size + MENU_RESERVED_HEIGHT > windowHeight) {
         CreateFabSheet(
             expanded = expanded,
