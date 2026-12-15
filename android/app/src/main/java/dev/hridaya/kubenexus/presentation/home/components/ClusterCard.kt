@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,7 +44,6 @@ import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.LocalStatusColors
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 @Composable
 fun ClusterCard(
@@ -185,8 +185,9 @@ fun ClusterCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val locale = LocalLocale.current.platformLocale
                 val formattedDate = cluster.lastConnectedAt?.let {
-                    SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(Date(it))
+                    SimpleDateFormat("MMM dd, HH:mm", locale).format(Date(it))
                 } ?: "Never connected"
 
                 Text(
