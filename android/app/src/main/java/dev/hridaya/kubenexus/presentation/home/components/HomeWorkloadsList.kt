@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +50,6 @@ import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 /** The resource kinds of the active cluster, grouped as [ResourceCatalog.groups] lists them. */
 @Composable
 fun HomeWorkloadsList(
-    isRefreshing: Boolean,
     lastRefreshedAt: Long?,
     onOpenResources: (ResourcePresentation<*>) -> Unit,
     modifier: Modifier = Modifier,
@@ -75,16 +73,6 @@ fun HomeWorkloadsList(
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         modifier = modifier.fillMaxSize(),
     ) {
-        if (isRefreshing) {
-            item(key = "refresh", contentType = "refresh") {
-                LinearWavyProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
-                )
-            }
-        }
-
         groups.forEachIndexed { groupIndex, group ->
             item(key = "header/${group.title}", contentType = "header") {
                 // The refresh time belongs to the whole list, so it is shown once.
@@ -317,7 +305,6 @@ private fun GroupEntries(
 private fun HomeWorkloadsListPreview() {
     KubeNexusTheme {
         HomeWorkloadsList(
-            isRefreshing = false,
             lastRefreshedAt = System.currentTimeMillis(),
             onOpenResources = {},
         )

@@ -24,7 +24,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.OutlinedButton
@@ -190,7 +189,7 @@ fun DeploymentDetailScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         if (uiState.isMutating) {
-                            LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            AppLoadingIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
                         }
 
                         DeploymentStatusCard(

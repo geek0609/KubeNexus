@@ -20,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MediumFloatingActionButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -151,16 +150,6 @@ private fun HomeCategoriesList(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        if (uiState.isRefreshing) {
-            item {
-                LinearWavyProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
-                )
-            }
-        }
-
         item(key = "category/Cluster") {
             ClusterSelectorSection(
                 clusters = uiState.clusters,
@@ -207,7 +196,6 @@ fun ResourcesRoute(
         modifier = modifier,
     ) { listState ->
         HomeWorkloadsList(
-            isRefreshing = uiState.isRefreshing,
             lastRefreshedAt = uiState.lastRefreshedAt,
             onOpenResources = onOpenResources,
             customResources = customResources,
@@ -286,7 +274,6 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            showIndicatorWhileRefreshing = false,
         ) {
             when {
                 uiState.isLoading -> {
@@ -370,7 +357,6 @@ private fun HomeScreenPreview() {
             onCreateResource = {},
         ) { listState ->
             HomeWorkloadsList(
-                isRefreshing = false,
                 lastRefreshedAt = null,
                 onOpenResources = {},
                 listState = listState,
@@ -395,7 +381,6 @@ private fun HomeScreenEmptyPreview() {
             onCreateResource = {},
         ) { listState ->
             HomeWorkloadsList(
-                isRefreshing = false,
                 lastRefreshedAt = null,
                 onOpenResources = {},
                 listState = listState,

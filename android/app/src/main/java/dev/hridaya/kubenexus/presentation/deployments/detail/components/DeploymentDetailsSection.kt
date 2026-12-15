@@ -14,7 +14,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -24,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.DeploymentDetails
+import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 
 /**
  * Everything below the status/images overview cards: strategy, selector,
@@ -106,7 +106,7 @@ private fun DescribeProgressCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+            AppLoadingIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
         }
     }
 }
