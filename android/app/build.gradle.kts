@@ -287,6 +287,10 @@ dependencies {
     // Hilt (app still needs @HiltAndroidApp processor)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    constraints {
+        // Workaround for Hilt lagging behind Kotlin, remove once fixed: https://github.com/google/dagger/issues/5415
+        ksp(libs.kotlin.metadata.jvm)
+    }
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
     testImplementation(libs.junit)

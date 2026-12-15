@@ -66,6 +66,10 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    constraints {
+        // Workaround for Hilt lagging behind Kotlin, remove once fixed: https://github.com/google/dagger/issues/5415
+        ksp(libs.kotlin.metadata.jvm)
+    }
 
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
