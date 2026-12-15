@@ -6,45 +6,94 @@ import dev.hridaya.kubenexus.domain.model.ClusterHealth
 import dev.hridaya.kubenexus.domain.model.ClusterStatus
 import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 
-/** One active cluster, "c-1", whose operations all succeed. */
-class FakeClusterRepository : ClusterRepository {
-    private val activeCluster = Cluster(
-        id = "c-1",
-        name = "prod-cluster",
-        serverUrl = "https://127.0.0.1:6443",
-        contextName = "prod",
-        isActive = true,
-        status = ClusterStatus.CONNECTED,
+/**
+ * Holds its clusters in [clustersFlow], starting with one active cluster, "c-1". Operations
+ * succeed unless a result is set: [addResult] and [testResult] replace the answer, and
+ * [healthResult] is what every health check returns.
+ */
+class FakeClusterRepository(
+    initialClusters: List<Cluster> = listOf(DEFAULT_CLUSTER),
+) : ClusterRepository {
+
+    val clustersFlow = MutableStateFlow(initialClusters)
+
+    /** When set, [addCluster] returns it and stores nothing. */
+    var addResult: Result<Cluster>? = null
+    var testResult: Result<String> = Result.Success("OK")
+    var healthResult: Result<ClusterHealth> = Result.Success(
+        ClusterHealth(
+            livez = true,
+            readyz = true,
+            healthz = true,
+            serverVersion = "v1.30.0",
+            statusMessage = "Ready",
+        ),
     )
+    var cacheCleared = false
+        private set
 
-    var addResult: Result<Cluster> = Result.Success(activeCluster)
+    private var added = 0
 
-    private val health = ClusterHealth(
-        livez = true,
-        readyz = true,
-        healthz = true,
-        serverVersion = "1.30.0",
-        statusMessage = "Ready",
-    )
+    override fun getClustersStream(): Flow<List<Cluster>> = clustersFlow.asStateFlow()
 
-    override fun getClustersStream(): Flow<List<Cluster>> = flowOf(listOf(activeCluster))
-    override fun getActiveClusterStream(): Flow<Cluster?> = flowOf(activeCluster)
+    override fun getActiveClusterStream(): Flow<Cluster?> =
+        clustersFlow.map { list -> list.firstOrNull { it.isActive } }
+
     override suspend fun addCluster(
         kubeconfigRaw: String,
         customName: String?,
         setAsActive: Boolean,
-    ): Result<Cluster> = addResult
+    ): Result<Cluster> {
+        addResult?.let { return it }
+        val cluster = Cluster(
+            id = "added-${++added}",
+            name = customName ?: "test-cluster",
+            serverUrl = "https://127.0.0.1:6443",
+            contextName = "test-cluster",
+            isActive = setAsActive,
+            status = ClusterStatus.CONNECTED,
+        )
+        clustersFlow.value =
+            clustersFlow.value.map { if (setAsActive) it.copy(isActive = false) else it } + cluster
+        return Result.Success(cluster)
+    }
 
-    override suspend fun setActiveCluster(id: String): Result<Unit> = Result.Success(Unit)
-    override suspend fun updateClusterName(id: String, newName: String): Result<Unit> =
-        Result.Success(Unit)
+    override suspend fun setActiveCluster(id: String): Result<Unit> {
+        clustersFlow.value = clustersFlow.value.map { it.copy(isActive = it.id == id) }
+        return Result.Success(Unit)
+    }
 
-    override suspend fun testClusterById(id: String): Result<String> = Result.Success("OK")
-    override suspend fun checkClusterHealth(id: String): Result<ClusterHealth> =
-        Result.Success(health)
+    override suspend fun updateClusterName(id: String, newName: String): Result<Unit> {
+        clustersFlow.value = clustersFlow.value.map { if (it.id == id) it.copy(name = newName) else it }
+        return Result.Success(Unit)
+    }
 
-    override suspend fun deleteCluster(id: String): Result<Unit> = Result.Success(Unit)
-    override suspend fun clearCachedData(): Result<Unit> = Result.Success(Unit)
+    override suspend fun deleteCluster(id: String): Result<Unit> {
+        clustersFlow.value = clustersFlow.value.filterNot { it.id == id }
+        return Result.Success(Unit)
+    }
+
+    override suspend fun clearCachedData(): Result<Unit> {
+        cacheCleared = true
+        return Result.Success(Unit)
+    }
+
+    override suspend fun testClusterById(id: String): Result<String> = testResult
+
+    override suspend fun checkClusterHealth(id: String): Result<ClusterHealth> = healthResult
+
+    companion object {
+        val DEFAULT_CLUSTER = Cluster(
+            id = "c-1",
+            name = "prod-cluster",
+            serverUrl = "https://127.0.0.1:6443",
+            contextName = "prod",
+            isActive = true,
+            status = ClusterStatus.CONNECTED,
+        )
+    }
 }

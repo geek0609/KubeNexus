@@ -28,7 +28,7 @@ class FavouritesViewModel @Inject constructor(
 
     /** Null until loaded, so the screen does not flash its empty state. */
     val favourites: StateFlow<List<ResourcePresentation<*>>?> = observeFavouriteResources()
-        .map { keys -> keys.mapNotNull { key -> ResourceCatalog.all.find { it.kind.type.key == key } } }
+        .map { keys -> keys.mapNotNull { key -> ResourceCatalog.all.find { it.key == key } } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun onAction(action: FavouritesUiAction) {
@@ -41,19 +41,19 @@ class FavouritesViewModel @Inject constructor(
 
     private fun addFavourite(presentation: ResourcePresentation<*>) {
         viewModelScope.launch(dispatcherProvider.main) {
-            addFavouriteResource(presentation.kind.type.key)
+            addFavouriteResource(presentation.key)
         }
     }
 
     private fun removeFavourite(presentation: ResourcePresentation<*>) {
         viewModelScope.launch(dispatcherProvider.main) {
-            removeFavouriteResource(presentation.kind.type.key)
+            removeFavouriteResource(presentation.key)
         }
     }
 
     private fun moveFavourite(presentation: ResourcePresentation<*>, toIndex: Int) {
         viewModelScope.launch(dispatcherProvider.main) {
-            moveFavouriteResource(presentation.kind.type.key, toIndex)
+            moveFavouriteResource(presentation.key, toIndex)
         }
     }
 }

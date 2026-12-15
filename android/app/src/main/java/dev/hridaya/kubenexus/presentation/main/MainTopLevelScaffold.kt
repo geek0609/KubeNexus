@@ -70,8 +70,8 @@ internal fun MainTopLevelScaffold(
                             favouritesViewModel = favouritesViewModel,
                             onAddCluster = onAddCluster,
                             onNavigateToManageClusters = { onOpen(Screen.ManageClusters) },
-                            onOpenResources = { onOpen(Screen.ResourceList(it.kind.type.key)) },
-                            onCreateResource = { onOpen(Screen.CreateResource(it.kind.type.key)) },
+                            onOpenResources = { onOpen(Screen.ResourceList(it.key)) },
+                            onCreateResource = { onOpen(Screen.CreateResource(it.key)) },
                             activePortForwardCount = activeForwardCount,
                             onOpenPortForwardSessions = onOpenPortForwardSessions,
                         )
@@ -81,8 +81,8 @@ internal fun MainTopLevelScaffold(
                         ResourcesRoute(
                             viewModel = homeViewModel,
                             onAddCluster = onAddCluster,
-                            onOpenResources = { onOpen(Screen.ResourceList(it.kind.type.key)) },
-                            onCreateResource = { onOpen(Screen.CreateResource(it.kind.type.key)) },
+                            onOpenResources = { onOpen(Screen.ResourceList(it.key)) },
+                            onCreateResource = { onOpen(Screen.CreateResource(it.key)) },
                             activePortForwardCount = activeForwardCount,
                             onOpenPortForwardSessions = onOpenPortForwardSessions,
                         )

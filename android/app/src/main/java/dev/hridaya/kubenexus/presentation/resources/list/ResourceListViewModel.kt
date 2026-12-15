@@ -71,7 +71,7 @@ class ResourceListViewModel @AssistedInject constructor(
         ): ResourceListViewModel
     }
 
-    private val namespaced = presentation.kind.type.namespaced
+    private val namespaced = presentation.namespaced
 
     /** A cluster-scoped kind has no namespaces, so the cluster's selection never applies to it. */
     private val selection: Flow<Set<String>> =

@@ -6,11 +6,8 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
-import dev.hridaya.kubenexus.domain.model.ClusterHealth
-import dev.hridaya.kubenexus.domain.model.ClusterStatus
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import dev.hridaya.kubenexus.domain.usecase.AddClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.CheckClusterHealthUseCase
 import dev.hridaya.kubenexus.domain.usecase.ClearCachedDataUseCase
@@ -23,6 +20,7 @@ import dev.hridaya.kubenexus.domain.usecase.RefreshWorkloadsUseCase
 import dev.hridaya.kubenexus.domain.usecase.SetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.TestClusterConnectionUseCase
 import dev.hridaya.kubenexus.domain.usecase.UpdateClusterNameUseCase
+import dev.hridaya.kubenexus.presentation.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.presentation.testing.FakeNamespaceRepository
 import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -31,8 +29,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -73,7 +69,7 @@ class HomeViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        fakeClusterRepository = FakeClusterRepository()
+        fakeClusterRepository = FakeClusterRepository(emptyList())
         resources.lastSynced.value = 1_700_000_000_000L
         resources.onSync = {
             resources.lastSynced.value = System.currentTimeMillis()
@@ -365,69 +361,4 @@ class HomeViewModelTest {
             job.cancel()
         }
 
-    private class FakeClusterRepository : ClusterRepository {
-        val clustersFlow = MutableStateFlow<List<Cluster>>(emptyList())
-
-        override fun getClustersStream(): Flow<List<Cluster>> = clustersFlow.asStateFlow()
-
-        override fun getActiveClusterStream(): Flow<Cluster?> =
-            clustersFlow.map { list -> list.firstOrNull { it.isActive } }
-
-        override suspend fun addCluster(
-            kubeconfigRaw: String,
-            customName: String?,
-            setAsActive: Boolean
-        ): Result<Cluster> {
-            val cluster = Cluster(
-                id = "cluster-${System.currentTimeMillis()}",
-                name = customName ?: "test-cluster",
-                serverUrl = "https://127.0.0.1:6443",
-                contextName = "test-cluster",
-                isActive = setAsActive,
-                status = ClusterStatus.CONNECTED,
-            )
-            val current =
-                clustersFlow.value.map { if (setAsActive) it.copy(isActive = false) else it }
-            clustersFlow.value = current + cluster
-            return Result.Success(cluster)
-        }
-
-        override suspend fun setActiveCluster(id: String): Result<Unit> {
-            clustersFlow.value = clustersFlow.value.map { it.copy(isActive = it.id == id) }
-            return Result.Success(Unit)
-        }
-
-        override suspend fun updateClusterName(id: String, newName: String): Result<Unit> {
-            clustersFlow.value = clustersFlow.value.map {
-                if (it.id == id) it.copy(name = newName) else it
-            }
-            return Result.Success(Unit)
-        }
-
-        override suspend fun deleteCluster(id: String): Result<Unit> {
-            clustersFlow.value = clustersFlow.value.filterNot { it.id == id }
-            return Result.Success(Unit)
-        }
-
-        var cacheCleared = false
-
-        override suspend fun clearCachedData(): Result<Unit> {
-            cacheCleared = true
-            return Result.Success(Unit)
-        }
-
-        override suspend fun testClusterById(id: String): Result<String> =
-            Result.Success("Reachable")
-
-        override suspend fun checkClusterHealth(id: String): Result<ClusterHealth> =
-            Result.Success(
-                ClusterHealth(
-                    livez = true,
-                    readyz = true,
-                    serverVersion = "v1.30.0",
-                    statusMessage = "Ready"
-                )
-            )
-
-    }
 }

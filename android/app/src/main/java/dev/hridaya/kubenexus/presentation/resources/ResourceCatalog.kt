@@ -135,7 +135,7 @@ object ResourceCatalog {
 
     val all: List<ResourcePresentation<*>> = groups.flatMap { it.resources }
 
-    private val byKey: Map<String, ResourcePresentation<*>> = all.associateBy { it.kind.type.key }
+    private val byKey: Map<String, ResourcePresentation<*>> = all.associateBy { it.key }
 
     /** The built-in presentation for [typeKey], or null for a kind that is not built in. */
     fun find(typeKey: String): ResourcePresentation<*>? = byKey[typeKey]

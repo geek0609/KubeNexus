@@ -112,7 +112,7 @@ fun ResourceListScreen(
         )
     }
 
-    val namespaced = presentation.kind.type.namespaced
+    val namespaced = presentation.namespaced
     val showsList = !uiState.isLoading && !uiState.showsSyncError &&
             uiState.rows.isNotEmpty() && visibleRows.isNotEmpty()
     val subtitle = buildString {

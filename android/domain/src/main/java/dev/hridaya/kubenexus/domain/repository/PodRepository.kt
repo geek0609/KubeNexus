@@ -66,7 +66,6 @@ interface PodRepository {
         podName: String,
         containerName: String,
         command: String,
-        tty: Boolean,
         onStdout: (String) -> Unit,
         onStderr: (String) -> Unit,
         onError: (String) -> Unit,

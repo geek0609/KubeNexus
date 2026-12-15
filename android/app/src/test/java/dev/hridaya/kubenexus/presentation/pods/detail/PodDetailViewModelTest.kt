@@ -5,10 +5,8 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
-import dev.hridaya.kubenexus.domain.model.ClusterStatus
 import dev.hridaya.kubenexus.domain.model.CommandExecResult
 import dev.hridaya.kubenexus.domain.model.ContainerDetail
 import dev.hridaya.kubenexus.domain.model.LogPasteDestination
@@ -19,7 +17,6 @@ import dev.hridaya.kubenexus.domain.model.PodMetricSample
 import dev.hridaya.kubenexus.domain.model.PodStatus
 import dev.hridaya.kubenexus.domain.model.TerminalSession
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import dev.hridaya.kubenexus.domain.repository.LogPasteRepository
 import dev.hridaya.kubenexus.domain.repository.PodRepository
 import dev.hridaya.kubenexus.domain.usecase.CheckClusterHealthUseCase
@@ -31,6 +28,7 @@ import dev.hridaya.kubenexus.domain.usecase.GetPodMetricsUseCase
 import dev.hridaya.kubenexus.domain.usecase.StartExecSessionUseCase
 import dev.hridaya.kubenexus.domain.usecase.StreamPodLogsUseCase
 import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
+import dev.hridaya.kubenexus.presentation.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +38,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -523,50 +520,6 @@ class PodDetailViewModelTest {
         )
     }
 
-    private class FakeClusterRepository : ClusterRepository {
-        var healthResult: Result<ClusterHealth> = Result.Success(
-            ClusterHealth(
-                livez = true,
-                readyz = true,
-                serverVersion = "v1.30.0",
-                statusMessage = "Ready",
-            ),
-        )
-
-        private val activeCluster = Cluster(
-            id = "c-1",
-            name = "prod-cluster",
-            serverUrl = "https://127.0.0.1:6443",
-            contextName = "prod",
-            isActive = true,
-            status = ClusterStatus.CONNECTED,
-        )
-
-        override fun getClustersStream(): Flow<List<Cluster>> = flowOf(listOf(activeCluster))
-
-        override fun getActiveClusterStream(): Flow<Cluster?> = flowOf(activeCluster)
-
-        override suspend fun addCluster(
-            kubeconfigRaw: String,
-            customName: String?,
-            setAsActive: Boolean,
-        ): Result<Cluster> = Result.Success(activeCluster)
-
-        override suspend fun setActiveCluster(id: String): Result<Unit> = Result.Success(Unit)
-
-        override suspend fun updateClusterName(id: String, newName: String): Result<Unit> =
-            Result.Success(Unit)
-
-        override suspend fun testClusterById(id: String): Result<String> = Result.Success("OK")
-
-        override suspend fun checkClusterHealth(id: String): Result<ClusterHealth> = healthResult
-
-        override suspend fun deleteCluster(id: String): Result<Unit> = Result.Success(Unit)
-
-
-        override suspend fun clearCachedData(): Result<Unit> = Result.Success(Unit)
-
-    }
 
     private class FakePodRepository : PodRepository {
         var lastGetPodLogsTail: Long? = null
@@ -673,7 +626,6 @@ class PodDetailViewModelTest {
             podName: String,
             containerName: String,
             command: String,
-            tty: Boolean,
             onStdout: (String) -> Unit,
             onStderr: (String) -> Unit,
             onError: (String) -> Unit,

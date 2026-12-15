@@ -49,7 +49,7 @@ class NamespaceResourcesViewModel @AssistedInject constructor(
         ): NamespaceResourcesViewModel
     }
 
-    private val presentations = ResourceCatalog.all.filter { it.kind.type.namespaced }
+    private val presentations = ResourceCatalog.all.filter { it.namespaced }
     private val scope = NamespaceScope.Only(namespace)
 
     private val _uiState = MutableStateFlow(NamespaceResourcesUiState(namespace))

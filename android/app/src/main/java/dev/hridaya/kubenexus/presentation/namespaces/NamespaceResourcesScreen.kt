@@ -61,7 +61,7 @@ fun NamespaceResourcesDestination(
         onOpenObject = { section, row ->
             onOpen(
                 Screen.ResourceDetail(
-                    section.presentation.kind.type.key,
+                    section.presentation.key,
                     row.namespace,
                     row.name
                 )
@@ -151,11 +151,11 @@ fun NamespaceResourcesScreen(
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     val segments = accordionSegments(
-                        groups = uiState.sections.map { it.presentation.kind.type.key to it.rows.size },
+                        groups = uiState.sections.map { it.presentation.key to it.rows.size },
                         isOpen = { it in expanded },
                     )
                     uiState.sections.forEach { section ->
-                        val key = section.presentation.kind.type.key
+                        val key = section.presentation.key
                         val isOpen = key in expanded
                         val segment = segments.getValue(key)
                         item(key = "section/$key", contentType = "section") {

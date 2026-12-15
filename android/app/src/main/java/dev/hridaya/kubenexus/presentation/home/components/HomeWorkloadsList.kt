@@ -139,7 +139,7 @@ fun HomeWorkloadsList(
                 if (expanded) {
                     itemsIndexed(
                         resources,
-                        key = { _, presentation -> presentation.kind.type.key },
+                        key = { _, presentation -> presentation.key },
                         contentType = { _, _ -> "custom-resource" },
                     ) { index, presentation ->
                         ResourcePreferenceCard(

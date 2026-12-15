@@ -108,7 +108,6 @@ internal class PodTerminalController(
             podName = podName,
             containerName = container,
             command = command,
-            tty = true,
             onStdout = { text -> output(text) },
             onStderr = { text ->
                 if (isMissingExecutable(text)) shellMissing.set(true)

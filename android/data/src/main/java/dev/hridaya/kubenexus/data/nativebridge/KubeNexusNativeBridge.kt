@@ -236,7 +236,6 @@ interface KubeNexusNativeBridge {
         podName: String,
         container: String,
         command: String,
-        tty: Boolean,
         callback: ExecCallback,
     ): Result<ExecSession>
 

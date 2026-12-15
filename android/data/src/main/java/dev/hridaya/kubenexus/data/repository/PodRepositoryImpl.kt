@@ -185,7 +185,6 @@ class PodRepositoryImpl @Inject constructor(
         podName: String,
         containerName: String,
         command: String,
-        tty: Boolean,
         onStdout: (String) -> Unit,
         onStderr: (String) -> Unit,
         onError: (String) -> Unit,
@@ -198,7 +197,6 @@ class PodRepositoryImpl @Inject constructor(
                 podName = podName,
                 container = containerName,
                 command = command,
-                tty = tty,
                 callback = execCallback(onStdout, onStderr, onError, onDone),
             ).map(::NativeTerminalSession)
         }

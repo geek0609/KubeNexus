@@ -94,7 +94,7 @@ class NamespaceResourcesViewModelTest {
     @Test
     fun `every namespaced kind is synced for the namespace, and cluster-scoped kinds are not`() =
         vmTest {
-            val namespaced = ResourceCatalog.all.filter { it.kind.type.namespaced }.map { it.kind }
+            val namespaced = ResourceCatalog.all.filter { it.namespaced }.map { it.kind }
 
             assertEquals(namespaced.toSet(), resources.syncCalls.map { it.kind }.toSet())
             assertTrue(resources.syncCalls.all { it.scope == NamespaceScope.Only("team-a") })
@@ -110,7 +110,7 @@ class NamespaceResourcesViewModelTest {
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
-        assertEquals(ResourceCatalog.all.count { it.kind.type.namespaced }, state.failedKinds)
+        assertEquals(ResourceCatalog.all.count { it.namespaced }, state.failedKinds)
         assertEquals(1, state.sections.size)
         assertFalse(state.isLoading)
     }

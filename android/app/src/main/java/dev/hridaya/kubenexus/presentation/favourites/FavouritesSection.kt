@@ -192,8 +192,8 @@ private fun FavouritesGrid(
                             val dragged = order.getOrNull(startSlot) ?: return@awaitEachGesture
                             val grab = longPress.position - origin(startSlot)
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            menuKey = dragged.kind.type.key
-                            dragKey = dragged.kind.type.key
+                            menuKey = dragged.key
+                            dragKey = dragged.key
                             scope.launch { dragOffset.snapTo(Offset.Zero) }
 
                             var moved = false
@@ -228,7 +228,7 @@ private fun FavouritesGrid(
                     },
             ) {
                 order.forEachIndexed { index, presentation ->
-                    val itemKey = presentation.kind.type.key
+                    val itemKey = presentation.key
                     key(itemKey) {
                         FavouriteRoundButton(
                             presentation = presentation,
@@ -406,7 +406,7 @@ private fun EditFavouritesSheet(
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
     val scope = rememberCoroutineScope()
-    val favouriteKeys = favourites.mapTo(HashSet()) { it.kind.type.key }
+    val favouriteKeys = favourites.mapTo(HashSet()) { it.key }
 
     ModalBottomSheet(
         onDismissRequest = {
@@ -455,7 +455,7 @@ private fun EditableGroup(
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         ResourceGroupHeader(title = group.title, lastRefreshedAt = null)
         group.resources.forEachIndexed { index, presentation ->
-            val isFavourite = presentation.kind.type.key in favouriteKeys
+            val isFavourite = presentation.key in favouriteKeys
             ResourcePreferenceCard(
                 title = presentation.title,
                 subtitle = presentation.description,

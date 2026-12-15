@@ -5,26 +5,22 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.Cluster
-import dev.hridaya.kubenexus.domain.model.ClusterHealth
 import dev.hridaya.kubenexus.domain.model.ClusterStatus
 import dev.hridaya.kubenexus.domain.model.K8sEventSummary
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.domain.model.ServiceSummary
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveResourcesUseCase
+import dev.hridaya.kubenexus.presentation.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.presentation.testing.FakeNetworkMonitor
 import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -105,9 +101,11 @@ class ServiceDetailViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        fakeClusterRepository = FakeClusterRepository()
+        fakeClusterRepository = FakeClusterRepository(emptyList()).apply {
+            healthResult = Result.Error(AppError.NotFound("not found"))
+        }
 
-        fakeClusterRepository.activeClusterFlow.value = Cluster(
+        fakeClusterRepository.clustersFlow.value = listOf(Cluster(
             id = "c1",
             name = "Test Cluster",
             serverUrl = "https://k8s.example.com",
@@ -116,7 +114,7 @@ class ServiceDetailViewModelTest {
             namespace = "default",
             status = ClusterStatus.CONNECTED,
             isActive = true,
-        )
+        ))
     }
 
     @After
@@ -223,28 +221,4 @@ class ServiceDetailViewModelTest {
             viewModel.viewModelScope.cancel()
         }
 
-    private class FakeClusterRepository : ClusterRepository {
-        val activeClusterFlow = MutableStateFlow<Cluster?>(null)
-
-        override fun getActiveClusterStream(): Flow<Cluster?> = activeClusterFlow
-        override fun getClustersStream(): Flow<List<Cluster>> = flowOf(emptyList())
-        override suspend fun addCluster(
-            kubeconfigRaw: String,
-            customName: String?,
-            setAsActive: Boolean
-        ): Result<Cluster> =
-            Result.Error(AppError.Unknown("not implemented"))
-
-        override suspend fun setActiveCluster(id: String): Result<Unit> = Result.Success(Unit)
-        override suspend fun updateClusterName(id: String, newName: String): Result<Unit> =
-            Result.Success(Unit)
-
-        override suspend fun deleteCluster(id: String): Result<Unit> = Result.Success(Unit)
-
-        override suspend fun clearCachedData(): Result<Unit> = Result.Success(Unit)
-        override suspend fun testClusterById(id: String): Result<String> = Result.Success("v1.28.0")
-        override suspend fun checkClusterHealth(id: String): Result<ClusterHealth> =
-            Result.Error(AppError.NotFound("not found"))
-
-    }
 }

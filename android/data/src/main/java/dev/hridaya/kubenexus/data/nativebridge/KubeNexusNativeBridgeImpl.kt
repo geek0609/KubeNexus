@@ -400,12 +400,12 @@ class KubeNexusNativeBridgeImpl @Inject constructor(
         podName: String,
         container: String,
         command: String,
-        tty: Boolean,
         callback: ExecCallback,
     ): Result<ExecSession> =
         nativeCatching("Failed to start exec session for pod '$podName'") {
+            // The terminal view is the only caller, and it always wants a TTY.
             clientFor(rawKubeconfig)
-                .startExecSession(namespace, podName, container, command, tty, callback)
+                .startExecSession(namespace, podName, container, command, true, callback)
         }
 
     override fun startPortForward(

@@ -16,6 +16,13 @@ interface ResourcePresentation<Summary : KubeObjectSummary> {
 
     val kind: ResourceKind<Summary, *>
 
+    /** The key the kind is routed and stored under. */
+    val key: String
+        get() = kind.type.key
+
+    val namespaced: Boolean
+        get() = kind.type.namespaced
+
     /** Plural, as used for screen titles: "Services". */
     val title: String
 

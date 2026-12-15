@@ -50,7 +50,7 @@ private val SERVICES = ResourceKinds.Services.type.key
 @Composable
 private fun rememberPresentation(typeKey: String): ResourcePresentation<*>? {
     val custom by CustomResourceCatalog.presentations.collectAsStateWithLifecycle()
-    return ResourceCatalog.find(typeKey) ?: custom.find { it.kind.type.key == typeKey }
+    return ResourceCatalog.find(typeKey) ?: custom.find { it.key == typeKey }
 }
 
 @Composable

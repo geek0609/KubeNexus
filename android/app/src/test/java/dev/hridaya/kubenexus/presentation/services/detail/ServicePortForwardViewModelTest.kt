@@ -2,9 +2,6 @@ package dev.hridaya.kubenexus.presentation.services.detail
 
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.data.portforward.PortForwardListener
-import dev.hridaya.kubenexus.data.portforward.PortForwardRepository
-import dev.hridaya.kubenexus.data.portforward.PortForwardKeepAlive
 import dev.hridaya.kubenexus.data.portforward.PortForwardSessionManager
 import dev.hridaya.kubenexus.data.portforward.PortForwardSessionRepositoryImpl
 import dev.hridaya.kubenexus.domain.model.Pod
@@ -18,7 +15,9 @@ import dev.hridaya.kubenexus.domain.usecase.ResolveServiceForwardTargetUseCase
 import dev.hridaya.kubenexus.domain.usecase.StartServicePortForwardUseCase
 import dev.hridaya.kubenexus.domain.usecase.StopPortForwardUseCase
 import dev.hridaya.kubenexus.presentation.testing.FakeClusterRepository
+import dev.hridaya.kubenexus.presentation.testing.FakePortForwardRepository
 import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
+import dev.hridaya.kubenexus.presentation.testing.NoOpPortForwardKeepAlive
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,11 +58,7 @@ class ServicePortForwardViewModelTest {
             repository = fakeRepository,
             externalScope = TestScope(testDispatcher),
             dispatcherProvider = testDispatcherProvider,
-            keepAlive = object : PortForwardKeepAlive {
-                override fun start() = Unit
-
-                override fun dismiss() = Unit
-            },
+            keepAlive = NoOpPortForwardKeepAlive,
         )
         fakeClusterRepository = FakeClusterRepository()
 
@@ -159,17 +154,4 @@ class ServicePortForwardViewModelTest {
             assertEquals(setOf(2080), state.takenLocalPorts)
         }
 
-    private class FakePortForwardRepository : PortForwardRepository {
-        var nextId = 1
-        override fun start(
-            rawKubeconfig: String,
-            namespace: String,
-            podName: String,
-            localPort: Int,
-            remotePort: Int,
-            listener: PortForwardListener,
-        ): Result<String> = Result.Success("pf-${nextId++}")
-
-        override fun stop(handleId: String): Result<Unit> = Result.Success(Unit)
-    }
 }

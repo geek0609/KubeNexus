@@ -4,15 +4,14 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.Cluster
-import dev.hridaya.kubenexus.domain.model.ClusterHealth
 import dev.hridaya.kubenexus.domain.model.ClusterStatus
 import dev.hridaya.kubenexus.domain.model.ResourceExplain
 import dev.hridaya.kubenexus.domain.model.ResourceField
-import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import dev.hridaya.kubenexus.domain.repository.ExploreRepository
 import dev.hridaya.kubenexus.domain.usecase.ExplainResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetAPIResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
+import dev.hridaya.kubenexus.presentation.testing.FakeClusterRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,7 +47,7 @@ class ExploreViewModelTest {
 
     @Before
     fun setUp() {
-        fakeClusterRepository = FakeClusterRepository()
+        fakeClusterRepository = FakeClusterRepository(emptyList())
         fakeExploreRepository = FakeExploreRepository()
 
         viewModel = ExploreViewModel(
@@ -73,7 +72,7 @@ class ExploreViewModelTest {
             isActive = true,
             status = ClusterStatus.CONNECTED,
         )
-        fakeClusterRepository.setClusters(listOf(testCluster))
+        fakeClusterRepository.clustersFlow.value = listOf(testCluster)
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -179,7 +178,7 @@ class ExploreViewModelTest {
                 status = ClusterStatus.CONNECTED,
             )
             fakeExploreRepository.setResources(emptyList())
-            fakeClusterRepository.setClusters(listOf(testCluster))
+            fakeClusterRepository.clustersFlow.value = listOf(testCluster)
             advanceUntilIdle()
 
             // Nothing cached yet: one network fill-in is allowed.
@@ -202,7 +201,7 @@ class ExploreViewModelTest {
                 isActive = true,
                 status = ClusterStatus.CONNECTED,
             )
-            fakeClusterRepository.setClusters(listOf(testCluster))
+            fakeClusterRepository.clustersFlow.value = listOf(testCluster)
             advanceUntilIdle()
 
             // Cache already holds the resource list: zero bridge calls.
@@ -222,7 +221,7 @@ class ExploreViewModelTest {
                 isActive = true,
                 status = ClusterStatus.CONNECTED,
             )
-            fakeClusterRepository.setClusters(listOf(testCluster))
+            fakeClusterRepository.clustersFlow.value = listOf(testCluster)
             advanceUntilIdle()
 
             // Cached start: observing never touched the network.
@@ -282,7 +281,7 @@ class ExploreViewModelTest {
                 isActive = true,
                 status = ClusterStatus.CONNECTED,
             )
-            fakeClusterRepository.setClusters(listOf(testCluster))
+            fakeClusterRepository.clustersFlow.value = listOf(testCluster)
             advanceUntilIdle()
 
             val state1 = viewModel.uiState.value
@@ -327,7 +326,7 @@ class ExploreViewModelTest {
                 isActive = true,
             )
             val second = first.copy(id = "c2", name = "staging-cluster", contextName = "staging")
-            fakeClusterRepository.setClusters(listOf(first, second.copy(isActive = false)))
+            fakeClusterRepository.clustersFlow.value = listOf(first, second.copy(isActive = false))
             advanceUntilIdle()
 
             val gate = CompletableDeferred<Unit>()
@@ -345,7 +344,7 @@ class ExploreViewModelTest {
             advanceUntilIdle()
             assertTrue(viewModel.uiState.value.isRefreshing)
 
-            fakeClusterRepository.setClusters(listOf(first.copy(isActive = false), second))
+            fakeClusterRepository.clustersFlow.value = listOf(first.copy(isActive = false), second)
             advanceUntilIdle()
             gate.complete(Unit)
             advanceUntilIdle()
@@ -357,55 +356,6 @@ class ExploreViewModelTest {
             assertFalse(state.isLoading)
         }
 
-    private class FakeClusterRepository : ClusterRepository {
-        private val clustersFlow = MutableStateFlow<List<Cluster>>(emptyList())
-
-        fun setClusters(list: List<Cluster>) {
-            clustersFlow.value = list
-        }
-
-        override fun getClustersStream(): Flow<List<Cluster>> = clustersFlow.asStateFlow()
-        override fun getActiveClusterStream(): Flow<Cluster?> =
-            clustersFlow.map { list -> list.firstOrNull { it.isActive } }
-
-        override suspend fun addCluster(
-            kubeconfigRaw: String,
-            customName: String?,
-            setAsActive: Boolean
-        ): Result<Cluster> {
-            val cluster = Cluster(
-                id = "c1",
-                name = customName ?: "test",
-                serverUrl = "url",
-                contextName = "ctx",
-                namespace = "ns",
-                isActive = setAsActive,
-                status = ClusterStatus.CONNECTED,
-            )
-            return Result.Success(cluster)
-        }
-
-        override suspend fun setActiveCluster(id: String): Result<Unit> = Result.Success(Unit)
-        override suspend fun deleteCluster(id: String): Result<Unit> = Result.Success(Unit)
-
-        override suspend fun clearCachedData(): Result<Unit> = Result.Success(Unit)
-        override suspend fun updateClusterName(id: String, newName: String): Result<Unit> =
-            Result.Success(Unit)
-
-        override suspend fun testClusterById(id: String): Result<String> =
-            Result.Success("Reachable")
-
-        override suspend fun checkClusterHealth(id: String): Result<ClusterHealth> =
-            Result.Success(
-                ClusterHealth(
-                    livez = true,
-                    readyz = true,
-                    serverVersion = "v1.30.0",
-                    statusMessage = "Ready"
-                )
-            )
-
-    }
 
     private class FakeExploreRepository : ExploreRepository {
         var fetchCount = 0

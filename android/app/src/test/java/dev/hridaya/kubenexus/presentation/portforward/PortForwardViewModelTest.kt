@@ -1,9 +1,5 @@
 package dev.hridaya.kubenexus.presentation.portforward
 
-import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.data.portforward.PortForwardListener
-import dev.hridaya.kubenexus.data.portforward.PortForwardRepository
-import dev.hridaya.kubenexus.data.portforward.PortForwardKeepAlive
 import dev.hridaya.kubenexus.data.portforward.PortForwardSessionManager
 import dev.hridaya.kubenexus.data.portforward.PortForwardSessionRepositoryImpl
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
@@ -11,6 +7,8 @@ import dev.hridaya.kubenexus.domain.usecase.ObservePortForwardSessionsUseCase
 import dev.hridaya.kubenexus.domain.usecase.StartPodPortForwardUseCase
 import dev.hridaya.kubenexus.domain.usecase.StopPortForwardUseCase
 import dev.hridaya.kubenexus.presentation.testing.FakeClusterRepository
+import dev.hridaya.kubenexus.presentation.testing.FakePortForwardRepository
+import dev.hridaya.kubenexus.presentation.testing.NoOpPortForwardKeepAlive
 import dev.hridaya.kubenexus.presentation.testing.TestDispatcherProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,11 +41,7 @@ class PortForwardViewModelTest {
             repository = tunnels,
             externalScope = TestScope(testDispatcher),
             dispatcherProvider = dispatchers,
-            keepAlive = object : PortForwardKeepAlive {
-                override fun start() = Unit
-
-                override fun dismiss() = Unit
-            },
+            keepAlive = NoOpPortForwardKeepAlive,
         )
         val sessions = PortForwardSessionRepositoryImpl(manager) { "fake-kubeconfig" }
         viewModel = PortForwardViewModel(
@@ -93,25 +87,4 @@ class PortForwardViewModelTest {
         assertTrue(viewModel.uiState.value.activeForwards.isEmpty())
     }
 
-    private class FakePortForwardRepository : PortForwardRepository {
-        val startedWith = mutableListOf<String>()
-        val stopped = mutableListOf<String>()
-
-        override fun start(
-            rawKubeconfig: String,
-            namespace: String,
-            podName: String,
-            localPort: Int,
-            remotePort: Int,
-            listener: PortForwardListener,
-        ): Result<String> {
-            startedWith += rawKubeconfig
-            return Result.Success("pf-${startedWith.size}")
-        }
-
-        override fun stop(handleId: String): Result<Unit> {
-            stopped += handleId
-            return Result.Success(Unit)
-        }
-    }
 }

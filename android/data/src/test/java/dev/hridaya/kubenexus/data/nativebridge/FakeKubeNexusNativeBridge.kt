@@ -154,7 +154,6 @@ open class FakeKubeNexusNativeBridge : KubeNexusNativeBridge {
         podName: String,
         container: String,
         command: String,
-        tty: Boolean,
         callback: ExecCallback,
     ): Result<ExecSession> = Result.Error(AppError.Unknown("exec unavailable on the JVM"))
 

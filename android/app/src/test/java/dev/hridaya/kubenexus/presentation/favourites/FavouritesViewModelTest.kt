@@ -72,9 +72,9 @@ class FavouritesViewModelTest {
     fun `favourites keep the stored order and skip kinds the app no longer presents`() =
         runTest(testDispatcher) {
             repository.keys.value = listOf(
-                ServicesPresentation.kind.type.key,
+                ServicesPresentation.key,
                 "example.com/v1/gone",
-                PodsPresentation.kind.type.key,
+                PodsPresentation.key,
             )
             advanceUntilIdle()
 
