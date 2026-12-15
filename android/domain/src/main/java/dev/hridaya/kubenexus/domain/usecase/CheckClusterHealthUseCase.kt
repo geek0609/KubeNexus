@@ -15,9 +15,4 @@ class CheckClusterHealthUseCase @Inject constructor(
         withContext(dispatcherProvider.io) {
             repository.checkClusterHealth(clusterId)
         }
-
-    suspend fun checkHealthByKubeconfig(kubeconfigRaw: String): Result<ClusterHealth> =
-        withContext(dispatcherProvider.io) {
-            repository.checkClusterHealthByKubeconfig(kubeconfigRaw)
-        }
 }

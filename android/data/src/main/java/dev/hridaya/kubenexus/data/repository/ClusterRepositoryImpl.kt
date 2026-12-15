@@ -43,10 +43,6 @@ class ClusterRepositoryImpl @Inject constructor(
             .flowOn(dispatcherProvider.io)
     }
 
-    override suspend fun getClusterById(id: String): Cluster? = withContext(dispatcherProvider.io) {
-        clusterDao.getClusterById(id)?.toDomain(encryptor)
-    }
-
     override suspend fun addCluster(
         kubeconfigRaw: String,
         customName: String?,
@@ -115,12 +111,6 @@ class ClusterRepositoryImpl @Inject constructor(
         Result.Success(Unit)
     }
 
-    override suspend fun testConnection(kubeconfigRaw: String): Result<String> =
-        guarded(unknown("Connection test failed.")) {
-            val parsed = KubeconfigParser.parse(kubeconfigRaw)
-            Result.Success(connectionTester.testConnection(parsed))
-        }
-
     override suspend fun testClusterById(id: String): Result<String> = guarded(
         toError = unknown("Connection test failed."),
         onError = { clusterDao.updateStatus(id, ClusterStatus.ERROR.name, null) },
@@ -141,24 +131,12 @@ class ClusterRepositoryImpl @Inject constructor(
             nativeBridge.checkHealth(encryptor.decryptOrEmpty(clusterEntity.rawKubeconfig))
         }
 
-    override suspend fun checkClusterHealthByKubeconfig(kubeconfigRaw: String): Result<ClusterHealth> =
-        guarded(unknown("Health check failed.")) { nativeBridge.checkHealth(kubeconfigRaw) }
-
     override suspend fun updateClusterName(id: String, newName: String): Result<Unit> =
         guarded(prefixed("Failed to update cluster name")) {
             require(newName.isNotBlank()) { "Cluster name cannot be blank." }
             clusterDao.updateClusterName(id, newName.trim())
             Result.Success(Unit)
         }
-
-    override suspend fun updateClusterStatus(
-        id: String,
-        status: ClusterStatus,
-        lastConnectedAt: Long?
-    ): Result<Unit> = guarded(prefixed("Failed to update status")) {
-        clusterDao.updateStatus(id, status.name, lastConnectedAt)
-        Result.Success(Unit)
-    }
 
     /** Encrypts kubeconfigs stored by versions that kept them in plain text. */
     suspend fun migratePlaintextClusters(): Result<Int> =

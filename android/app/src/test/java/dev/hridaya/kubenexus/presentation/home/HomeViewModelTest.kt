@@ -373,9 +373,6 @@ class HomeViewModelTest {
         override fun getActiveClusterStream(): Flow<Cluster?> =
             clustersFlow.map { list -> list.firstOrNull { it.isActive } }
 
-        override suspend fun getClusterById(id: String): Cluster? =
-            clustersFlow.value.firstOrNull { it.id == id }
-
         override suspend fun addCluster(
             kubeconfigRaw: String,
             customName: String?,
@@ -419,9 +416,6 @@ class HomeViewModelTest {
             return Result.Success(Unit)
         }
 
-        override suspend fun testConnection(kubeconfigRaw: String): Result<String> =
-            Result.Success("Reachable")
-
         override suspend fun testClusterById(id: String): Result<String> =
             Result.Success("Reachable")
 
@@ -434,27 +428,6 @@ class HomeViewModelTest {
                     statusMessage = "Ready"
                 )
             )
-
-        override suspend fun checkClusterHealthByKubeconfig(kubeconfigRaw: String): Result<ClusterHealth> =
-            Result.Success(
-                ClusterHealth(
-                    livez = true,
-                    readyz = true,
-                    serverVersion = "v1.30.0",
-                    statusMessage = "Ready"
-                )
-            )
-
-        override suspend fun updateClusterStatus(
-            id: String,
-            status: ClusterStatus,
-            lastConnectedAt: Long?
-        ): Result<Unit> {
-            clustersFlow.value = clustersFlow.value.map {
-                if (it.id == id) it.copy(status = status, lastConnectedAt = lastConnectedAt) else it
-            }
-            return Result.Success(Unit)
-        }
 
     }
 }

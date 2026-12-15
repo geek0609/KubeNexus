@@ -395,23 +395,10 @@ class DeploymentDetailViewModelTest {
         override suspend fun deleteCluster(id: String): Result<Unit> = Result.Success(Unit)
 
         override suspend fun clearCachedData(): Result<Unit> = Result.Success(Unit)
-        override suspend fun testConnection(kubeconfigRaw: String): Result<String> =
-            Result.Success("v1.28.0")
-
         override suspend fun testClusterById(id: String): Result<String> = Result.Success("v1.28.0")
         override suspend fun checkClusterHealth(id: String): Result<ClusterHealth> =
             Result.Error(AppError.NotFound("not found"))
 
-        override suspend fun checkClusterHealthByKubeconfig(kubeconfigRaw: String): Result<ClusterHealth> =
-            Result.Error(AppError.NotFound("not found"))
-
-        override suspend fun updateClusterStatus(
-            id: String,
-            status: ClusterStatus,
-            lastConnectedAt: Long?
-        ): Result<Unit> = Result.Success(Unit)
-
-        override suspend fun getClusterById(id: String): Cluster? = activeClusterFlow.value
     }
 
     /** Only the rollout calls; everything else goes through [resources]. */

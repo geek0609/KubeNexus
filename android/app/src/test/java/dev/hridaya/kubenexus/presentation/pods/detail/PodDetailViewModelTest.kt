@@ -546,8 +546,6 @@ class PodDetailViewModelTest {
 
         override fun getActiveClusterStream(): Flow<Cluster?> = flowOf(activeCluster)
 
-        override suspend fun getClusterById(id: String): Cluster = activeCluster
-
         override suspend fun addCluster(
             kubeconfigRaw: String,
             customName: String?,
@@ -559,21 +557,9 @@ class PodDetailViewModelTest {
         override suspend fun updateClusterName(id: String, newName: String): Result<Unit> =
             Result.Success(Unit)
 
-        override suspend fun testConnection(kubeconfigRaw: String): Result<String> =
-            Result.Success("OK")
-
         override suspend fun testClusterById(id: String): Result<String> = Result.Success("OK")
 
         override suspend fun checkClusterHealth(id: String): Result<ClusterHealth> = healthResult
-
-        override suspend fun checkClusterHealthByKubeconfig(kubeconfigRaw: String): Result<ClusterHealth> =
-            healthResult
-
-        override suspend fun updateClusterStatus(
-            id: String,
-            status: ClusterStatus,
-            lastConnectedAt: Long?,
-        ): Result<Unit> = Result.Success(Unit)
 
         override suspend fun deleteCluster(id: String): Result<Unit> = Result.Success(Unit)
 

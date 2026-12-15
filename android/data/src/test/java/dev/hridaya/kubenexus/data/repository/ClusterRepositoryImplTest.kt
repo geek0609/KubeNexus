@@ -131,7 +131,7 @@ class ClusterRepositoryImplTest {
         }
 
     @Test
-    fun `getClustersStream and getClusterById decrypt stored encrypted kubeconfig`() =
+    fun `getClustersStream decrypts stored encrypted kubeconfig`() =
         runTest(testDispatcher) {
             val encryptedKubeconfig = encryptor.encrypt(sampleKubeconfig)
             fakeDao.insertCluster(
@@ -149,10 +149,6 @@ class ClusterRepositoryImplTest {
                     status = "CONNECTED",
                 ),
             )
-
-            val cluster = repository.getClusterById("c-100")
-            assertNotNull(cluster)
-            assertFalse(cluster!!.credentialsUnavailable)
 
             val streamList = repository.getClustersStream().first()
             assertEquals(1, streamList.size)
@@ -227,15 +223,6 @@ class ClusterRepositoryImplTest {
         assertTrue(health.livez)
         assertTrue(health.readyz)
         assertEquals("v1.30.0", health.serverVersion)
-        assertEquals("Ready", health.statusMessage)
-    }
-
-    @Test
-    fun `checkClusterHealthByKubeconfig queries health directly`() = runTest(testDispatcher) {
-        val healthResult = repository.checkClusterHealthByKubeconfig(sampleKubeconfig)
-        assertTrue(healthResult is Result.Success)
-        val health = (healthResult as Result.Success).data
-        assertTrue(health.livez)
         assertEquals("Ready", health.statusMessage)
     }
 

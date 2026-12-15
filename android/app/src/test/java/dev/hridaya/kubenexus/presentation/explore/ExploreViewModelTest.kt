@@ -368,9 +368,6 @@ class ExploreViewModelTest {
         override fun getActiveClusterStream(): Flow<Cluster?> =
             clustersFlow.map { list -> list.firstOrNull { it.isActive } }
 
-        override suspend fun getClusterById(id: String): Cluster? =
-            clustersFlow.value.firstOrNull { it.id == id }
-
         override suspend fun addCluster(
             kubeconfigRaw: String,
             customName: String?,
@@ -395,9 +392,6 @@ class ExploreViewModelTest {
         override suspend fun updateClusterName(id: String, newName: String): Result<Unit> =
             Result.Success(Unit)
 
-        override suspend fun testConnection(kubeconfigRaw: String): Result<String> =
-            Result.Success("Reachable")
-
         override suspend fun testClusterById(id: String): Result<String> =
             Result.Success("Reachable")
 
@@ -410,22 +404,6 @@ class ExploreViewModelTest {
                     statusMessage = "Ready"
                 )
             )
-
-        override suspend fun checkClusterHealthByKubeconfig(kubeconfigRaw: String): Result<ClusterHealth> =
-            Result.Success(
-                ClusterHealth(
-                    livez = true,
-                    readyz = true,
-                    serverVersion = "v1.30.0",
-                    statusMessage = "Ready"
-                )
-            )
-
-        override suspend fun updateClusterStatus(
-            id: String,
-            status: ClusterStatus,
-            lastConnectedAt: Long?
-        ): Result<Unit> = Result.Success(Unit)
 
     }
 

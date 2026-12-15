@@ -5,7 +5,6 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
-import dev.hridaya.kubenexus.domain.model.ClusterStatus
 import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -47,19 +46,9 @@ class CheckClusterHealthUseCaseTest {
         assertEquals("Ready", health.statusMessage)
     }
 
-    @Test
-    fun `checkHealthByKubeconfig queries health by kubeconfig string`() = runTest(testDispatcher) {
-        val result = useCase.checkHealthByKubeconfig("raw-kubeconfig")
-        assertTrue(result is Result.Success)
-        val health = (result as Result.Success).data
-        assertTrue(health.livez)
-        assertEquals("Ready", health.statusMessage)
-    }
-
     private class FakeClusterRepository : ClusterRepository {
         override fun getClustersStream(): Flow<List<Cluster>> = emptyFlow()
         override fun getActiveClusterStream(): Flow<Cluster?> = emptyFlow()
-        override suspend fun getClusterById(id: String): Cluster? = null
         override suspend fun addCluster(
             kubeconfigRaw: String,
             customName: String?,
@@ -71,9 +60,6 @@ class CheckClusterHealthUseCaseTest {
         override suspend fun deleteCluster(id: String): Result<Unit> = Result.Success(Unit)
 
         override suspend fun clearCachedData(): Result<Unit> = Result.Success(Unit)
-        override suspend fun testConnection(kubeconfigRaw: String): Result<String> =
-            Result.Success("OK")
-
         override suspend fun testClusterById(id: String): Result<String> = Result.Success("OK")
         override suspend fun checkClusterHealth(id: String): Result<ClusterHealth> =
             Result.Success(
@@ -85,24 +71,8 @@ class CheckClusterHealthUseCaseTest {
                 )
             )
 
-        override suspend fun checkClusterHealthByKubeconfig(kubeconfigRaw: String): Result<ClusterHealth> =
-            Result.Success(
-                ClusterHealth(
-                    livez = true,
-                    readyz = true,
-                    serverVersion = "v1.30.0",
-                    statusMessage = "Ready"
-                )
-            )
-
         override suspend fun updateClusterName(id: String, newName: String): Result<Unit> =
             Result.Success(Unit)
-
-        override suspend fun updateClusterStatus(
-            id: String,
-            status: ClusterStatus,
-            lastConnectedAt: Long?
-        ): Result<Unit> = Result.Success(Unit)
 
     }
 }
