@@ -1,4 +1,4 @@
-// Go engine. Not built by Gradle: these tasks run the commands the Makefile uses, so the
+// Go engine. Not built by Gradle: these tasks run the commands CMakeLists.txt uses, so the
 // module shows up in Android Studio and its tasks can be run from the Gradle panel.
 plugins {
     base
@@ -22,7 +22,7 @@ tasks.register<Exec>("goVet") {
 
 tasks.register<Exec>("bindAar") {
     group = "build"
-    description = "Builds android/data/libs/kubenexus.aar with gomobile (make jni-go)."
+    description = "Builds android/data/libs/kubenexus.aar with gomobile (cmake target jni-go)."
     workingDir = repoRoot.asFile
-    commandLine("make", "jni-go")
+    commandLine("sh", "-c", "cmake -B build && cmake --build build --target jni-go")
 }

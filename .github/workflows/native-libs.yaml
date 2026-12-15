@@ -56,19 +56,19 @@ jobs:
           path: |
             build/native/${{ matrix.lib }}
             ${{ matrix.output }}
-          key: native-${{ matrix.lib }}-${{ runner.os }}-${{ hashFiles('Makefile', 'android/gradle/libs.versions.toml', matrix.sources) }}
+          key: native-${{ matrix.lib }}-${{ runner.os }}-${{ hashFiles('CMakeLists.txt', 'cmake/versions.cmake', 'android/gradle/libs.versions.toml', matrix.sources) }}
           restore-keys: |
             native-${{ matrix.lib }}-${{ runner.os }}-
 
       - name: Build ${{ matrix.lib }} library
-        run: make jni-${{ matrix.lib }}
+        run: cmake -B build && cmake --build build --target jni-${{ matrix.lib }}
 
       - name: Check in-app licences are current
         if: matrix.lib == 'go'
         run: |
-          make notices
+          cmake -B build && cmake --build build --target notices
           if ! git diff --exit-code -- android/config; then
-            echo "::error::The in-app licences are out of date. Run 'make notices' and commit android/config."
+            echo "::error::The in-app licences are out of date. Run 'cmake --build build --target notices' and commit android/config."
             exit 1
           fi
 

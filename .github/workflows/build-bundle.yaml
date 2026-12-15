@@ -70,13 +70,13 @@ jobs:
           path: android/app/src/main/jniLibs
 
       - name: Verify native libraries
-        run: make verify-jni
+        run: cmake -B build && cmake --build build --target verify-jni
 
       - name: Build release AAB
         run: android/gradlew -p android bundleRelease
 
       - name: Export licence report
-        run: make licenses
+        run: cmake -B build && cmake --build build --target licenses
 
       - name: Upload licence report
         uses: actions/upload-artifact@v7

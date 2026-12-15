@@ -1,0 +1,106 @@
+cmake_minimum_required(VERSION 3.20)
+project(KubeNexus NONE)
+
+# Configure and build with the default Makefile generator: Ninja re-runs commands it has no log entry for,
+# which defeats the CI cache of the native libraries.
+include(cmake/versions.cmake)
+
+set(LICENSES_DIR legal/compliance CACHE STRING "Where the licences target writes its report")
+cmake_path(ABSOLUTE_PATH LICENSES_DIR BASE_DIRECTORY ${CMAKE_SOURCE_DIR} NORMALIZE OUTPUT_VARIABLE LICENSES_OUT)
+
+set(JNI_LIBS ${CMAKE_SOURCE_DIR}/android/app/src/main/jniLibs)
+set(GO_AAR ${CMAKE_SOURCE_DIR}/android/data/libs/kubenexus.aar)
+set(NDK_PROPS ${ANDROID_NDK_HOME}/source.properties)
+set(TOOLS ${CMAKE_BINARY_DIR}/tools)
+set(SDK_ENV ${CMAKE_COMMAND} -E env ANDROID_HOME=${ANDROID_HOME} ANDROID_NDK_HOME=${ANDROID_NDK_HOME})
+
+foreach(abi ${ABIS})
+  list(APPEND ZIG_SO ${JNI_LIBS}/${abi}/libghostty_jni.so)
+endforeach()
+
+# Content stamp of a library's sources. A changed stamp wipes the old one, so the library is rebuilt on any source
+# change but not when CI restores it from cache (file mtimes are not reliable there).
+function(native_stamp out lib tool salt)
+  set(inputs CMakeLists.txt cmake/versions.cmake ${ARGN})
+  execute_process(COMMAND ${tool} version OUTPUT_VARIABLE tool_version ERROR_QUIET)
+  set(blob "${salt} ${tool_version}")
+  foreach(input ${inputs})
+    if(IS_DIRECTORY ${CMAKE_SOURCE_DIR}/${input})
+      file(GLOB_RECURSE found CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/${input}/*)
+      list(FILTER found EXCLUDE REGEX "_test\\.go$|/testdata/")
+      list(SORT found)
+    else()
+      set(found ${CMAKE_SOURCE_DIR}/${input})
+    endif()
+    foreach(f ${found})
+      file(SHA256 ${f} hash)
+      string(APPEND blob "${f} ${hash}\n")
+      set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${f})
+    endforeach()
+  endforeach()
+  string(SHA256 digest "${blob}")
+  set(stamp ${CMAKE_BINARY_DIR}/native/${lib}/${digest})
+  add_custom_command(OUTPUT ${stamp}
+    COMMAND ${CMAKE_COMMAND} -E rm -rf ${CMAKE_BINARY_DIR}/native/${lib}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/native/${lib}
+    COMMAND ${CMAKE_COMMAND} -E touch ${stamp}
+    VERBATIM)
+  set(${out} ${stamp} PARENT_SCOPE)
+endfunction()
+
+add_custom_command(OUTPUT ${NDK_PROPS}
+  COMMAND sh -c "yes | \"$0\" --install \"ndk;$1\" >/dev/null" ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager ${NDK_VERSION}
+  VERBATIM)
+add_custom_target(ndk DEPENDS ${NDK_PROPS})
+
+native_stamp(GO_STAMP go go "${NDK_VERSION} ${MIN_SDK}"
+  k8s-engine/go.mod k8s-engine/go.sum k8s-engine/pkg k8s-engine/scripts/rename_jni.sh)
+add_custom_command(OUTPUT ${GO_AAR}
+  COMMAND go build -o ${TOOLS}/ golang.org/x/mobile/cmd/gomobile golang.org/x/mobile/cmd/gobind
+  COMMAND ${SDK_ENV} sh -c "PATH=\"$0:$PATH\" exec gomobile bind \"$@\"" ${TOOLS} -target android -androidapi ${MIN_SDK}
+          -trimpath -ldflags=-extldflags=-Wl,-z,max-page-size=16384 -o ${GO_AAR} ./pkg/client
+  COMMAND ${SDK_ENV} ${CMAKE_SOURCE_DIR}/k8s-engine/scripts/rename_jni.sh ${GO_AAR} kubenexus_client
+  DEPENDS ${GO_STAMP}
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/k8s-engine
+  VERBATIM)
+add_custom_target(jni-go DEPENDS ${GO_AAR})
+add_dependencies(jni-go ndk)
+
+native_stamp(ZIG_STAMP zig zig "${NDK_VERSION} ${MIN_SDK}"
+  libghostty/src libghostty/build.zig libghostty/build.zig.zon)
+add_custom_command(OUTPUT ${ZIG_SO}
+  COMMAND ${SDK_ENV} sh -c "zig build -Doptimize=ReleaseSmall -Dapi=$0 -Dsysroot=\"$(echo $1/toolchains/llvm/prebuilt/*/sysroot)\" --prefix $2"
+          ${MIN_SDK} ${ANDROID_NDK_HOME} ${JNI_LIBS}
+  COMMAND ${CMAKE_COMMAND} -E touch ${ZIG_SO}
+  DEPENDS ${ZIG_STAMP}
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/libghostty
+  VERBATIM)
+add_custom_target(jni-zig DEPENDS ${ZIG_SO})
+add_dependencies(jni-zig ndk)
+
+add_custom_target(verify-jni
+  COMMAND ${SDK_ENV} ${CMAKE_SOURCE_DIR}/scripts/verify_jni.sh ${ANDROID_NDK_HOME} ${JNI_LIBS} ${GO_AAR} ${ABIS}
+  USES_TERMINAL VERBATIM)
+
+add_custom_target(notices
+  COMMAND python3 scripts/generate_notices.py
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} VERBATIM)
+
+add_custom_target(licenses
+  COMMAND ${SDK_ENV} android/gradlew -p android :app:exportComplianceLibrariesRelease
+          -PaboutLibraries.exportPath=${LICENSES_OUT}
+  COMMAND scripts/summarize_licenses.sh ${LICENSES_OUT}
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} USES_TERMINAL VERBATIM)
+
+function(app name task)
+  add_custom_target(${name}
+    COMMAND ${SDK_ENV} android/gradlew -p android ${task}
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} USES_TERMINAL VERBATIM)
+  add_dependencies(${name} jni-go jni-zig notices)
+endfunction()
+
+app(build-debug assembleDebug)
+app(build-release assembleRelease)
+app(build-bundle bundleRelease)
+app(install-debug installDebug)
+app(install-release installRelease)
