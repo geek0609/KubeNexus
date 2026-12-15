@@ -40,7 +40,6 @@ class CreatePodViewModel @AssistedInject constructor(
     fun onAction(action: CreatePodUiAction) {
         when (action) {
             is CreatePodUiAction.NameChanged -> reduceField { it.copy(name = action.value) }
-            is CreatePodUiAction.NameChanged -> reduceField { it.copy(name = action.value) }
             is CreatePodUiAction.ImageChanged -> reduceField { it.copy(image = action.value) }
             is CreatePodUiAction.ContainerPortChanged -> reduceField { it.copy(containerPort = action.value) }
             is CreatePodUiAction.NamespaceSelected -> selectNamespace(action.namespace)

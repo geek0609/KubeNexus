@@ -40,7 +40,6 @@ class CreateDeploymentViewModel @AssistedInject constructor(
     fun onAction(action: CreateDeploymentUiAction) {
         when (action) {
             is CreateDeploymentUiAction.NameChanged -> reduceField { it.copy(name = action.value) }
-            is CreateDeploymentUiAction.NameChanged -> reduceField { it.copy(name = action.value) }
             is CreateDeploymentUiAction.ImageChanged -> reduceField { it.copy(image = action.value) }
             is CreateDeploymentUiAction.ReplicasChanged -> reduceField { it.copy(replicas = action.value) }
             is CreateDeploymentUiAction.ContainerPortChanged -> reduceField { it.copy(containerPort = action.value) }

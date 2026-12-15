@@ -40,7 +40,6 @@ class CreateServiceViewModel @AssistedInject constructor(
     fun onAction(action: CreateServiceUiAction) {
         when (action) {
             is CreateServiceUiAction.NameChanged -> reduceField { it.copy(name = action.value) }
-            is CreateServiceUiAction.NameChanged -> reduceField { it.copy(name = action.value) }
             is CreateServiceUiAction.SelectorAppChanged -> reduceField { it.copy(selectorApp = action.value) }
             is CreateServiceUiAction.PortChanged -> reduceField { it.copy(port = action.value) }
             is CreateServiceUiAction.TargetPortChanged -> reduceField { it.copy(targetPort = action.value) }
