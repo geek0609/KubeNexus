@@ -41,6 +41,9 @@ import dev.hridaya.kubenexus.presentation.common.AppMessenger
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.components.AppSnackbarHost
 import dev.hridaya.kubenexus.presentation.common.components.LoadingContent
+import dev.hridaya.kubenexus.presentation.home.AddClusterHost
+import dev.hridaya.kubenexus.presentation.home.AddClusterUiAction
+import dev.hridaya.kubenexus.presentation.home.AddClusterViewModel
 import dev.hridaya.kubenexus.presentation.home.HomeUiEffect
 import dev.hridaya.kubenexus.presentation.home.HomeViewModel
 import dev.hridaya.kubenexus.presentation.home.ManageClustersScreen
@@ -85,22 +88,24 @@ fun MainScreen(
         }
     }
 
+    val addClusterViewModel: AddClusterViewModel = hiltViewModel()
     val messenger = remember { AppMessenger() }
-    // The only collector of Home's effects. They come from a Channel, which hands each event to
-    // exactly one collector, so a second collector elsewhere silently took half of them.
-    LaunchedEffect(homeViewModel.effects) {
-        homeViewModel.effects.collect { effect ->
-            when (effect) {
-                is HomeUiEffect.ShowMessage -> messenger.show(effect.message)
+    val handleEffect: (HomeUiEffect) -> Unit = { effect ->
+        when (effect) {
+            is HomeUiEffect.ShowMessage -> messenger.show(effect.message)
 
-                HomeUiEffect.NavigateToHome -> {
-                    backStack.removeAll { it != Screen.TopLevel }
-                    showPortForwardSessions = false
-                    currentDestination = Destination.Home
-                }
+            HomeUiEffect.NavigateToHome -> {
+                backStack.removeAll { it != Screen.TopLevel }
+                showPortForwardSessions = false
+                currentDestination = Destination.Home
             }
         }
     }
+    // The only collectors of these effects. They come from Channels, which hand each event to
+    // exactly one collector, so a second collector elsewhere silently took half of them.
+    LaunchedEffect(homeViewModel.effects) { homeViewModel.effects.collect(handleEffect) }
+    LaunchedEffect(addClusterViewModel.effects) { addClusterViewModel.effects.collect(handleEffect) }
+    val openAddCluster = { addClusterViewModel.onAction(AddClusterUiAction.Open) }
 
     val openScreen: (Screen) -> Unit = { backStack.add(it) }
     // In the two-pane layout the list stays beside the opened item, so choosing another row
@@ -142,6 +147,7 @@ fun MainScreen(
                     entry<Screen.TopLevel> {
                         MainTopLevelScaffold(
                             homeViewModel = homeViewModel,
+                            onAddCluster = openAddCluster,
                             currentDestination = currentDestination,
                             onSelectDestination = { currentDestination = it },
                             onOpen = openScreen,
@@ -234,6 +240,7 @@ fun MainScreen(
                             ManageClustersScreen(
                                 uiState = uiState,
                                 onAction = homeViewModel::onAction,
+                                onAddCluster = openAddCluster,
                                 onNavigateBack = goBack,
                                 modifier = Modifier.fillMaxSize(),
                             )
@@ -250,6 +257,8 @@ fun MainScreen(
                     }
                 },
             )
+
+            AddClusterHost(addClusterViewModel)
 
             AppSnackbarHost(
                 messenger = messenger,

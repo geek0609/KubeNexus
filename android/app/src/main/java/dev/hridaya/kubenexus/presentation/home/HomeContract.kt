@@ -23,12 +23,8 @@ data class HomeUiState(
     val activeCluster: Cluster? = null,
     val availableNamespaces: List<String> = listOf(ALL_NAMESPACES_FILTER),
     val showFabMenu: Boolean = false,
-    val showAddClusterSheet: Boolean = false,
     val editingCluster: Cluster? = null,
     val clusterToDelete: Cluster? = null,
-    val kubeconfigInput: String = "",
-    val customClusterName: String = "",
-    val kubeconfigError: String? = null,
     val errorDialogData: ErrorDialogData? = null,
     val isOnline: Boolean = true,
     val clusterTestStatuses: Map<String, ClusterTestStatus> = emptyMap(),
@@ -38,13 +34,6 @@ sealed interface HomeUiAction {
     data object RefreshWorkloads : HomeUiAction
     data object OpenFabMenu : HomeUiAction
     data object DismissFabMenu : HomeUiAction
-    data object OpenAddClusterSheet : HomeUiAction
-    data object DismissAddClusterSheet : HomeUiAction
-    data class KubeconfigInputChanged(val text: String) : HomeUiAction
-    data class ClusterNameChanged(val name: String) : HomeUiAction
-    data class FileImported(val content: String, val fileName: String?) : HomeUiAction
-    data class FileImportFailed(val message: String) : HomeUiAction
-    data object ConnectAndSaveSubmitted : HomeUiAction
     data class SelectClusterClicked(val clusterId: String) : HomeUiAction
     data class TestClusterConnectionClicked(val clusterId: String) : HomeUiAction
     data class RequestEditCluster(val cluster: Cluster) : HomeUiAction

@@ -25,6 +25,7 @@ import dev.hridaya.kubenexus.presentation.settings.SettingsScreen
 @Composable
 internal fun MainTopLevelScaffold(
     homeViewModel: HomeViewModel,
+    onAddCluster: () -> Unit,
     currentDestination: Destination,
     onSelectDestination: (Destination) -> Unit,
     onOpen: (Screen) -> Unit,
@@ -67,6 +68,7 @@ internal fun MainTopLevelScaffold(
                         HomeRoute(
                             homeViewModel = homeViewModel,
                             favouritesViewModel = favouritesViewModel,
+                            onAddCluster = onAddCluster,
                             onNavigateToManageClusters = { onOpen(Screen.ManageClusters) },
                             onOpenResources = { onOpen(Screen.ResourceList(it.kind.type.key)) },
                             onCreateResource = { onOpen(Screen.CreateResource(it.kind.type.key)) },
@@ -78,6 +80,7 @@ internal fun MainTopLevelScaffold(
                     Destination.Resources -> {
                         ResourcesRoute(
                             viewModel = homeViewModel,
+                            onAddCluster = onAddCluster,
                             onOpenResources = { onOpen(Screen.ResourceList(it.kind.type.key)) },
                             onCreateResource = { onOpen(Screen.CreateResource(it.kind.type.key)) },
                             activePortForwardCount = activeForwardCount,

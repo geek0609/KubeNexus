@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
 import dev.hridaya.kubenexus.presentation.common.rememberFabVisible
-import dev.hridaya.kubenexus.presentation.home.components.AddClusterBottomSheet
 import dev.hridaya.kubenexus.presentation.home.components.DeleteClusterDialog
 import dev.hridaya.kubenexus.presentation.home.components.EditClusterDialog
 import dev.hridaya.kubenexus.presentation.home.components.EmptyClustersView
@@ -44,6 +43,7 @@ import dev.hridaya.kubenexus.ui.theme.appBarColors
 fun ManageClustersScreen(
     uiState: HomeUiState,
     onAction: (HomeUiAction) -> Unit,
+    onAddCluster: () -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -76,7 +76,7 @@ fun ManageClustersScreen(
         },
         floatingActionButton = {
             MediumExtendedFloatingActionButton(
-                onClick = { onAction(HomeUiAction.OpenAddClusterSheet) },
+                onClick = onAddCluster,
                 modifier = Modifier.animateFloatingActionButton(
                     visible = fabVisible,
                     alignment = Alignment.BottomEnd,
@@ -90,7 +90,7 @@ fun ManageClustersScreen(
     ) { innerPadding ->
         if (uiState.clusters.isEmpty()) {
             EmptyClustersView(
-                onAddClusterClick = { onAction(HomeUiAction.OpenAddClusterSheet) },
+                onAddClusterClick = onAddCluster,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
@@ -133,28 +133,6 @@ fun ManageClustersScreen(
                 }
             }
         }
-    }
-
-    if (uiState.showAddClusterSheet) {
-        AddClusterBottomSheet(
-            kubeconfigInput = uiState.kubeconfigInput,
-            customClusterName = uiState.customClusterName,
-            kubeconfigError = uiState.kubeconfigError,
-            isConnecting = uiState.isConnecting,
-            onKubeconfigChanged = { onAction(HomeUiAction.KubeconfigInputChanged(it)) },
-            onClusterNameChanged = { onAction(HomeUiAction.ClusterNameChanged(it)) },
-            onFileImported = { content, name ->
-                onAction(
-                    HomeUiAction.FileImported(
-                        content,
-                        name,
-                    ),
-                )
-            },
-            onFileImportFailed = { onAction(HomeUiAction.FileImportFailed(it)) },
-            onConnectAndSave = { onAction(HomeUiAction.ConnectAndSaveSubmitted) },
-            onDismiss = { onAction(HomeUiAction.DismissAddClusterSheet) },
-        )
     }
 
     uiState.editingCluster?.let { cluster ->
@@ -209,6 +187,7 @@ private fun ManageClustersScreenPreview() {
                 ),
             ),
             onAction = {},
+            onAddCluster = {},
             onNavigateBack = {},
         )
     }

@@ -89,7 +89,6 @@ class HomeViewModelTest {
             getNamespacesUseCase = GetNamespacesUseCase(namespaces),
             observeLastSynced = ObserveLastSyncedUseCase(resources),
             refreshWorkloadsUseCase = RefreshWorkloadsUseCase(namespaces, resources),
-            addClusterUseCase = AddClusterUseCase(fakeClusterRepository, testDispatcherProvider),
             setActiveClusterUseCase = SetActiveClusterUseCase(
                 fakeClusterRepository,
                 testDispatcherProvider,
@@ -111,6 +110,10 @@ class HomeViewModelTest {
             networkMonitor = fakeNetworkMonitor,
             dispatcherProvider = testDispatcherProvider,
         )
+    }
+
+    private suspend fun addCluster(kubeconfig: String) {
+        AddClusterUseCase(fakeClusterRepository, testDispatcherProvider)(kubeconfig)
     }
 
     @After
@@ -147,29 +150,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `a failed file import is shown on the kubeconfig field until the input changes`() {
-        viewModel.onAction(HomeUiAction.OpenAddClusterSheet)
-        viewModel.onAction(HomeUiAction.FileImportFailed("That file is larger than 1 MB"))
-
-        assertEquals("That file is larger than 1 MB", viewModel.uiState.value.kubeconfigError)
-
-        viewModel.onAction(HomeUiAction.KubeconfigInputChanged("apiVersion: v1"))
-
-        assertEquals(null, viewModel.uiState.value.kubeconfigError)
-    }
-
-    @Test
-    fun `ConnectAndSaveSubmitted with blank input sets error`() = runTest(testDispatcher) {
-        viewModel.onAction(HomeUiAction.OpenAddClusterSheet)
-        viewModel.onAction(HomeUiAction.ConnectAndSaveSubmitted)
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertNotNull(state.kubeconfigError)
-    }
-
-    @Test
-    fun `ConnectAndSaveSubmitted with valid kubeconfig saves, sets active and fetches its pods the first time`() =
+    fun `a newly added cluster becomes active and has its pods fetched the first time`() =
         runTest(testDispatcher) {
             val validYaml = """
             apiVersion: v1
@@ -182,12 +163,10 @@ class HomeViewModelTest {
         """.trimIndent()
 
             resources.lastSynced.value = null
-            viewModel.onAction(HomeUiAction.KubeconfigInputChanged(validYaml))
-            viewModel.onAction(HomeUiAction.ConnectAndSaveSubmitted)
+            addCluster(validYaml)
             advanceUntilIdle()
 
             val state = viewModel.uiState.value
-            assertFalse(state.showAddClusterSheet)
             assertEquals(1, state.clusters.size)
             assertEquals("test-cluster", state.activeCluster?.name)
             assertTrue(resources.syncCalls.any { it.clusterId == state.activeCluster?.id && it.kind == ResourceKinds.Pods })
@@ -207,8 +186,7 @@ class HomeViewModelTest {
             current-context: test-cluster
         """.trimIndent()
 
-            viewModel.onAction(HomeUiAction.KubeconfigInputChanged(validYaml))
-            viewModel.onAction(HomeUiAction.ConnectAndSaveSubmitted)
+            addCluster(validYaml)
             advanceUntilIdle()
 
             viewModel.onAction(HomeUiAction.RefreshWorkloads)
@@ -232,8 +210,7 @@ class HomeViewModelTest {
             current-context: test-cluster
         """.trimIndent()
 
-            viewModel.onAction(HomeUiAction.KubeconfigInputChanged(validYaml))
-            viewModel.onAction(HomeUiAction.ConnectAndSaveSubmitted)
+            addCluster(validYaml)
             advanceUntilIdle()
 
             // Network goes offline
@@ -264,8 +241,7 @@ class HomeViewModelTest {
                   name: test-cluster
             """.trimIndent()
 
-            viewModel.onAction(HomeUiAction.KubeconfigInputChanged(validYaml))
-            viewModel.onAction(HomeUiAction.ConnectAndSaveSubmitted)
+            addCluster(validYaml)
             advanceUntilIdle()
 
             val clusterId = viewModel.uiState.value.activeCluster?.id ?: ""
@@ -293,8 +269,7 @@ class HomeViewModelTest {
                   name: test-cluster
             """.trimIndent()
 
-            viewModel.onAction(HomeUiAction.KubeconfigInputChanged(validYaml))
-            viewModel.onAction(HomeUiAction.ConnectAndSaveSubmitted)
+            addCluster(validYaml)
             advanceUntilIdle()
 
             assertEquals(

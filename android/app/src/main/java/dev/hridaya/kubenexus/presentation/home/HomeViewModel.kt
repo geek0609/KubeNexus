@@ -12,7 +12,6 @@ import dev.hridaya.kubenexus.core.security.LogSanitizer
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.usecase.AddClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.CheckClusterHealthUseCase
 import dev.hridaya.kubenexus.domain.usecase.ClearCachedDataUseCase
 import dev.hridaya.kubenexus.domain.usecase.DeleteClusterUseCase
@@ -52,7 +51,6 @@ class HomeViewModel @Inject constructor(
     private val getNamespacesUseCase: GetNamespacesUseCase,
     private val observeLastSynced: ObserveLastSyncedUseCase,
     private val refreshWorkloadsUseCase: RefreshWorkloadsUseCase,
-    private val addClusterUseCase: AddClusterUseCase,
     private val setActiveClusterUseCase: SetActiveClusterUseCase,
     private val deleteClusterUseCase: DeleteClusterUseCase,
     private val clearCachedDataUseCase: ClearCachedDataUseCase,
@@ -228,51 +226,6 @@ class HomeViewModel @Inject constructor(
                 _uiState.update { it.copy(showFabMenu = false) }
             }
 
-            is HomeUiAction.OpenAddClusterSheet -> {
-                _uiState.update {
-                    it.copy(
-                        showAddClusterSheet = true,
-                        showFabMenu = false,
-                        kubeconfigInput = "",
-                        customClusterName = "",
-                        kubeconfigError = null,
-                    )
-                }
-            }
-
-            is HomeUiAction.DismissAddClusterSheet -> {
-                if (!_uiState.value.isConnecting) {
-                    _uiState.update { it.copy(showAddClusterSheet = false, kubeconfigError = null) }
-                }
-            }
-
-            is HomeUiAction.KubeconfigInputChanged -> {
-                _uiState.update { it.copy(kubeconfigInput = action.text, kubeconfigError = null) }
-            }
-
-            is HomeUiAction.ClusterNameChanged -> {
-                _uiState.update { it.copy(customClusterName = action.name) }
-            }
-
-            is HomeUiAction.FileImported -> {
-                val inferredName = action.fileName?.substringBeforeLast(".") ?: ""
-                _uiState.update {
-                    it.copy(
-                        kubeconfigInput = action.content,
-                        customClusterName = it.customClusterName.ifBlank { inferredName },
-                        kubeconfigError = null,
-                    )
-                }
-            }
-
-            is HomeUiAction.FileImportFailed -> {
-                _uiState.update { it.copy(kubeconfigError = action.message) }
-            }
-
-            is HomeUiAction.ConnectAndSaveSubmitted -> {
-                connectAndSaveCluster()
-            }
-
             is HomeUiAction.SelectClusterClicked -> {
                 selectActiveCluster(action.clusterId)
             }
@@ -346,61 +299,6 @@ class HomeViewModel @Inject constructor(
                         )
                     }
                     _effects.send(HomeUiEffect.ShowMessage("Couldn't refresh the cluster right now. Check that it is reachable and try again."))
-                }
-            }
-        }
-    }
-
-    private fun connectAndSaveCluster() {
-        val input = _uiState.value.kubeconfigInput.trim()
-        if (input.isBlank()) {
-            _uiState.update { it.copy(kubeconfigError = "Please paste or import a valid Kubeconfig.") }
-            return
-        }
-
-        _uiState.update {
-            it.copy(
-                isConnecting = true,
-                clusterConnectionStatus = ClusterConnectionStatus.CONNECTING,
-                kubeconfigError = null,
-            )
-        }
-
-        viewModelScope.launch(dispatcherProvider.main) {
-            val result = addClusterUseCase(
-                kubeconfigRaw = input,
-                customName = _uiState.value.customClusterName.ifBlank { null },
-                setAsActive = true,
-            )
-
-            when (result) {
-                is Result.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            isConnecting = false,
-                            clusterConnectionStatus = ClusterConnectionStatus.CONNECTED,
-                            showAddClusterSheet = false,
-                            kubeconfigInput = "",
-                            customClusterName = "",
-                        )
-                    }
-                    _effects.send(HomeUiEffect.ShowMessage("Connected to cluster '${result.data.name}' successfully!"))
-                    _effects.send(HomeUiEffect.NavigateToHome)
-                }
-
-                is Result.Error -> {
-                    val rawMsg = result.error.message
-                    _uiState.update {
-                        it.copy(
-                            isConnecting = false,
-                            clusterConnectionStatus = ClusterConnectionStatus.DISCONNECTED,
-                            errorDialogData = ErrorDialogData(
-                                title = "Cluster Connection Failed",
-                                errorMessage = "Unable to connect to Kubernetes cluster. Please verify the kubeconfig credentials and network connectivity.",
-                                rawErrorTrace = rawMsg,
-                            ),
-                        )
-                    }
                 }
             }
         }

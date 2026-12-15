@@ -42,7 +42,6 @@ import dev.hridaya.kubenexus.presentation.common.rememberFabVisible
 import dev.hridaya.kubenexus.presentation.favourites.FavouritesSection
 import dev.hridaya.kubenexus.presentation.favourites.FavouritesUiAction
 import dev.hridaya.kubenexus.presentation.favourites.FavouritesViewModel
-import dev.hridaya.kubenexus.presentation.home.components.AddClusterBottomSheet
 import dev.hridaya.kubenexus.presentation.home.components.ClusterSelectorSection
 import dev.hridaya.kubenexus.presentation.home.components.CreateFabMenu
 import dev.hridaya.kubenexus.presentation.home.components.DeleteClusterDialog
@@ -60,6 +59,7 @@ import dev.hridaya.kubenexus.ui.theme.appBarColors
 fun HomeRoute(
     homeViewModel: HomeViewModel,
     favouritesViewModel: FavouritesViewModel,
+    onAddCluster: () -> Unit,
     onNavigateToManageClusters: () -> Unit,
     onOpenResources: (ResourcePresentation<*>) -> Unit,
     onCreateResource: (ResourcePresentation<*>) -> Unit,
@@ -74,6 +74,7 @@ fun HomeRoute(
         title = "Home",
         uiState = uiState,
         onAction = homeViewModel::onAction,
+        onAddCluster = onAddCluster,
         creatableResources = favourites.orEmpty(),
         onCreateResource = onCreateResource,
         activePortForwardCount = activePortForwardCount,
@@ -181,6 +182,7 @@ private fun HomeCategoriesList(
 @Composable
 fun ResourcesRoute(
     viewModel: HomeViewModel,
+    onAddCluster: () -> Unit,
     onOpenResources: (ResourcePresentation<*>) -> Unit,
     onCreateResource: (ResourcePresentation<*>) -> Unit,
     modifier: Modifier = Modifier,
@@ -197,6 +199,7 @@ fun ResourcesRoute(
         subtitle = uiState.activeCluster?.name,
         uiState = uiState,
         onAction = viewModel::onAction,
+        onAddCluster = onAddCluster,
         creatableResources = ResourceCatalog.all,
         onCreateResource = onCreateResource,
         activePortForwardCount = activePortForwardCount,
@@ -219,6 +222,7 @@ fun HomeScreen(
     title: String,
     uiState: HomeUiState,
     onAction: (HomeUiAction) -> Unit,
+    onAddCluster: () -> Unit,
     creatableResources: List<ResourcePresentation<*>>,
     onCreateResource: (ResourcePresentation<*>) -> Unit,
     modifier: Modifier = Modifier,
@@ -265,7 +269,7 @@ fun HomeScreen(
 
         floatingActionButton = {
             if (uiState.clusters.isEmpty()) {
-                MediumFloatingActionButton(onClick = { onAction(HomeUiAction.OpenAddClusterSheet) }) {
+                MediumFloatingActionButton(onClick = onAddCluster) {
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = "Add cluster",
@@ -291,7 +295,7 @@ fun HomeScreen(
 
                 uiState.clusters.isEmpty() -> {
                     EmptyClustersView(
-                        onAddClusterClick = { onAction(HomeUiAction.OpenAddClusterSheet) },
+                        onAddClusterClick = onAddCluster,
                     )
                 }
 
@@ -314,31 +318,12 @@ fun HomeScreen(
                     },
                     creatableResources = creatableResources,
                     onAddResourceClick = onCreateResource,
-                    onAddClusterClick = { onAction(HomeUiAction.OpenAddClusterSheet) },
+                    onAddClusterClick = {
+                        onAction(HomeUiAction.DismissFabMenu)
+                        onAddCluster()
+                    },
                 )
             }
-        }
-
-        if (uiState.showAddClusterSheet) {
-            AddClusterBottomSheet(
-                kubeconfigInput = uiState.kubeconfigInput,
-                customClusterName = uiState.customClusterName,
-                kubeconfigError = uiState.kubeconfigError,
-                isConnecting = uiState.isConnecting,
-                onKubeconfigChanged = { onAction(HomeUiAction.KubeconfigInputChanged(it)) },
-                onClusterNameChanged = { onAction(HomeUiAction.ClusterNameChanged(it)) },
-                onFileImported = { content, name ->
-                    onAction(
-                        HomeUiAction.FileImported(
-                            content,
-                            name,
-                        ),
-                    )
-                },
-                onFileImportFailed = { onAction(HomeUiAction.FileImportFailed(it)) },
-                onConnectAndSave = { onAction(HomeUiAction.ConnectAndSaveSubmitted) },
-                onDismiss = { onAction(HomeUiAction.DismissAddClusterSheet) },
-            )
         }
 
         uiState.errorDialogData?.let { errorData ->
@@ -380,6 +365,7 @@ private fun HomeScreenPreview() {
                 clusterConnectionStatus = ClusterConnectionStatus.CONNECTED,
             ),
             onAction = {},
+            onAddCluster = {},
             creatableResources = ResourceCatalog.all,
             onCreateResource = {},
         ) { listState ->
@@ -404,6 +390,7 @@ private fun HomeScreenEmptyPreview() {
                 activeCluster = null,
             ),
             onAction = {},
+            onAddCluster = {},
             creatableResources = ResourceCatalog.all,
             onCreateResource = {},
         ) { listState ->

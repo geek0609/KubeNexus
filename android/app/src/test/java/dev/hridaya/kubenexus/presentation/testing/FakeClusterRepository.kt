@@ -19,6 +19,8 @@ class FakeClusterRepository : ClusterRepository {
         status = ClusterStatus.CONNECTED,
     )
 
+    var addResult: Result<Cluster> = Result.Success(activeCluster)
+
     private val health = ClusterHealth(
         livez = true,
         readyz = true,
@@ -34,7 +36,7 @@ class FakeClusterRepository : ClusterRepository {
         kubeconfigRaw: String,
         customName: String?,
         setAsActive: Boolean,
-    ): Result<Cluster> = Result.Success(activeCluster)
+    ): Result<Cluster> = addResult
 
     override suspend fun setActiveCluster(id: String): Result<Unit> = Result.Success(Unit)
     override suspend fun updateClusterName(id: String, newName: String): Result<Unit> =
