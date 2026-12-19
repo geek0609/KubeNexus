@@ -12,8 +12,11 @@ import dev.hridaya.kubenexus.data.mapper.toEntity
 import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridge
 import dev.hridaya.kubenexus.data.source.local.dao.ClusterDao
 import dev.hridaya.kubenexus.domain.model.Cluster
+import dev.hridaya.kubenexus.data.source.remote.dto.buildClusterInfo
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
+import dev.hridaya.kubenexus.domain.model.ClusterInfo
 import dev.hridaya.kubenexus.domain.model.ClusterStatus
+import dev.hridaya.kubenexus.domain.model.resource.ResourceType
 import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -131,6 +134,23 @@ class ClusterRepositoryImpl @Inject constructor(
             nativeBridge.checkHealth(encryptor.decryptOrEmpty(clusterEntity.rawKubeconfig))
         }
 
+    override suspend fun getClusterInfo(id: String): Result<ClusterInfo> =
+        guarded(unknown("Failed to load cluster information.")) {
+            val entity = clusterDao.getClusterById(id)
+                ?: return@guarded Result.Error(AppError.NotFound("Cluster '$id' not found"))
+            val kubeconfig = encryptor.decryptOrEmpty(entity.rawKubeconfig)
+
+            val nodes = when (val result = nativeBridge.listResources(kubeconfig, NODES, "")) {
+                is Result.Success -> result.data
+                is Result.Error -> return@guarded result
+            }
+            // Both are best effort: a cluster without a metrics server, or a user who may not
+            // list every pod, still gets the node list.
+            val metrics = nativeBridge.listResources(kubeconfig, NODE_METRICS, "").getOrNull()
+            val pods = nativeBridge.listResources(kubeconfig, PODS, "").getOrNull()
+            Result.Success(buildClusterInfo(nodes, metrics, pods))
+        }
+
     override suspend fun updateClusterName(id: String, newName: String): Result<Unit> =
         guarded(prefixed("Failed to update cluster name")) {
             require(newName.isNotBlank()) { "Cluster name cannot be blank." }
@@ -181,3 +201,19 @@ class ClusterRepositoryImpl @Inject constructor(
     private fun prefixed(prefix: String): (String, Throwable) -> AppError =
         { message, cause -> AppError.Unknown("$prefix: $message", cause) }
 }
+
+private val NODES = ResourceType(
+    group = "",
+    version = "v1",
+    plural = "nodes",
+    kind = "Node",
+    namespaced = false,
+)
+private val NODE_METRICS = ResourceType(
+    group = "metrics.k8s.io",
+    version = "v1beta1",
+    plural = "nodes",
+    kind = "NodeMetrics",
+    namespaced = false,
+)
+private val PODS = ResourceType(group = "", version = "v1", plural = "pods", kind = "Pod")

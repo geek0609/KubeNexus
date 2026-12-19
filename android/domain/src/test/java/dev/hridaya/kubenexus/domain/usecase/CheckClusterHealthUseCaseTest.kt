@@ -4,6 +4,7 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
+import dev.hridaya.kubenexus.domain.model.ClusterInfo
 import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -62,6 +63,9 @@ class CheckClusterHealthUseCaseTest {
                     statusMessage = "Ready"
                 )
             )
+
+        override suspend fun getClusterInfo(id: String): Result<ClusterInfo> =
+            Result.Success(ClusterInfo(emptyList(), metricsAvailable = false))
 
         override suspend fun updateClusterName(id: String, newName: String): Result<Unit> =
             Result.Success(Unit)

@@ -8,6 +8,7 @@ import dev.hridaya.kubenexus.data.kubeconfig.ParsedKubeconfig
 import dev.hridaya.kubenexus.data.nativebridge.FakeKubeNexusNativeBridge
 import dev.hridaya.kubenexus.data.source.local.dao.ClusterDao
 import dev.hridaya.kubenexus.data.source.local.entity.ClusterEntity
+import dev.hridaya.kubenexus.domain.model.ClusterInfo
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -224,6 +225,22 @@ class ClusterRepositoryImplTest {
         assertTrue(health.readyz)
         assertEquals("v1.30.0", health.serverVersion)
         assertEquals("Ready", health.statusMessage)
+    }
+
+    @Test
+    fun `getClusterInfo reports an unknown cluster as not found`() = runTest(testDispatcher) {
+        val result = repository.getClusterInfo("missing")
+
+        assertTrue(result is Result.Error)
+    }
+
+    @Test
+    fun `getClusterInfo lists nodes of a stored cluster`() = runTest(testDispatcher) {
+        val clusterId = (repository.addCluster(sampleKubeconfig, "c") as Result.Success).data.id
+
+        val result = repository.getClusterInfo(clusterId)
+
+        assertEquals(Result.Success(ClusterInfo(emptyList(), metricsAvailable = true)), result)
     }
 
     private class FakeClusterDao : ClusterDao() {

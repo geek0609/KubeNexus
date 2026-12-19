@@ -41,6 +41,7 @@ import dev.hridaya.kubenexus.presentation.common.rememberFabVisible
 import dev.hridaya.kubenexus.presentation.favourites.FavouritesSection
 import dev.hridaya.kubenexus.presentation.favourites.FavouritesUiAction
 import dev.hridaya.kubenexus.presentation.favourites.FavouritesViewModel
+import dev.hridaya.kubenexus.presentation.home.components.ClusterInfoSheet
 import dev.hridaya.kubenexus.presentation.home.components.ClusterSelectorSection
 import dev.hridaya.kubenexus.presentation.home.components.CreateFabMenu
 import dev.hridaya.kubenexus.presentation.home.components.DeleteClusterDialog
@@ -86,6 +87,7 @@ fun HomeRoute(
             onManageClusters = onNavigateToManageClusters,
             onRenameCluster = { homeViewModel.onAction(HomeUiAction.RequestEditCluster(it)) },
             onDeleteCluster = { homeViewModel.onAction(HomeUiAction.RequestDeleteCluster(it)) },
+            onShowClusterInfo = { homeViewModel.onAction(HomeUiAction.ShowClusterInfo(it)) },
             listState = listState,
         ) {
             FavouritesSection(
@@ -119,6 +121,13 @@ fun HomeRoute(
         )
     }
 
+    uiState.clusterInfo?.let { info ->
+        ClusterInfoSheet(
+            state = info,
+            onDismiss = { homeViewModel.onAction(HomeUiAction.DismissClusterInfo) },
+        )
+    }
+
     uiState.clusterToDelete?.let { cluster ->
         DeleteClusterDialog(
             cluster = cluster,
@@ -136,6 +145,7 @@ private fun HomeCategoriesList(
     onManageClusters: () -> Unit,
     onRenameCluster: (Cluster) -> Unit,
     onDeleteCluster: (Cluster) -> Unit,
+    onShowClusterInfo: (Cluster) -> Unit,
     listState: LazyListState,
     favourites: @Composable () -> Unit,
 ) {
@@ -159,6 +169,7 @@ private fun HomeCategoriesList(
                 onManageClustersClick = onManageClusters,
                 onRenameCluster = onRenameCluster,
                 onDeleteCluster = onDeleteCluster,
+                onShowClusterInfo = onShowClusterInfo,
             )
         }
 

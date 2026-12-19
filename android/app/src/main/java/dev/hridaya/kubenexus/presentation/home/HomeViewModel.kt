@@ -16,6 +16,7 @@ import dev.hridaya.kubenexus.domain.usecase.CheckClusterHealthUseCase
 import dev.hridaya.kubenexus.domain.usecase.ClearCachedDataUseCase
 import dev.hridaya.kubenexus.domain.usecase.DeleteClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
+import dev.hridaya.kubenexus.domain.usecase.GetClusterInfoUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetClustersUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetNamespacesUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveLastSyncedUseCase
@@ -58,6 +59,7 @@ class HomeViewModel @Inject constructor(
     private val updateClusterNameUseCase: UpdateClusterNameUseCase,
     private val testClusterConnectionUseCase: TestClusterConnectionUseCase,
     private val checkClusterHealthUseCase: CheckClusterHealthUseCase,
+    private val getClusterInfoUseCase: GetClusterInfoUseCase,
     private val networkMonitor: NetworkMonitor,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
@@ -83,6 +85,7 @@ class HomeViewModel @Inject constructor(
     // slow answer from the previous cluster cannot overwrite the new cluster's state.
     private var refreshJob: Job? = null
     private var healthJob: Job? = null
+    private var infoJob: Job? = null
 
     private fun isActiveCluster(clusterId: String) = _uiState.value.activeCluster?.id == clusterId
 
@@ -193,6 +196,24 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    private fun showClusterInfo(cluster: Cluster) {
+        _uiState.update { it.copy(clusterInfo = ClusterInfoUiState(cluster)) }
+        infoJob?.cancel()
+        infoJob = viewModelScope.launch(dispatcherProvider.io) {
+            val result = getClusterInfoUseCase(cluster.id)
+            _uiState.update {
+                if (it.clusterInfo == null) return@update it
+                it.copy(
+                    clusterInfo = when (result) {
+                        is Result.Success -> ClusterInfoUiState(cluster, false, info = result.data)
+                        is Result.Error ->
+                            ClusterInfoUiState(cluster, false, error = result.error.message)
+                    },
+                )
+            }
+        }
+    }
+
     private data class LocalWorkloadData(
         val clusters: List<Cluster>,
         val activeCluster: Cluster?,
@@ -245,6 +266,13 @@ class HomeViewModel @Inject constructor(
             is HomeUiAction.ConfirmDeleteCluster -> {
                 _uiState.update { it.copy(clusterToDelete = null) }
                 deleteCluster(action.clusterId)
+            }
+
+            is HomeUiAction.ShowClusterInfo -> showClusterInfo(action.cluster)
+
+            is HomeUiAction.DismissClusterInfo -> {
+                infoJob?.cancel()
+                _uiState.update { it.copy(clusterInfo = null) }
             }
 
             is HomeUiAction.ClearCachedData -> clearCachedData()

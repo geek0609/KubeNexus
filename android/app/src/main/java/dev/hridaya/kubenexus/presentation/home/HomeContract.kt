@@ -2,6 +2,7 @@ package dev.hridaya.kubenexus.presentation.home
 
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
+import dev.hridaya.kubenexus.domain.model.ClusterInfo
 import dev.hridaya.kubenexus.presentation.common.ALL_NAMESPACES_FILTER
 
 enum class ClusterTestStatus {
@@ -12,6 +13,14 @@ enum class ClusterTestStatus {
 }
 
 data class ErrorDialogData(val title: String, val errorMessage: String, val rawErrorTrace: String)
+
+/** The Cluster information sheet for [cluster]: loading, then either [info] or [error]. */
+data class ClusterInfoUiState(
+    val cluster: Cluster,
+    val isLoading: Boolean = true,
+    val info: ClusterInfo? = null,
+    val error: String? = null,
+)
 
 data class HomeUiState(
     val isLoading: Boolean = true,
@@ -25,6 +34,7 @@ data class HomeUiState(
     val showFabMenu: Boolean = false,
     val editingCluster: Cluster? = null,
     val clusterToDelete: Cluster? = null,
+    val clusterInfo: ClusterInfoUiState? = null,
     val errorDialogData: ErrorDialogData? = null,
     val isOnline: Boolean = true,
     val clusterTestStatuses: Map<String, ClusterTestStatus> = emptyMap(),
@@ -42,6 +52,8 @@ sealed interface HomeUiAction {
     data class RequestDeleteCluster(val cluster: Cluster) : HomeUiAction
     data object DismissDeleteCluster : HomeUiAction
     data class ConfirmDeleteCluster(val clusterId: String) : HomeUiAction
+    data class ShowClusterInfo(val cluster: Cluster) : HomeUiAction
+    data object DismissClusterInfo : HomeUiAction
     data object ClearCachedData : HomeUiAction
     data object DismissErrorDialog : HomeUiAction
 }

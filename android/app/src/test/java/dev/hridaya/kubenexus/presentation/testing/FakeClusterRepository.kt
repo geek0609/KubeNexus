@@ -3,6 +3,7 @@ package dev.hridaya.kubenexus.presentation.testing
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
+import dev.hridaya.kubenexus.domain.model.ClusterInfo
 import dev.hridaya.kubenexus.domain.model.ClusterStatus
 import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import kotlinx.coroutines.flow.Flow
@@ -85,6 +86,10 @@ class FakeClusterRepository(
     override suspend fun testClusterById(id: String): Result<String> = testResult
 
     override suspend fun checkClusterHealth(id: String): Result<ClusterHealth> = healthResult
+
+    var infoResult: Result<ClusterInfo> = Result.Success(ClusterInfo(emptyList(), true))
+
+    override suspend fun getClusterInfo(id: String): Result<ClusterInfo> = infoResult
 
     companion object {
         val DEFAULT_CLUSTER = Cluster(

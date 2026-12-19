@@ -6,6 +6,7 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
+import dev.hridaya.kubenexus.domain.model.ClusterInfo
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.usecase.AddClusterUseCase
@@ -13,6 +14,7 @@ import dev.hridaya.kubenexus.domain.usecase.CheckClusterHealthUseCase
 import dev.hridaya.kubenexus.domain.usecase.ClearCachedDataUseCase
 import dev.hridaya.kubenexus.domain.usecase.DeleteClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
+import dev.hridaya.kubenexus.domain.usecase.GetClusterInfoUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetClustersUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetNamespacesUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveLastSyncedUseCase
@@ -91,6 +93,7 @@ class HomeViewModelTest {
             updateClusterNameUseCase = UpdateClusterNameUseCase(fakeClusterRepository),
             testClusterConnectionUseCase = TestClusterConnectionUseCase(fakeClusterRepository),
             checkClusterHealthUseCase = CheckClusterHealthUseCase(fakeClusterRepository),
+            getClusterInfoUseCase = GetClusterInfoUseCase(fakeClusterRepository),
             networkMonitor = fakeNetworkMonitor,
             dispatcherProvider = testDispatcherProvider,
         )
@@ -212,6 +215,31 @@ class HomeViewModelTest {
             assertTrue(viewModel.uiState.value.isOnline)
             assertNotNull(viewModel.uiState.value.activeCluster)
         }
+
+    @Test
+    fun `ShowClusterInfo loads the nodes and DismissClusterInfo closes the sheet`() =
+        runTest(testDispatcher) {
+            val info = ClusterInfo(emptyList(), metricsAvailable = true)
+            fakeClusterRepository.infoResult = Result.Success(info)
+
+            viewModel.onAction(HomeUiAction.ShowClusterInfo(FakeClusterRepository.DEFAULT_CLUSTER))
+            assertTrue(viewModel.uiState.value.clusterInfo!!.isLoading)
+            advanceUntilIdle()
+
+            assertEquals(info, viewModel.uiState.value.clusterInfo!!.info)
+            viewModel.onAction(HomeUiAction.DismissClusterInfo)
+            assertEquals(null, viewModel.uiState.value.clusterInfo)
+        }
+
+    @Test
+    fun `ShowClusterInfo reports a failed load`() = runTest(testDispatcher) {
+        fakeClusterRepository.infoResult = Result.Error(AppError.Network("no route"))
+
+        viewModel.onAction(HomeUiAction.ShowClusterInfo(FakeClusterRepository.DEFAULT_CLUSTER))
+        advanceUntilIdle()
+
+        assertEquals("no route", viewModel.uiState.value.clusterInfo!!.error)
+    }
 
     @Test
     fun `test cluster connection clears its status upon completion`() =

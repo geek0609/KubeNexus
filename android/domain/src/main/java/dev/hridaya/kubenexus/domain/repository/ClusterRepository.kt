@@ -3,6 +3,7 @@ package dev.hridaya.kubenexus.domain.repository
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
+import dev.hridaya.kubenexus.domain.model.ClusterInfo
 import kotlinx.coroutines.flow.Flow
 
 interface ClusterRepository {
@@ -21,5 +22,8 @@ interface ClusterRepository {
     suspend fun clearCachedData(): Result<Unit>
     suspend fun testClusterById(id: String): Result<String>
     suspend fun checkClusterHealth(id: String): Result<ClusterHealth>
+
+    /** Lists the cluster's nodes with their live usage. Reads only; nothing is stored. */
+    suspend fun getClusterInfo(id: String): Result<ClusterInfo>
     suspend fun updateClusterName(id: String, newName: String): Result<Unit>
 }

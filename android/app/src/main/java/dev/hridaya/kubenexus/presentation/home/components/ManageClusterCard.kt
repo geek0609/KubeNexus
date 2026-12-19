@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.ButtonDefaults
@@ -183,18 +184,35 @@ private fun ClusterOverflowMenu(onEdit: () -> Unit, onDelete: () -> Unit) {
     }
 }
 
-/** Rename and Delete for one cluster, shown from its overflow button or a long press. */
+/**
+ * Rename and Delete for one cluster, shown from its overflow button or a long press. [onInfo]
+ * adds a Cluster information entry on top.
+ */
 @Composable
 internal fun ClusterActionsMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onInfo: (() -> Unit)? = null,
 ) {
+    val count = if (onInfo != null) 3 else 2
+    val first = count - 2
     DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss) {
         DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+            if (onInfo != null) {
+                DropdownMenuItem(
+                    shape = MenuDefaults.itemShape(0, count).shape,
+                    text = { Text("Info") },
+                    leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
+                    onClick = {
+                        onDismiss()
+                        onInfo()
+                    },
+                )
+            }
             DropdownMenuItem(
-                shape = MenuDefaults.itemShape(0, 2).shape,
+                shape = MenuDefaults.itemShape(first, count).shape,
                 text = { Text("Rename") },
                 leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
                 onClick = {
@@ -203,7 +221,7 @@ internal fun ClusterActionsMenu(
                 },
             )
             DropdownMenuItem(
-                shape = MenuDefaults.itemShape(1, 2).shape,
+                shape = MenuDefaults.itemShape(first + 1, count).shape,
                 text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
                 leadingIcon = {
                     Icon(

@@ -58,6 +58,7 @@ fun ClusterSelectorSection(
     modifier: Modifier = Modifier,
     onRenameCluster: (Cluster) -> Unit = {},
     onDeleteCluster: (Cluster) -> Unit = {},
+    onShowClusterInfo: (Cluster) -> Unit = {},
 ) {
     // A null entry is the trailing Manage clusters tile.
     val entries: List<Cluster?> = clusters + null
@@ -94,6 +95,7 @@ fun ClusterSelectorSection(
                             onDismiss = { menuExpanded = false },
                             onEdit = { onRenameCluster(cluster) },
                             onDelete = { onDeleteCluster(cluster) },
+                            onInfo = { onShowClusterInfo(cluster) },
                         )
                     }
                 }
