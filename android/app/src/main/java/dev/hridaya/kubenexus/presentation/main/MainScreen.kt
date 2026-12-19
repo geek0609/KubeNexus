@@ -1,10 +1,5 @@
 package dev.hridaya.kubenexus.presentation.main
 
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -121,7 +116,7 @@ fun MainScreen(
 
     CompositionLocalProvider(LocalAppMessenger provides messenger) {
         Box(modifier = modifier.fillMaxSize()) {
-            val motion = MaterialTheme.motionScheme
+            val backMotion = remember { BackMotion() }
             NavDisplay(
                 backStack = backStack,
                 modifier = Modifier.fillMaxSize(),
@@ -130,19 +125,11 @@ fun MainScreen(
                 entryDecorators = listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator(),
+                    backMotionDecorator(backMotion),
                 ),
-                transitionSpec = {
-                    (slideInHorizontally(motion.defaultSpatialSpec(), initialOffsetX = { it }) + fadeIn(motion.defaultEffectsSpec())) togetherWith
-                            (slideOutHorizontally(motion.defaultSpatialSpec(), targetOffsetX = { -it }) + fadeOut(motion.defaultEffectsSpec()))
-                },
-                popTransitionSpec = {
-                    (slideInHorizontally(motion.defaultSpatialSpec(), initialOffsetX = { -it }) + fadeIn(motion.defaultEffectsSpec())) togetherWith
-                            (slideOutHorizontally(motion.defaultSpatialSpec(), targetOffsetX = { it }) + fadeOut(motion.defaultEffectsSpec()))
-                },
-                predictivePopTransitionSpec = {
-                    (slideInHorizontally(motion.defaultSpatialSpec(), initialOffsetX = { -it }) + fadeIn(motion.defaultEffectsSpec())) togetherWith
-                            (slideOutHorizontally(motion.defaultSpatialSpec(), targetOffsetX = { it }) + fadeOut(motion.defaultEffectsSpec()))
-                },
+                transitionSpec = { pushTransition(backMotion) },
+                popTransitionSpec = { popTransition(backMotion) },
+                predictivePopTransitionSpec = { predictivePopTransition(backMotion, it) },
                 entryProvider = entryProvider {
                     entry<Screen.TopLevel> {
                         MainTopLevelScaffold(
