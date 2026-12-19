@@ -1,7 +1,7 @@
 {
   "uniqueId": "dev.hridaya.kubenexus:native-libghostty",
   "name": "Ghostty (libghostty)",
-  "artifactVersion": "1.4.0+83fb956",
+  "artifactVersion": "1.4.1-dev+58deb5f",
   "licenses": [
     "mit-with-copyrights"
   ],
