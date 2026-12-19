@@ -94,7 +94,9 @@ android {
             keyPassword = "android"
         }
 
-        // Without a release keystore, release builds stay unsigned instead of using the debug key.
+        // The release config exists only with a real keystore; without one the release build is
+        // signed with the debug key below, so installRelease works locally. Such a build is for
+        // local testing only, never for distribution.
         val keystorePath = project.findProperty("KEYSTORE_PATH") as? String
             ?: System.getenv("KEYSTORE_PATH")
         if (keystorePath != null && file(keystorePath).exists()) {
@@ -126,7 +128,7 @@ android {
                 debugSymbolLevel = "FULL"
             }
             isDebuggable = false
-            signingConfig = signingConfigs.findByName("release")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
