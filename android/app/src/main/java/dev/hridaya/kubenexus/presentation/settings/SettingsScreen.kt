@@ -74,9 +74,10 @@ fun SettingsScreen(
             title = { Text("Clear cached cluster data?") },
             text = {
                 Text(
-                    "Deletes the pods, deployments, services, namespaces and API schemas KubeNexus " +
-                            "has cached from your clusters. Your clusters and their credentials are " +
-                            "kept, and the data is fetched again the next time you open it.",
+                    "Deletes the namespaces, API resources and schemas KubeNexus has saved from " +
+                            "your clusters. Pods, deployments and other resources are never saved. " +
+                            "Your clusters and their credentials are kept, and the data is fetched " +
+                            "again the next time you need it.",
                 )
             },
             confirmButton = {

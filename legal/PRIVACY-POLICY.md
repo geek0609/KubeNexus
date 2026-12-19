@@ -50,7 +50,7 @@ device only:
 |---|---|---|---|
 | **Cluster credentials** | The kubeconfig you paste or import: server URL, context, and authentication material such as client certificates or bearer tokens | To connect to your cluster | `kubenexus.db`, encrypted with AES-256-GCM using a key held in the Android Keystore |
 | **Cluster details** | Cluster name, server URL, context, user and namespace, shown in the cluster list | To show and switch between your clusters | `kubenexus.db` |
-| **Cluster cache** | Namespaces, pods, deployments, services and API schemas read from your cluster | To display your resources offline and quickly | `kubenexus.db` |
+| **Cluster cache** | Namespaces, API resources and API schemas read from your cluster | To show them quickly and offline; pods, deployments and other resources are never stored | `kubenexus.db` |
 | **App logs** | Diagnostic lines the app itself writes while running | For you to inspect and share when troubleshooting | Android's log buffer for this app |
 | **Exported log files** | Log files you share as a file | So the share sheet can hand them to the app you pick | App cache; files older than an hour are deleted the next time you share, and Android may clear the cache at any time |
 | **Preferences** | Theme (light/dark/system) | To remember your choice | Android DataStore |
