@@ -1,20 +1,24 @@
 package dev.hridaya.kubenexus.presentation.explore
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.Cluster
-import dev.hridaya.kubenexus.presentation.common.HandleBack
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.share.ClipboardHelper
 import dev.hridaya.kubenexus.presentation.explore.components.ExploreExplainDetailView
 import dev.hridaya.kubenexus.presentation.explore.components.ExploreListView
 import dev.hridaya.kubenexus.presentation.explore.components.ExploreSearchScreen
+import dev.hridaya.kubenexus.presentation.main.PredictiveBackLayer
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 @Composable
@@ -38,12 +42,6 @@ fun ExploreRoute(
         }
     }
 
-    if (uiState.selectedResource != null) {
-        HandleBack { viewModel.onAction(ExploreUiAction.DismissExplain) }
-    } else if (uiState.isSearchActive) {
-        HandleBack { viewModel.onAction(ExploreUiAction.CloseSearch) }
-    }
-
     ExploreScreen(
         uiState = uiState,
         onAction = viewModel::onAction,
@@ -57,33 +55,46 @@ fun ExploreScreen(
     onAction: (ExploreUiAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    when {
-        uiState.selectedResource != null -> {
-            ExploreExplainDetailView(
-                resource = uiState.selectedResource,
-                uiState = uiState,
-                onAction = onAction,
-                onNavigateBack = { onAction(ExploreUiAction.DismissExplain) },
-                modifier = modifier,
-            )
-        }
-
-        uiState.isSearchActive -> {
+    val detail = rememberHeld(uiState, hold = uiState.selectedResource != null)
+    val search = rememberHeld(uiState, hold = uiState.isSearchActive)
+    Box(modifier) {
+        ExploreListView(
+            uiState = uiState,
+            onAction = onAction,
+            modifier = Modifier.fillMaxSize(),
+        )
+        PredictiveBackLayer(
+            visible = uiState.isSearchActive,
+            enabled = uiState.selectedResource == null,
+            onBack = { onAction(ExploreUiAction.CloseSearch) },
+        ) {
             ExploreSearchScreen(
-                uiState = uiState,
+                uiState = search,
                 onAction = onAction,
-                modifier = modifier,
             )
         }
-
-        else -> {
-            ExploreListView(
-                uiState = uiState,
-                onAction = onAction,
-                modifier = modifier,
-            )
+        PredictiveBackLayer(
+            visible = uiState.selectedResource != null,
+            enabled = true,
+            onBack = { onAction(ExploreUiAction.DismissExplain) },
+        ) {
+            detail.selectedResource?.let { resource ->
+                ExploreExplainDetailView(
+                    resource = resource,
+                    uiState = detail,
+                    onAction = onAction,
+                    onNavigateBack = { onAction(ExploreUiAction.DismissExplain) },
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun <T> rememberHeld(value: T, hold: Boolean): T {
+    val held = remember { mutableStateOf(value) }
+    if (hold) held.value = value
+    return held.value
 }
 
 @PreviewScreenSizes

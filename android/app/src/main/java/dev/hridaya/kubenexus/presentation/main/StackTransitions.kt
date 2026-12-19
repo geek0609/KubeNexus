@@ -36,7 +36,7 @@ import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 
 private const val PARALLAX_DIVISOR = 4
-private val slide = tween<IntOffset>(durationMillis = GESTURE_MS, easing = LinearOutSlowInEasing)
+internal val slide = tween<IntOffset>(durationMillis = GESTURE_MS, easing = LinearOutSlowInEasing)
 
 /**
  * Telegram's page slide: the new screen covers the old one from the right while the old one
@@ -67,17 +67,17 @@ private val popSpec = ContentTransform(
     targetContentZIndex = -1f,
 )
 
-private const val CLOSING_SCALE = 0.85f
+internal const val CLOSING_SCALE = 0.85f
 private const val ENTERING_SCALE = 0.95f
-private const val GESTURE_MS = 375
+internal const val GESTURE_MS = 375
 
 /** How far a released gesture has travelled before the closing page starts flying off. */
 private const val GESTURE_REACH = 0.7f
 
 /** Width fraction a page scaled to [CLOSING_SCALE] must move to touch the screen edge. */
-private const val EDGE_SHIFT = (1f - CLOSING_SCALE) / 2f
+internal const val EDGE_SHIFT = (1f - CLOSING_SCALE) / 2f
 
-private val gestureEasing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
+internal val gestureEasing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
 
 /** Holds the closing page near the screen while dragging, then carries it off on commit. */
 private val closingSlideEasing = Easing { p ->
@@ -117,9 +117,9 @@ internal fun predictivePopTransition(motion: BackMotion, swipeEdge: Int): Conten
 
 private const val ENTERING_OFFSET_DIVISOR = 8
 
-private val CLOSING_CORNER = 40.dp
-private const val SCRIM_ALPHA_LIGHT = 0.2f
-private const val SCRIM_ALPHA_DARK = 0.5f
+internal val CLOSING_CORNER = 40.dp
+internal const val SCRIM_ALPHA_LIGHT = 0.2f
+internal const val SCRIM_ALPHA_DARK = 0.5f
 
 /**
  * Whether the screens in motion are going back. The transition specs set it as they are chosen
