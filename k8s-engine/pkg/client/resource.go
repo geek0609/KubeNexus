@@ -19,6 +19,10 @@ import (
 	"sigs.k8s.io/yaml"
 )
 
+// strictPatch makes the API server reject a patch naming a field the kind does not have,
+// instead of dropping it with a warning.
+var strictPatch = metav1.PatchOptions{FieldValidation: "Strict"}
+
 // ListOptions mirrors metav1.ListOptions using only field types that Gomobile
 // can bind, so Android callers get the full fidelity of a Kubernetes list call
 // without the Go core having to flatten parameters per resource.
@@ -383,9 +387,9 @@ func (c *Client) PatchResource(gvr *GroupVersionResource, namespace, name, patch
 
 	var patched *unstructured.Unstructured
 	if namespace == "" {
-		patched, err = c.dynamic.Resource(resource).Patch(ctx, name, types.MergePatchType, []byte(patchJSON), metav1.PatchOptions{})
+		patched, err = c.dynamic.Resource(resource).Patch(ctx, name, types.MergePatchType, []byte(patchJSON), strictPatch)
 	} else {
-		patched, err = c.dynamic.Resource(resource).Namespace(namespace).Patch(ctx, name, types.MergePatchType, []byte(patchJSON), metav1.PatchOptions{})
+		patched, err = c.dynamic.Resource(resource).Namespace(namespace).Patch(ctx, name, types.MergePatchType, []byte(patchJSON), strictPatch)
 	}
 	if err != nil {
 		return "", fmt.Errorf("patching %s %q: %w", resource.String(), name, err)
