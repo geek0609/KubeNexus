@@ -99,7 +99,7 @@ fun ExploreSearchScreen(
                     SearchField(
                         query = uiState.searchQuery,
                         onQueryChange = { onAction(ExploreUiAction.UpdateSearchQuery(it)) },
-                        placeholder = "Search resources (e.g. pods, svc, deploy)",
+                        placeholder = "Search resources",
                         modifier = Modifier
                             .padding(end = 16.dp)
                             .focusRequester(focusRequester),
