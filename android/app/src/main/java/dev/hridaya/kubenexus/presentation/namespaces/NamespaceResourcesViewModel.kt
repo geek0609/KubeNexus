@@ -12,6 +12,7 @@ import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.usecase.ObserveResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.SyncResourcesUseCase
+import dev.hridaya.kubenexus.presentation.common.whileSubscribed
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
 import dev.hridaya.kubenexus.presentation.resources.ResourceRow
@@ -29,8 +30,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Everything inside one namespace: the cached objects of every namespaced kind the app lists,
- * grouped by kind. Synced when the cache has nothing to show, and after that only on [NamespaceResourcesUiAction.Refresh].
+ * Everything inside one namespace: the live objects of every namespaced kind the app lists,
+ * grouped by kind, watched while the screen is shown. Synced when nothing is shown yet, and after that only on [NamespaceResourcesUiAction.Refresh].
  */
 @HiltViewModel(assistedFactory = NamespaceResourcesViewModel.Factory::class)
 class NamespaceResourcesViewModel @AssistedInject constructor(
@@ -59,7 +60,7 @@ class NamespaceResourcesViewModel @AssistedInject constructor(
     private var firstLoadDone = false
 
     init {
-        observeCachedRows()
+        observeRows()
     }
 
     fun onAction(action: NamespaceResourcesUiAction) {
@@ -68,23 +69,25 @@ class NamespaceResourcesViewModel @AssistedInject constructor(
         }
     }
 
-    private fun observeCachedRows() {
+    private fun observeRows() {
         viewModelScope.launch(dispatcherProvider.main) {
-            combine(presentations.map(::rowsOf)) { rowsByKind ->
-                presentations.zip(rowsByKind.toList())
-                    .filter { (_, rows) -> rows.isNotEmpty() }
-                    .map { (presentation, rows) -> NamespaceSection(presentation, rows) }
-            }.flowOn(dispatcherProvider.default).collect { sections ->
-                _uiState.update { it.copy(sections = sections, isCacheLoaded = true) }
-                if (!firstLoadDone) {
-                    firstLoadDone = true
-                    if (sections.isEmpty()) sync()
+            _uiState.whileSubscribed {
+                combine(presentations.map(::rowsOf)) { rowsByKind ->
+                    presentations.zip(rowsByKind.toList())
+                        .filter { (_, rows) -> rows.isNotEmpty() }
+                        .map { (presentation, rows) -> NamespaceSection(presentation, rows) }
+                }.flowOn(dispatcherProvider.default).collect { sections ->
+                    _uiState.update { it.copy(sections = sections, isLoaded = true) }
+                    if (!firstLoadDone) {
+                        firstLoadDone = true
+                        if (sections.isEmpty()) sync()
+                    }
                 }
             }
         }
     }
 
-    /** One request per kind, all at once; a failed kind keeps its cached objects. */
+    /** One request per kind, all at once; a failed kind keeps the objects already listed. */
     private fun sync() {
         syncJob?.cancel()
         syncJob = viewModelScope.launch(dispatcherProvider.main) {

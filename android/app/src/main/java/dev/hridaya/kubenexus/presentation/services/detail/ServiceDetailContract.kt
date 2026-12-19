@@ -7,7 +7,6 @@ data class ServiceDetailUiState(
     val namespace: String,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
-    val lastRefreshedAt: Long? = null,
     val service: ServiceDetails? = null,
     val errorMessage: String? = null,
     val staleNotice: String? = null,

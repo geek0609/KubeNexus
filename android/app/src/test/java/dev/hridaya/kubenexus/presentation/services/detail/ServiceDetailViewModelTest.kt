@@ -9,11 +9,9 @@ import dev.hridaya.kubenexus.domain.model.ClusterStatus
 import dev.hridaya.kubenexus.domain.model.K8sEventSummary
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
-import dev.hridaya.kubenexus.domain.model.ServiceSummary
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.ObserveResourcesUseCase
 import dev.hridaya.kubenexus.presentation.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.presentation.testing.FakeNetworkMonitor
 import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
@@ -29,7 +27,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -48,24 +45,6 @@ class ServiceDetailViewModelTest {
 
     private lateinit var fakeClusterRepository: FakeClusterRepository
     private val resources = FakeResourceRepository()
-
-    private val sampleSummary = ServiceSummary(
-        id = "c1_default_web",
-        name = "web",
-        namespace = "default",
-        type = "ClusterIP",
-        clusterIP = "10.96.0.1",
-        ports = listOf(
-            ServicePortDetail(
-                port = 80,
-                targetPort = 8080,
-                nodePort = null,
-                protocol = "TCP",
-                name = "http"
-            )
-        ),
-        creationTimestampMillis = 1000L,
-    )
 
     private val sampleDetails = ServiceDetails(
         name = "web",
@@ -131,16 +110,14 @@ class ServiceDetailViewModelTest {
                 testDispatcherProvider
             ),
             describeResource = DescribeResourceUseCase(resources),
-            observeResources = ObserveResourcesUseCase(resources),
             networkMonitor = FakeNetworkMonitor(),
             dispatcherProvider = testDispatcherProvider,
         )
     }
 
     @Test
-    fun `loads cached summary immediately and fetches live service details`() =
+    fun `loads live service details`() =
         runTest(testDispatcher) {
-            resources.givenCached(ResourceKinds.Services, listOf(sampleSummary))
             resources.givenDescribe(ResourceKinds.Services, Result.Success(sampleDetails))
 
             val viewModel = createViewModel()
@@ -150,43 +127,19 @@ class ServiceDetailViewModelTest {
             assertFalse(state.isLoading)
             assertFalse(state.isRefreshing)
             assertEquals(sampleDetails, state.service)
-            assertNotNull(state.lastRefreshedAt)
             assertNull(state.errorMessage)
 
             viewModel.viewModelScope.cancel()
         }
 
     @Test
-    fun `a cached service the cluster cannot describe is marked as cached`() =
+    fun `refresh action reloads service details`() =
         runTest(testDispatcher) {
-            resources.givenCached(ResourceKinds.Services, listOf(sampleSummary))
-            resources.givenDescribe(
-                ResourceKinds.Services,
-                Result.Error(AppError.Network("timeout"))
-            )
-
-            val viewModel = createViewModel()
-            advanceUntilIdle()
-
-            val state = viewModel.uiState.value
-            assertNotNull(state.service)
-            assertNull(state.errorMessage)
-            assertEquals(ServiceDetailViewModel.CACHED_NOTICE, state.staleNotice)
-
-            viewModel.viewModelScope.cancel()
-        }
-
-    @Test
-    fun `refresh action reloads service details and updates lastRefreshedAt`() =
-        runTest(testDispatcher) {
-            resources.givenCached(ResourceKinds.Services, listOf(sampleSummary))
             resources.givenDescribe(ResourceKinds.Services, Result.Success(sampleDetails))
 
             val viewModel = createViewModel()
             advanceUntilIdle()
 
-            val initialRefreshedAt = viewModel.uiState.value.lastRefreshedAt
-            assertNotNull(initialRefreshedAt)
             val requestsBeforeRefresh = resources.describeCalls.size
             resources.givenDescribe(
                 ResourceKinds.Services,
@@ -199,9 +152,6 @@ class ServiceDetailViewModelTest {
             // Refresh must fetch again and show what it fetched, not just keep the old state.
             assertEquals(requestsBeforeRefresh + 1, resources.describeCalls.size)
             assertEquals("NodePort", viewModel.uiState.value.service?.type)
-            val newRefreshedAt = viewModel.uiState.value.lastRefreshedAt
-            assertNotNull(newRefreshedAt)
-            assertTrue(newRefreshedAt!! >= initialRefreshedAt!!)
             assertFalse(viewModel.uiState.value.isRefreshing)
 
             viewModel.viewModelScope.cancel()

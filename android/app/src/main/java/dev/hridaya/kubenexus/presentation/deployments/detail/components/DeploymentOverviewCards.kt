@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.core.common.util.TimeFormatter
 import dev.hridaya.kubenexus.domain.model.DeploymentDetails
 import dev.hridaya.kubenexus.domain.model.DeploymentSummary
 import dev.hridaya.kubenexus.ui.theme.FullShape
@@ -31,7 +30,6 @@ internal fun DeploymentStatusCard(
     deployment: DeploymentSummary,
     modifier: Modifier = Modifier,
     details: DeploymentDetails? = null,
-    lastRefreshedAt: Long? = null,
 ) {
     val desired = details?.desiredReplicas ?: deployment.desiredReplicas
     val ready = details?.readyReplicas ?: deployment.readyReplicas
@@ -127,25 +125,12 @@ internal fun DeploymentStatusCard(
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = DateUtils.getRelativeTimeSpanString(deployment.creationTimestampMillis)
-                        .toString(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (lastRefreshedAt != null) {
-                    Text(
-                        text = TimeFormatter.formatLastRefreshed(lastRefreshedAt),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            Text(
+                text = DateUtils.getRelativeTimeSpanString(deployment.creationTimestampMillis)
+                    .toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

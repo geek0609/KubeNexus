@@ -13,13 +13,13 @@ data class NamespaceResourcesUiState(
     val namespace: String,
     /** Only the kinds that have objects in the namespace. */
     val sections: List<NamespaceSection> = emptyList(),
-    val isCacheLoaded: Boolean = false,
+    val isLoaded: Boolean = false,
     val isSyncing: Boolean = false,
-    /** Kinds that could not be refreshed; their cached objects, if any, are still shown. */
+    /** Kinds that could not be refreshed; objects already listed, if any, are still shown. */
     val failedKinds: Int = 0,
 ) {
     val isLoading: Boolean
-        get() = sections.isEmpty() && (!isCacheLoaded || isSyncing)
+        get() = sections.isEmpty() && (!isLoaded || isSyncing)
 
     val isRefreshing: Boolean
         get() = isSyncing && sections.isNotEmpty()

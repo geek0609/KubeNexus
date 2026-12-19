@@ -9,18 +9,24 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Generic access to any Kubernetes resource the app models.
  *
- * One implementation serves every [ResourceKind]: listing, the offline-first
- * cache, describe, create and delete are written once rather than per resource.
+ * One implementation serves every [ResourceKind]: listing, live updates,
+ * describe, create and delete are written once rather than per resource.
+ *
+ * Nothing about a resource is stored on the device. Lists are fetched from the
+ * cluster and kept current with the API server's watch, so they are empty until
+ * the cluster first answers, and while it is unreachable.
  * Behavior that only exists for some kinds (logs, exec, scale) stays in the
  * dedicated repositories.
  */
 interface ResourceRepository {
 
     /**
-     * Cold stream of cached objects in [scope], refreshed by [sync].
+     * Cold stream of the objects in [scope], ordered by namespace then name.
      *
-     * Offline-first: emits the cache immediately and again after every sync, so
-     * screens render without waiting on the cluster.
+     * Collecting lists the objects once, emits them, and then follows the cluster's
+     * watch so every later change is emitted too; stopping collection stops the
+     * watch. If the first list fails, an empty list is emitted once and the list is
+     * retried in the background. A [sync] of the same [scope] refreshes it at once.
      */
     fun <S : KubeObjectSummary> observe(
         clusterId: String?,
@@ -29,8 +35,8 @@ interface ResourceRepository {
     ): Flow<List<S>>
 
     /**
-     * Pulls the live list for [scope] and replaces that part of the cache in one
-     * transaction, recording the sync time.
+     * Lists [scope] now and hands the result to any [observe] of it, recording the sync time.
+     * The result is what the list call reported, so callers can show a failure.
      */
     suspend fun sync(
         clusterId: String?,
@@ -38,11 +44,11 @@ interface ResourceRepository {
         scope: NamespaceScope,
     ): Result<Unit>
 
-    /** Epoch millis of the last successful [sync] of [kind] on this cluster. */
+    /** Epoch millis of the last successful list of [kind] on this cluster, since the app started. */
     fun observeLastSynced(clusterId: String?, kind: ResourceKind<*, *>): Flow<Long?>
 
     /**
-     * Lists live objects without touching the cache, optionally filtered by a
+     * Lists live objects once, without watching them, optionally filtered by a
      * Kubernetes [labelSelector] such as "app=web,tier=frontend".
      */
     suspend fun <S : KubeObjectSummary> list(
@@ -63,7 +69,7 @@ interface ResourceRepository {
         name: String,
     ): Result<D>
 
-    /** Deletes one object from the cluster and drops it from the cache. */
+    /** Deletes one object from the cluster; observers see it go through the watch. */
     suspend fun delete(
         clusterId: String?,
         kind: ResourceKind<*, *>,

@@ -48,7 +48,7 @@ fun ResourceListLoading(modifier: Modifier = Modifier) {
     }
 }
 
-/** Nothing cached for this namespace and the cluster answered with nothing either. */
+/** The cluster answered with nothing for this namespace. */
 @Composable
 fun ResourceListEmpty(
     title: String,
@@ -108,7 +108,7 @@ fun ResourceListNoMatch(
     }
 }
 
-/** The sync failed and nothing is cached to show instead. */
+/** The sync failed and there is nothing already listed to show instead. */
 @Composable
 fun ResourceListSyncError(
     title: String,

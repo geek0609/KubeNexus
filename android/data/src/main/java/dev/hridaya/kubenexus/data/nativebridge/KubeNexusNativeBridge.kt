@@ -20,6 +20,25 @@ fun interface LogStreamHandle {
 }
 
 /**
+ * Receives the events of a watch started by [KubeNexusNativeBridge.watchResources], from a
+ * native thread. [onDone] is always last, exactly once.
+ */
+interface WatchListener {
+    /** [type] is ADDED, MODIFIED, DELETED or BOOKMARK; a bookmark carries only a resourceVersion. */
+    fun onEvent(type: String, objectJson: String)
+
+    /** The watch failed or the server expired its resourceVersion; the caller should relist. */
+    fun onError(message: String)
+
+    fun onDone()
+}
+
+/** A running watch started by [KubeNexusNativeBridge.watchResources]; safe to cancel more than once. */
+fun interface WatchHandle {
+    fun cancel()
+}
+
+/**
  * Bridge interface defining the contract for interacting with the native Go
  * runtime provided by kubenexus.aar.
  *
@@ -50,6 +69,20 @@ interface KubeNexusNativeBridge {
         namespace: String,
         labelSelector: String = "",
     ): Result<String>
+
+    /**
+     * Follows changes to [type] objects after [resourceVersion] and returns immediately; see
+     * [WatchListener]. A blank [namespace] watches every namespace, or the whole cluster for
+     * cluster-scoped types. The watch has no overall timeout: it runs until the server closes
+     * it, it fails, or [WatchHandle.cancel] is called.
+     */
+    fun watchResources(
+        rawKubeconfig: String,
+        type: ResourceType,
+        namespace: String,
+        resourceVersion: String,
+        listener: WatchListener,
+    ): Result<WatchHandle>
 
     /** Fetches one object of [type] and returns it verbatim as JSON. */
     fun getResource(

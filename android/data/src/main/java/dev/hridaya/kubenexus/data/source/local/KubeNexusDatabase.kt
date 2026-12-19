@@ -11,9 +11,7 @@ import dev.hridaya.kubenexus.data.source.local.dao.ClusterDao
 import dev.hridaya.kubenexus.data.source.local.dao.ExplainedResourceDao
 import dev.hridaya.kubenexus.data.source.local.dao.NamespaceDao
 import dev.hridaya.kubenexus.data.source.local.dao.OpenApiSchemaDao
-import dev.hridaya.kubenexus.data.source.local.dao.ResourceCacheDao
 import dev.hridaya.kubenexus.data.source.local.entity.APIResourceEntity
-import dev.hridaya.kubenexus.data.source.local.entity.CachedResourceEntity
 import dev.hridaya.kubenexus.data.source.local.entity.ClusterEntity
 import dev.hridaya.kubenexus.data.source.local.entity.ExplainedResourceEntity
 import dev.hridaya.kubenexus.data.source.local.entity.NamespaceEntity
@@ -28,9 +26,8 @@ import dev.hridaya.kubenexus.data.source.local.entity.SyncMetadataEntity
         APIResourceEntity::class,
         ExplainedResourceEntity::class,
         OpenApiSchemaEntity::class,
-        CachedResourceEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
     // AutoMigration(5, 6) is not possible: schema JSON was never exported for
     // v5. From here on, exported schemas let future bumps declare auto-migrations.
@@ -43,7 +40,6 @@ abstract class KubeNexusDatabase : RoomDatabase() {
     abstract fun apiResourceDao(): APIResourceDao
     abstract fun explainedResourceDao(): ExplainedResourceDao
     abstract fun openApiSchemaDao(): OpenApiSchemaDao
-    abstract fun resourceCacheDao(): ResourceCacheDao
 
     companion object {
         const val DATABASE_NAME = "kubenexus.db"
@@ -265,6 +261,20 @@ abstract class KubeNexusDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Drops the `cached_resources` table: Pods, Deployments, Secrets and every other
+         * object are now listed and watched live, and never written to disk.
+         *
+         * Their sync timestamps go with it; only the API discovery timestamp stays, along with
+         * namespaces, discovery and schemas.
+         */
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS `cached_resources`")
+                db.execSQL("DELETE FROM `sync_metadata` WHERE `resourceType` <> 'api_resources'")
+            }
+        }
+
         @Volatile
         private var INSTANCE: KubeNexusDatabase? = null
 
@@ -283,6 +293,7 @@ abstract class KubeNexusDatabase : RoomDatabase() {
                         MIGRATION_5_6,
                         MIGRATION_6_7,
                         MIGRATION_7_8,
+                        MIGRATION_8_9,
                     )
                     .build()
                     .also { INSTANCE = it }

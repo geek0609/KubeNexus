@@ -2,6 +2,8 @@ package dev.hridaya.kubenexus.data.testing
 
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.data.nativebridge.FakeKubeNexusNativeBridge
+import dev.hridaya.kubenexus.data.nativebridge.WatchHandle
+import dev.hridaya.kubenexus.data.nativebridge.WatchListener
 import dev.hridaya.kubenexus.domain.model.resource.ResourceType
 
 /**
@@ -18,9 +20,17 @@ class RecordingResourceBridge : FakeKubeNexusNativeBridge() {
         val name: String = "",
         val labelSelector: String = "",
         val manifest: String = "",
+        val resourceVersion: String = "",
     )
 
+    /** A watch the code under test opened; drive it through [listener], and see whether it was [cancelled]. */
+    class Watch(val listener: WatchListener) {
+        var cancelled = false
+    }
+
     val calls = mutableListOf<Call>()
+    val watches = mutableListOf<Watch>()
+    var watchResult: Result<Unit> = Result.Success(Unit)
 
     var listResult: Result<String> = Result.Success(EMPTY_LIST_JSON)
     var getResult: Result<String> = Result.Success("{}")
@@ -45,6 +55,24 @@ class RecordingResourceBridge : FakeKubeNexusNativeBridge() {
             labelSelector = labelSelector
         )
     ) { listResult }
+
+    override fun watchResources(
+        rawKubeconfig: String,
+        type: ResourceType,
+        namespace: String,
+        resourceVersion: String,
+        listener: WatchListener,
+    ): Result<WatchHandle> = record(
+        Call("watch", rawKubeconfig, type, namespace, resourceVersion = resourceVersion)
+    ) {
+        when (val result = watchResult) {
+            is Result.Error -> result
+            is Result.Success -> {
+                val watch = Watch(listener).also { watches += it }
+                Result.Success(WatchHandle { watch.cancelled = true })
+            }
+        }
+    }
 
     override fun getResource(
         rawKubeconfig: String,

@@ -45,8 +45,11 @@ type Client struct {
 	// timeout becomes http.Client.Timeout, which also bounds reading the
 	// response body, so a followed log stream on clientset would be cut off
 	// after c.timeout no matter how the request context is set up.
-	streamingClientset       *kubernetes.Clientset
-	dynamic                  dynamic.Interface
+	streamingClientset *kubernetes.Clientset
+	dynamic            dynamic.Interface
+	// streamingDynamic is dynamic without the request timeout, for the same
+	// reason as streamingClientset: a watch is an open-ended response body.
+	streamingDynamic         dynamic.Interface
 	config                   *rest.Config
 	timeout                  time.Duration
 	executorFactory          executorFactoryFunc
@@ -112,10 +115,16 @@ func newClientFromConfig(config *rest.Config, timeout time.Duration) (*Client, e
 		return nil, fmt.Errorf("creating dynamic client: %w", err)
 	}
 
+	streamingDyn, err := dynamic.NewForConfig(streamingConfig)
+	if err != nil {
+		return nil, fmt.Errorf("creating streaming dynamic client: %w", err)
+	}
+
 	return &Client{
 		clientset:                clientset,
 		streamingClientset:       streamingClientset,
 		dynamic:                  dyn,
+		streamingDynamic:         streamingDyn,
 		config:                   config,
 		timeout:                  timeout,
 		executorFactory:          defaultExecutorFactory,

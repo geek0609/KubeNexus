@@ -195,7 +195,6 @@ fun DeploymentDetailScreen(
                         DeploymentStatusCard(
                             deployment = deployment,
                             details = uiState.details,
-                            lastRefreshedAt = uiState.lastRefreshedAt,
                             modifier = Modifier.fillMaxWidth(),
                         )
 

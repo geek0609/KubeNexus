@@ -8,7 +8,6 @@ import dev.hridaya.kubenexus.domain.model.ServiceSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.usecase.GetNamespacesUseCase
-import dev.hridaya.kubenexus.domain.usecase.ObserveLastSyncedUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveNamespaceFilterUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.SelectNamespacesUseCase
@@ -25,10 +24,14 @@ import dev.hridaya.kubenexus.presentation.testing.TestDispatcherProvider
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -60,6 +63,9 @@ class ResourceListViewModelTest {
         Dispatchers.resetMain()
     }
 
+    /** Stands in for the screen collecting the state; cancel it to leave the screen. */
+    private lateinit var screen: Job
+
     private fun vmTest(
         initialNamespace: String? = "team-a",
         cached: List<ServiceSummary> = emptyList(),
@@ -72,7 +78,6 @@ class ResourceListViewModelTest {
             initialNamespace = initialNamespace,
             observeResources = ObserveResourcesUseCase(resources),
             syncResources = SyncResourcesUseCase(resources),
-            observeLastSynced = ObserveLastSyncedUseCase(resources),
             getNamespaces = GetNamespacesUseCase(namespaces),
             observeNamespaceFilter = ObserveNamespaceFilterUseCase(filter),
             selectNamespaces = SelectNamespacesUseCase(filter),
@@ -82,6 +87,7 @@ class ResourceListViewModelTest {
             dispatcherProvider = TestDispatcherProvider(testDispatcher),
         )
         try {
+            screen = backgroundScope.launch { viewModel.uiState.collect {} }
             advanceUntilIdle()
             syncsOnOpen = resources.syncCalls.toList()
             resources.syncCalls.clear()
@@ -120,6 +126,19 @@ class ResourceListViewModelTest {
             assertEquals("ClusterIP", state.rows.first().badge)
             assertFalse(state.isLoading)
         }
+
+    @Test
+    fun `rows are only observed while the screen collects the state`() = vmTest { viewModel ->
+        resources.givenCached(ResourceKinds.Services, listOf(service("web")))
+        advanceUntilIdle()
+        assertTrue(resources.observerCount(ResourceKinds.Services) > 0)
+
+        screen.cancel()
+        advanceTimeBy(6_000)
+        runCurrent()
+
+        assertEquals(0, resources.observerCount(ResourceKinds.Services))
+    }
 
     @Test
     fun `opening with an empty cache syncs the namespace once`() = vmTest {
@@ -219,18 +238,6 @@ class ResourceListViewModelTest {
     }
 
     @Test
-    fun `the sync time only shows for a selection that has synced`() =
-        vmTest(cached = listOf(service("api", "team-b"))) { viewModel ->
-        viewModel.onAction(ResourceListUiAction.Refresh)
-        advanceUntilIdle()
-        assertTrue(viewModel.uiState.value.lastSyncedAt != null)
-
-        viewModel.onAction(ResourceListUiAction.SetNamespaces(setOf("team-b")))
-        runCurrent()
-        assertEquals(null, viewModel.uiState.value.lastSyncedAt)
-        }
-
-    @Test
     fun `a namespace that fails to sync is reported while the others show`() = vmTest { viewModel ->
         resources.givenCached(ResourceKinds.Services, listOf(service("web", "team-a")))
         viewModel.onAction(ResourceListUiAction.SetNamespaces(setOf("team-a", "team-b")))
@@ -310,8 +317,7 @@ class ResourceListViewModelTest {
                 initialNamespace = "team-a",
                 observeResources = ObserveResourcesUseCase(resources),
                 syncResources = SyncResourcesUseCase(resources),
-                observeLastSynced = ObserveLastSyncedUseCase(resources),
-                getNamespaces = GetNamespacesUseCase(namespaces),
+                    getNamespaces = GetNamespacesUseCase(namespaces),
                 observeNamespaceFilter = ObserveNamespaceFilterUseCase(filter),
                 selectNamespaces = SelectNamespacesUseCase(filter),
                 setNamespacePinned = SetNamespacePinnedUseCase(filter),
@@ -320,6 +326,7 @@ class ResourceListViewModelTest {
                 dispatcherProvider = TestDispatcherProvider(testDispatcher),
             )
             try {
+                backgroundScope.launch { viewModel.uiState.collect {} }
                 advanceUntilIdle()
                 resources.syncCalls.clear()
                 viewModel.onAction(ResourceListUiAction.Refresh)

@@ -10,13 +10,12 @@ import dev.hridaya.kubenexus.core.common.result.map
 import dev.hridaya.kubenexus.core.common.result.onSuccess
 import dev.hridaya.kubenexus.core.security.LogSanitizer
 import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridge
-import dev.hridaya.kubenexus.data.resource.CachedObject
+import dev.hridaya.kubenexus.data.nativebridge.WatchHandle
+import dev.hridaya.kubenexus.data.nativebridge.WatchListener
+import dev.hridaya.kubenexus.data.resource.LiveList
 import dev.hridaya.kubenexus.data.resource.ManifestParser
 import dev.hridaya.kubenexus.data.resource.ResourceCodec
 import dev.hridaya.kubenexus.data.resource.ResourceCodecRegistry
-import dev.hridaya.kubenexus.data.source.local.dao.ResourceCacheDao
-import dev.hridaya.kubenexus.data.source.local.entity.CachedResourceEntity
-import dev.hridaya.kubenexus.data.source.local.entity.SyncMetadataEntity
 import dev.hridaya.kubenexus.data.source.remote.dto.EventDto
 import dev.hridaya.kubenexus.data.source.remote.dto.EventListDto
 import dev.hridaya.kubenexus.data.source.remote.dto.K8sJson
@@ -26,10 +25,15 @@ import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
 import dev.hridaya.kubenexus.domain.model.resource.ResourceType
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.SerializationException
 import javax.inject.Inject
 
@@ -37,15 +41,19 @@ import javax.inject.Inject
  * The single [ResourceRepository] implementation for every kind.
  *
  * Per-kind knowledge lives in the [ResourceCodec]s held by [codecs]; this class
- * only moves JSON between the bridge, the cache and those codecs.
+ * only moves JSON between the bridge and those codecs. Nothing about a resource
+ * is stored: [observe] lists and then watches the cluster, see [LiveListFollower].
  */
 class ResourceRepositoryImpl @Inject constructor(
     private val clusterCalls: ClusterCallRunner,
     private val nativeBridge: KubeNexusNativeBridge,
-    private val cacheDao: ResourceCacheDao,
     private val codecs: ResourceCodecRegistry,
     private val dispatcherProvider: DispatcherProvider,
 ) : ResourceRepository {
+
+    /** Lists handed to [observe]rs by [sync], so a manual refresh also refreshes what is on screen. */
+    private val synced = MutableSharedFlow<SyncedList>(extraBufferCapacity = SYNCED_BUFFER)
+    private val lastSynced = MutableStateFlow<Map<String, Long>>(emptyMap())
 
     override fun <S : KubeObjectSummary> observe(
         clusterId: String?,
@@ -53,16 +61,23 @@ class ResourceRepositoryImpl @Inject constructor(
         scope: NamespaceScope,
     ): Flow<List<S>> {
         if (clusterId == null) return flowOf(emptyList())
-        val codec = codecs.codecFor(kind)
-        val resourceKey = kind.type.key
-        val payloads = when (val namespace = scope.namespaceFor(kind.type)) {
-            null -> cacheDao.observePayloads(clusterId, resourceKey)
-            else -> cacheDao.observePayloadsInNamespace(clusterId, resourceKey, namespace)
+        val namespace = scope.namespaceFor(kind.type)
+        val key = ListKey(clusterId, kind.type, namespace.orEmpty())
+        return channelFlow {
+            LiveListFollower(
+                codec = codecs.codecFor(kind),
+                list = { listLive(clusterId, kind, namespace) },
+                startWatch = { resourceVersion, listener ->
+                    watch(clusterId, kind.type, namespace, resourceVersion, listener)
+                },
+                adopted = synced.filter { it.key == key }.map {
+                    @Suppress("UNCHECKED_CAST")
+                    it.list as LiveList<S>
+                },
+                onListed = { stampSynced(clusterId, kind.type) },
+            ).run { send(it) }
         }
-        // Room re-emits on any write to the table.
-        return payloads
             .distinctUntilChanged()
-            .map { rows -> rows.mapNotNull { payload -> codec.summaryFromCacheOrNull(payload) } }
             .flowOn(dispatcherProvider.io)
     }
 
@@ -70,19 +85,52 @@ class ResourceRepositoryImpl @Inject constructor(
         clusterId: String?,
         kind: ResourceKind<*, *>,
         scope: NamespaceScope,
-    ): Result<Unit> =
-        clusterCalls.run(clusterId, "Failed to sync ${kind.type.plural}") { cluster ->
-            val namespace = scope.namespaceFor(kind.type)
-            nativeBridge.listResources(cluster.kubeconfig, kind.type, namespace.orEmpty())
-                .map { listJson -> codecs.codecFor(kind).decodeForCache(listJson) }
-                .onSuccess { objects -> replaceCache(cluster.id, kind.type, namespace, objects) }
-                .map { }
-        }
+    ): Result<Unit> {
+        val namespace = scope.namespaceFor(kind.type)
+        return listLive(clusterId, kind, namespace)
+            .onSuccess { list ->
+                stampSynced(clusterId.orEmpty(), kind.type)
+                synced.tryEmit(SyncedList(ListKey(clusterId.orEmpty(), kind.type, namespace.orEmpty()), list))
+            }
+            .map { }
+    }
 
     override fun observeLastSynced(clusterId: String?, kind: ResourceKind<*, *>): Flow<Long?> {
         if (clusterId == null) return flowOf(null)
-        return cacheDao.observeLastSynced(syncKey(clusterId, kind.type))
-            .flowOn(dispatcherProvider.io)
+        val key = syncKey(clusterId, kind.type)
+        return lastSynced.map { it[key] }.distinctUntilChanged()
+    }
+
+    private suspend fun <S : KubeObjectSummary> listLive(
+        clusterId: String?,
+        kind: ResourceKind<S, *>,
+        namespace: String?,
+    ): Result<LiveList<S>> =
+        clusterCalls.run(clusterId, "Failed to sync ${kind.type.plural}") { cluster ->
+            nativeBridge.listResources(cluster.kubeconfig, kind.type, namespace.orEmpty())
+                .map { listJson -> codecs.codecFor(kind).decodeList(listJson) }
+        }
+
+    private suspend fun watch(
+        clusterId: String,
+        type: ResourceType,
+        namespace: String?,
+        resourceVersion: String,
+        listener: WatchListener,
+    ): Result<WatchHandle> =
+        clusterCalls.run(clusterId, "Failed to watch ${type.plural}") { cluster ->
+            nativeBridge.watchResources(
+                cluster.kubeconfig,
+                type,
+                namespace.orEmpty(),
+                resourceVersion,
+                listener
+            )
+        }
+
+    private fun stampSynced(clusterId: String, type: ResourceType) {
+        val now = System.currentTimeMillis()
+        lastSynced.update { it + (syncKey(clusterId, type) to now) }
     }
 
     override suspend fun <S : KubeObjectSummary> list(
@@ -123,17 +171,7 @@ class ResourceRepositoryImpl @Inject constructor(
         name: String,
     ): Result<Unit> =
         clusterCalls.run(clusterId, "Failed to delete ${kind.type.kind} '$name'") { cluster ->
-            nativeBridge.deleteResource(cluster.kubeconfig, kind.type, namespace, name).onSuccess {
-                val cachedNamespace = if (kind.type.namespaced) namespace else ""
-                cacheDao.deleteById(
-                    CachedResourceEntity.idOf(
-                        cluster.id,
-                        kind.type.key,
-                        cachedNamespace,
-                        name
-                    )
-                )
-            }
+            nativeBridge.deleteResource(cluster.kubeconfig, kind.type, namespace, name)
         }
 
     override suspend fun patch(
@@ -175,42 +213,6 @@ class ResourceRepositoryImpl @Inject constructor(
             }
         }
 
-    private suspend fun replaceCache(
-        clusterId: String,
-        type: ResourceType,
-        namespace: String?,
-        objects: List<CachedObject>,
-    ) {
-        val now = System.currentTimeMillis()
-        cacheDao.replace(
-            clusterId = clusterId,
-            resourceKey = type.key,
-            namespace = namespace,
-            rows = objects.map { cached ->
-                CachedResourceEntity(
-                    id = CachedResourceEntity.idOf(
-                        clusterId,
-                        type.key,
-                        cached.namespace,
-                        cached.name
-                    ),
-                    clusterId = clusterId,
-                    resourceKey = type.key,
-                    namespace = cached.namespace,
-                    name = cached.name,
-                    payload = cached.payload,
-                    lastUpdated = now,
-                )
-            },
-            syncMetadata = SyncMetadataEntity(
-                key = syncKey(clusterId, type),
-                clusterId = clusterId,
-                resourceType = type.key,
-                lastRefreshedAt = now,
-            ),
-        )
-    }
-
     /**
      * Events are a separate, field-selected list. Failing to load them must not
      * lose the object itself, which is the primary payload.
@@ -241,21 +243,6 @@ class ResourceRepositoryImpl @Inject constructor(
             }
         }
 
-    /**
-     * A row written by an older projection can stop decoding after an update.
-     * It is skipped rather than failing the whole list; the next sync rewrites it.
-     */
-    private fun <S : KubeObjectSummary> ResourceCodec<S, *>.summaryFromCacheOrNull(payload: String): S? =
-        try {
-            summaryFromCache(payload)
-        } catch (e: SerializationException) {
-            Log.w(
-                TAG,
-                "Skipping unreadable cached ${kind.type.plural}: ${LogSanitizer.sanitize(e.message)}"
-            )
-            null
-        }
-
     /** The namespace to list, or null for every namespace (always so for cluster-scoped types). */
     private fun NamespaceScope.namespaceFor(type: ResourceType): String? = when {
         !type.namespaced -> null
@@ -265,7 +252,12 @@ class ResourceRepositoryImpl @Inject constructor(
 
     private fun syncKey(clusterId: String, type: ResourceType): String = "${clusterId}_${type.key}"
 
+    private data class ListKey(val clusterId: String, val type: ResourceType, val namespace: String)
+
+    private class SyncedList(val key: ListKey, val list: LiveList<*>)
+
     private companion object {
         const val TAG = "$APP_LOG_TAG_PREFIX/ResourceRepositoryImpl"
+        const val SYNCED_BUFFER = 16
     }
 }

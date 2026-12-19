@@ -61,10 +61,7 @@ fun DescribeTabContent(
         modifier = modifier.fillMaxSize(),
     ) {
         item {
-            PodStatusCard(
-                details = details,
-                lastRefreshedAt = uiState.lastRefreshedAt,
-            )
+            PodStatusCard(details = details)
         }
 
         if (details.initContainers.isNotEmpty()) {

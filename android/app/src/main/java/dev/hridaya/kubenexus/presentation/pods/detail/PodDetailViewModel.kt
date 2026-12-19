@@ -382,7 +382,6 @@ class PodDetailViewModel @AssistedInject constructor(
                         it.copy(
                             isLoading = false,
                             isRefreshing = false,
-                            lastRefreshedAt = System.currentTimeMillis(),
                             podDetails = details,
                             selectedContainer = it.selectedContainer ?: defaultContainer,
                         )

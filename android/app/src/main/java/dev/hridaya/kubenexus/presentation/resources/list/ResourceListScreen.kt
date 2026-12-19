@@ -37,7 +37,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.hridaya.kubenexus.core.common.util.TimeFormatter
 import dev.hridaya.kubenexus.presentation.common.components.NamespaceChipRow
 import dev.hridaya.kubenexus.presentation.common.components.NamespaceFilterButton
 import dev.hridaya.kubenexus.presentation.common.components.NamespaceFilterSheet
@@ -117,8 +116,7 @@ fun ResourceListScreen(
             uiState.rows.isNotEmpty() && visibleRows.isNotEmpty()
     val subtitle = buildString {
         if (uiState.isOffline) append("Offline \u00b7 ")
-        append("${visibleRows.size} ${presentation.title.lowercase()} \u00b7 ")
-        append(TimeFormatter.formatLastRefreshed(uiState.lastSyncedAt))
+        append("${visibleRows.size} ${presentation.title.lowercase()}")
     }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -297,7 +295,7 @@ private fun ResourceListScreenPreview() {
         ResourceListScreen(
             presentation = ServicesPresentation,
             uiState = ResourceListUiState(
-                isCacheLoaded = true,
+                isLoaded = true,
                 rows = listOf(
                     ResourceRow(
                         id = "default_web",

@@ -19,7 +19,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.core.common.util.TimeFormatter
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
 import dev.hridaya.kubenexus.ui.theme.FullShape
 
@@ -27,7 +26,6 @@ import dev.hridaya.kubenexus.ui.theme.FullShape
 internal fun ServiceOverviewCard(
     service: ServiceDetails,
     modifier: Modifier = Modifier,
-    lastRefreshedAt: Long? = null,
 ) {
     Card(
         shape = MaterialTheme.shapes.large,
@@ -90,25 +88,12 @@ internal fun ServiceOverviewCard(
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = DateUtils.getRelativeTimeSpanString(service.creationTimestampMillis)
-                        .toString(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (lastRefreshedAt != null) {
-                    Text(
-                        text = TimeFormatter.formatLastRefreshed(lastRefreshedAt),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            Text(
+                text = DateUtils.getRelativeTimeSpanString(service.creationTimestampMillis)
+                    .toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

@@ -23,7 +23,7 @@ data class ResourceType(
     val apiVersion: String
         get() = if (group.isEmpty()) version else "$group/$version"
 
-    /** Stable identifier such as "apps/v1/deployments", used for cache rows and navigation. */
+    /** Stable identifier such as "apps/v1/deployments", used for sync keys and navigation. */
     val key: String
         get() = "$apiVersion/$plural"
 }

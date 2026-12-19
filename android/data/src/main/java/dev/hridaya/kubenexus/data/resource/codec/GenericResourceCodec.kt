@@ -21,7 +21,7 @@ import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import java.util.Base64
 
-/** The list projection of a generic kind: metadata only, so nothing else is ever cached. */
+/** The list projection of a generic kind: metadata only, so nothing else is ever held. */
 @Serializable
 data class GenericObjectDto(
     override val metadata: ObjectMetaDto = ObjectMetaDto(),
@@ -34,7 +34,7 @@ data class GenericObjectDto(
  *
  * A sensitive kind ([GenericKind.sensitive]) holds credentials: its `data` is base64, its
  * values are marked for hiding by the UI, and, as the list DTO has no `data` field, they
- * never reach the cache.
+ * never reach a list.
  */
 class GenericResourceCodec(
     private val genericKind: GenericKind,

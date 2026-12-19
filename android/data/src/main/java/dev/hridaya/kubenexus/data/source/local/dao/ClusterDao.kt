@@ -48,9 +48,6 @@ abstract class ClusterDao {
     @Query("DELETE FROM sync_metadata WHERE clusterId = :id")
     abstract suspend fun deleteSyncMetadataForCluster(id: String)
 
-    @Query("DELETE FROM cached_resources WHERE clusterId = :id")
-    abstract suspend fun deleteCachedResourcesForCluster(id: String)
-
     /**
      * Removes a cluster and everything cached against it.
      *
@@ -65,16 +62,12 @@ abstract class ClusterDao {
         deleteExplainedResourcesForCluster(id)
         deleteAPIResourcesForCluster(id)
         deleteNamespacesForCluster(id)
-        deleteCachedResourcesForCluster(id)
         deleteSyncMetadataForCluster(id)
         deleteCluster(id)
     }
 
     @Query("DELETE FROM namespaces")
     abstract suspend fun deleteAllNamespaces()
-
-    @Query("DELETE FROM cached_resources")
-    abstract suspend fun deleteAllCachedResources()
 
     @Query("DELETE FROM api_resources")
     abstract suspend fun deleteAllAPIResources()
@@ -89,13 +82,12 @@ abstract class ClusterDao {
     abstract suspend fun deleteAllSyncMetadata()
 
     /**
-     * Removes everything cached from every cluster (workloads, discovery, explains, schemas
+     * Removes everything cached from every cluster (namespaces, discovery, explains, schemas
      * and sync timestamps) and keeps the clusters themselves, credentials included. It is
      * all re-fetched on the next refresh.
      */
     @Transaction
     open suspend fun clearCachedData() {
-        deleteAllCachedResources()
         deleteAllNamespaces()
         deleteAllAPIResources()
         deleteAllExplainedResources()

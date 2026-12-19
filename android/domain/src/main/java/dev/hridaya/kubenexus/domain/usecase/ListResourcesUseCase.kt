@@ -8,7 +8,7 @@ import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import javax.inject.Inject
 
 /**
- * Lists live objects of one kind, bypassing the cache. [matchLabels] narrows the
+ * Lists live objects of one kind, without watching it. [matchLabels] narrows the
  * list the way a Deployment or Service selects its pods.
  */
 class ListResourcesUseCase @Inject constructor(

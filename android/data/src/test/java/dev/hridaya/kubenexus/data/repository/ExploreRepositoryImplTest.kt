@@ -330,13 +330,11 @@ class ExploreRepositoryImplTest {
             notifyChanges()
         }
 
-        override suspend fun deleteCachedResourcesForCluster(id: String) = Unit
         override suspend fun deleteNamespacesForCluster(id: String) = Unit
         override suspend fun deleteAPIResourcesForCluster(id: String) = Unit
         override suspend fun deleteExplainedResourcesForCluster(id: String) = Unit
         override suspend fun deleteOpenApiSchemaForCluster(id: String) = Unit
         override suspend fun deleteSyncMetadataForCluster(id: String) = Unit
-        override suspend fun deleteAllCachedResources() = Unit
         override suspend fun deleteAllNamespaces() = Unit
         override suspend fun deleteAllAPIResources() = Unit
         override suspend fun deleteAllExplainedResources() = Unit

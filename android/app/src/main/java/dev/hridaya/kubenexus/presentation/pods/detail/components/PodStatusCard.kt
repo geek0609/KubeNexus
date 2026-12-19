@@ -28,7 +28,6 @@ import dev.hridaya.kubenexus.ui.theme.LocalStatusColors
 @Composable
 internal fun PodStatusCard(
     details: PodDetails,
-    lastRefreshedAt: Long?,
     modifier: Modifier = Modifier,
 ) {
     val statusColors = LocalStatusColors.current
@@ -75,12 +74,6 @@ internal fun PodStatusCard(
             DetailItem("Host IP", details.hostIp ?: "Pending")
             DetailItem("Restart Policy", details.restartPolicy ?: "Always")
             DetailItem("Start Time", TimeFormatter.formatIsoToLocal(details.startTime))
-            if (lastRefreshedAt != null) {
-                DetailItem(
-                    "Last Refreshed",
-                    TimeFormatter.formatLastRefreshed(lastRefreshedAt),
-                )
-            }
         }
     }
 }

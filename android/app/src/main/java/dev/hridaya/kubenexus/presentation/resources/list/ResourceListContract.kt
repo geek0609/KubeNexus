@@ -9,27 +9,26 @@ data class ResourceListUiState(
     val selectedNamespaces: Set<String> = emptySet(),
     val pinnedNamespaces: Set<String> = emptySet(),
     val showSystemNamespaces: Boolean = false,
-    val lastSyncedAt: Long? = null,
-    val isCacheLoaded: Boolean = false,
+    val isLoaded: Boolean = false,
     val isSyncing: Boolean = false,
     val syncFailed: Boolean = false,
-    /** Namespaces whose last sync failed; rows from the cache may still be on screen. */
+    /** Namespaces whose last sync failed; rows already listed may still be on screen. */
     val failedSyncCount: Int = 0,
     val isOffline: Boolean = false,
 ) {
-    /** Nothing to show yet: the cache is still loading, or empty while a sync runs. */
+    /** Nothing to show yet: the first list is still loading, or empty while a sync runs. */
     val isLoading: Boolean
-        get() = rows.isEmpty() && (!isCacheLoaded || isSyncing)
+        get() = rows.isEmpty() && (!isLoaded || isSyncing)
 
     /** A sync is refreshing rows that are already on screen. */
     val isRefreshing: Boolean
         get() = isSyncing && rows.isNotEmpty()
 
-    /** The last sync failed and nothing is cached to fall back on. */
+    /** The last sync failed and nothing was listed to fall back on. */
     val showsSyncError: Boolean
         get() = syncFailed && rows.isEmpty() && !isSyncing
 
-    /** Some namespaces failed to refresh while rows from the cache are still shown. */
+    /** Some namespaces failed to refresh while rows already listed are still shown. */
     val syncIssue: String?
         get() = when {
             failedSyncCount == 0 || showsSyncError -> null

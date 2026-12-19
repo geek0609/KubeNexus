@@ -9,7 +9,7 @@ import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import javax.inject.Inject
 
 /**
- * Starts a rolling restart of a Deployment, then refreshes the cached
+ * Starts a rolling restart of a Deployment, then relists the
  * Deployments of its namespace. A failed refresh does not fail the restart.
  */
 class RestartDeploymentUseCase @Inject constructor(

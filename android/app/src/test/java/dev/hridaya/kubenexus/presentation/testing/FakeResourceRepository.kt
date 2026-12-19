@@ -67,6 +67,9 @@ class FakeResourceRepository : ResourceRepository {
     val createCalls = mutableListOf<CreateCall>()
     val patchCalls = mutableListOf<PatchCall>()
 
+    /** How many collectors currently observe [kind], whatever the scope. */
+    fun observerCount(kind: ResourceKind<*, *>): Int = cacheOf(kind).subscriptionCount.value
+
     fun <S : KubeObjectSummary> givenCached(kind: ResourceKind<S, *>, items: List<S>) {
         cacheOf(kind).value = items
     }

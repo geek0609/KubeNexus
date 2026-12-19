@@ -16,7 +16,6 @@ import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.ListResourcesUseCase
-import dev.hridaya.kubenexus.domain.usecase.ObserveResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.RestartDeploymentUseCase
 import dev.hridaya.kubenexus.domain.usecase.ScaleDeploymentUseCase
 import dev.hridaya.kubenexus.presentation.testing.FakeClusterRepository
@@ -130,7 +129,6 @@ class DeploymentDetailViewModelTest {
             ),
             describeResource = DescribeResourceUseCase(resources),
             listResources = ListResourcesUseCase(resources),
-            observeResources = ObserveResourcesUseCase(resources),
             deleteResource = DeleteResourceUseCase(resources),
             scaleDeploymentUseCase = ScaleDeploymentUseCase(fakeDeploymentRepository, resources),
             restartDeploymentUseCase = RestartDeploymentUseCase(
@@ -142,14 +140,12 @@ class DeploymentDetailViewModelTest {
         )
     }
 
-    /** The cached rows and the live list agree, as they do after a sync. */
     private fun givenDeployments(vararg deployments: DeploymentSummary) {
-        resources.givenCached(ResourceKinds.Deployments, deployments.toList())
         resources.givenList(ResourceKinds.Deployments, Result.Success(deployments.toList()))
     }
 
     @Test
-    fun `loads cached summary immediately from Room stream and fetches live details`() =
+    fun `loads the live summary and details`() =
         runTest(testDispatcher) {
             givenDeployments(sampleSummary)
             resources.givenDescribe(ResourceKinds.Deployments, Result.Success(sampleDetails))
@@ -346,15 +342,13 @@ class DeploymentDetailViewModelTest {
     }
 
     @Test
-    fun `refresh action triggers reload and updates lastRefreshedAt`() = runTest(testDispatcher) {
+    fun `refresh action triggers reload`() = runTest(testDispatcher) {
         givenDeployments(sampleSummary)
         resources.givenDescribe(ResourceKinds.Deployments, Result.Success(sampleDetails))
 
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        val initialRefreshedAt = viewModel.uiState.value.lastRefreshedAt
-        assertTrue(initialRefreshedAt != null && initialRefreshedAt > 0)
         val requestsBeforeRefresh = resources.describeCalls.size
         resources.givenDescribe(
             ResourceKinds.Deployments,
@@ -367,8 +361,6 @@ class DeploymentDetailViewModelTest {
         // Refresh must fetch again and show what it fetched, not just keep the old state.
         assertEquals(requestsBeforeRefresh + 1, resources.describeCalls.size)
         assertEquals(1, viewModel.uiState.value.details?.readyReplicas)
-        val refreshedAt = viewModel.uiState.value.lastRefreshedAt
-        assertTrue(refreshedAt != null && refreshedAt >= initialRefreshedAt!!)
         assertFalse(viewModel.uiState.value.isRefreshing)
 
         viewModel.viewModelScope.cancel()

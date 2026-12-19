@@ -190,7 +190,6 @@ fun ServiceDetailScreen(
                     else -> uiState.service?.let { service ->
                         ServiceDetailContent(
                             service = service,
-                            lastRefreshedAt = uiState.lastRefreshedAt,
                             staleNotice = uiState.staleNotice,
                             forwards = portForwardUiState.activeForwards,
                             onPortForwardStop = onPortForwardStop,
@@ -227,7 +226,6 @@ private fun ServiceDetailContent(
     modifier: Modifier = Modifier,
     forwards: List<ActivePortForward> = emptyList(),
     onPortForwardStop: (handleId: String) -> Unit = {},
-    lastRefreshedAt: Long? = null,
     staleNotice: String? = null,
 ) {
     Column(
@@ -247,7 +245,6 @@ private fun ServiceDetailContent(
 
         ServiceOverviewCard(
             service = service,
-            lastRefreshedAt = lastRefreshedAt,
             modifier = Modifier.fillMaxWidth(),
         )
 

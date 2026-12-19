@@ -7,17 +7,22 @@ import dev.hridaya.kubenexus.data.resource.ResourceCodecRegistry
 import dev.hridaya.kubenexus.data.resource.codec.DeploymentCodec
 import dev.hridaya.kubenexus.data.resource.codec.PodCodec
 import dev.hridaya.kubenexus.data.resource.codec.ServiceCodec
-import dev.hridaya.kubenexus.data.source.local.entity.CachedResourceEntity
 import dev.hridaya.kubenexus.data.testing.InMemoryClusterDao
-import dev.hridaya.kubenexus.data.testing.InMemoryResourceCacheDao
 import dev.hridaya.kubenexus.data.testing.RecordingResourceBridge
 import dev.hridaya.kubenexus.data.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
+import dev.hridaya.kubenexus.domain.model.ServiceSummary
+import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
+import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -29,7 +34,6 @@ class ResourceRepositoryImplTest {
     private val testDispatcher = StandardTestDispatcher()
     private val encryptor = AesGcmKubeconfigEncryptor(AesGcmKubeconfigEncryptor.generateKey())
     private val clusterDao = InMemoryClusterDao()
-    private val cacheDao = InMemoryResourceCacheDao()
     private val bridge = RecordingResourceBridge()
 
     private val repository = ResourceRepositoryImpl(
@@ -39,7 +43,6 @@ class ResourceRepositoryImplTest {
             TestDispatcherProvider(testDispatcher)
         ),
         nativeBridge = bridge,
-        cacheDao = cacheDao,
         codecs = ResourceCodecRegistry(setOf(PodCodec, DeploymentCodec, ServiceCodec)),
         dispatcherProvider = TestDispatcherProvider(testDispatcher),
     )
@@ -48,6 +51,27 @@ class ResourceRepositoryImplTest {
         clusterDao.seed(id = CLUSTER, rawKubeconfig = encryptor.encrypt(KUBECONFIG))
 
     // region sync and observe
+
+    private fun TestScope.collect(
+        scope: NamespaceScope = NamespaceScope.All,
+        kind: ResourceKind<*, *> = ResourceKinds.Services,
+    ): List<List<String>> {
+        val emissions = mutableListOf<List<String>>()
+        backgroundScope.launch {
+            repository.observe(CLUSTER, kind as ResourceKind<KubeObjectSummary, *>, scope)
+                .collect { emissions += it.map(KubeObjectSummary::name) }
+        }
+        runCurrent()
+        return emissions
+    }
+
+    private fun event(type: String, name: String, version: String, namespace: String = "web") =
+        type to """{"metadata":{"name":"$name","namespace":"$namespace","resourceVersion":"$version"}}"""
+
+    private fun RecordingResourceBridge.emit(vararg events: Pair<String, String>, watch: Int = -1) {
+        val listener = watches[if (watch < 0) watches.lastIndex else watch].listener
+        events.forEach { (type, json) -> listener.onEvent(type, json) }
+    }
 
     @Test
     fun `sync fails when no cluster is selected`() = runTest(testDispatcher) {
@@ -71,16 +95,25 @@ class ResourceRepositoryImplTest {
         }
 
     @Test
-    fun `synced objects are observed as summaries`() = runTest(testDispatcher) {
+    fun `observe emits the listed objects ordered by namespace then name`() =
+        runTest(testDispatcher) {
+            givenCluster()
+            bridge.listResult = Result.Success(SERVICES_JSON)
+
+            val emissions = collect()
+
+            // "api" is in team-a, which sorts before web.
+            assertEquals(listOf(listOf("api", "nginx")), emissions)
+        }
+
+    @Test
+    fun `observe decodes the summary of a listed object`() = runTest(testDispatcher) {
         givenCluster()
         bridge.listResult = Result.Success(SERVICES_JSON)
 
-        repository.sync(CLUSTER, ResourceKinds.Services, NamespaceScope.All)
         val services =
             repository.observe(CLUSTER, ResourceKinds.Services, NamespaceScope.All).first()
 
-        // Cached rows come back ordered by namespace, then name.
-        assertEquals(listOf("api", "nginx"), services.map { it.name })
         val nginx = services.single { it.name == "nginx" }
         assertEquals("web", nginx.namespace)
         assertEquals("10.96.0.10", nginx.clusterIP)
@@ -99,49 +132,232 @@ class ResourceRepositoryImplTest {
     }
 
     @Test
-    fun `objects without a namespace are cached in default`() = runTest(testDispatcher) {
+    fun `observe watches from the version of the list it showed`() = runTest(testDispatcher) {
+        givenCluster()
+        bridge.listResult = Result.Success(SERVICES_JSON)
+
+        collect(NamespaceScope.Only("web"))
+
+        val (list, watch) = bridge.calls
+        assertEquals("list", list.operation)
+        assertEquals("watch", watch.operation)
+        assertEquals("web", watch.namespace)
+        assertEquals("42", watch.resourceVersion)
+        assertEquals(KUBECONFIG, watch.kubeconfig)
+    }
+
+    @Test
+    fun `watch events add and remove objects`() = runTest(testDispatcher) {
+        givenCluster()
+        bridge.listResult = Result.Success(SERVICES_JSON)
+        val emissions = collect()
+
+        bridge.emit(event("ADDED", "web-2", "43"))
+        runCurrent()
+        bridge.emit(event("DELETED", "nginx", "44"))
+        runCurrent()
+
+        assertEquals(
+            listOf(
+                listOf("api", "nginx"),
+                listOf("api", "nginx", "web-2"),
+                listOf("api", "web-2"),
+            ),
+            emissions,
+        )
+    }
+
+    @Test
+    fun `a modified event replaces the object's summary`() = runTest(testDispatcher) {
+        givenCluster()
+        bridge.listResult = Result.Success(SERVICES_JSON)
+        val latest = mutableListOf<ServiceSummary>()
+        backgroundScope.launch {
+            repository.observe(CLUSTER, ResourceKinds.Services, NamespaceScope.All)
+                .collect { latest.clear(); latest += it }
+        }
+        runCurrent()
+
+        bridge.emit(
+            "MODIFIED" to """{"metadata":{"name":"nginx","namespace":"web","resourceVersion":"43"},
+                "spec":{"clusterIP":"10.96.9.9"}}""",
+        )
+        runCurrent()
+
+        assertEquals(listOf("api", "nginx"), latest.map { it.name })
+        assertEquals("10.96.9.9", latest.single { it.name == "nginx" }.clusterIP)
+    }
+
+    @Test
+    fun `events that arrive together are published once`() = runTest(testDispatcher) {
+        givenCluster()
+        bridge.listResult = Result.Success(SERVICES_JSON)
+        val emissions = collect()
+
+        bridge.emit(event("ADDED", "a", "43"), event("ADDED", "b", "44"))
+        runCurrent()
+
+        assertEquals(
+            listOf(listOf("api", "nginx"), listOf("api", "a", "b", "nginx")),
+            emissions,
+        )
+    }
+
+    @Test
+    fun `a watch the server closes resumes from the last version without relisting`() =
+        runTest(testDispatcher) {
+            givenCluster()
+            bridge.listResult = Result.Success(SERVICES_JSON)
+            collect()
+            bridge.emit(event("ADDED", "web-2", "43"))
+            bridge.emit("BOOKMARK" to """{"metadata":{"resourceVersion":"50"}}""")
+            runCurrent()
+
+            bridge.watches.last().listener.onDone()
+            advanceTimeBy(2_000)
+            runCurrent()
+
+            assertEquals(listOf("list", "watch", "watch"), bridge.calls.map { it.operation })
+            assertEquals("50", bridge.calls.last().resourceVersion)
+        }
+
+    @Test
+    fun `a failed watch relists and shows what changed meanwhile`() = runTest(testDispatcher) {
+        givenCluster()
+        bridge.listResult = Result.Success(SERVICES_JSON)
+        val emissions = collect()
+
+        bridge.listResult = Result.Success(
+            """{"metadata":{"resourceVersion":"99"},"items":[
+                {"metadata":{"name":"fresh","namespace":"web"}}]}""",
+        )
+        bridge.watches.last().listener.onError("too old resource version: 42")
+        advanceTimeBy(2_000)
+        runCurrent()
+
+        assertEquals(listOf("list", "watch", "list", "watch"), bridge.calls.map { it.operation })
+        assertEquals("99", bridge.calls.last().resourceVersion)
+        assertEquals(listOf("fresh"), emissions.last())
+    }
+
+    @Test
+    fun `an event that cannot be read relists`() = runTest(testDispatcher) {
+        givenCluster()
+        bridge.listResult = Result.Success(SERVICES_JSON)
+        collect()
+
+        bridge.watches.last().listener.onEvent("ADDED", "not json")
+        advanceTimeBy(2_000)
+        runCurrent()
+
+        assertEquals(listOf("list", "watch", "list", "watch"), bridge.calls.map { it.operation })
+    }
+
+    @Test
+    fun `a list that fails shows an empty list once and keeps retrying`() =
+        runTest(testDispatcher) {
+            givenCluster()
+            bridge.listResult = Result.Error(AppError.Unknown("no route to host"))
+            val emissions = collect()
+
+            advanceTimeBy(10_000)
+            runCurrent()
+            assertEquals(listOf(emptyList<String>()), emissions)
+            assertTrue(bridge.calls.count { it.operation == "list" } > 1)
+
+            bridge.listResult = Result.Success(SERVICES_JSON)
+            advanceTimeBy(70_000)
+            runCurrent()
+
+            assertEquals(listOf("api", "nginx"), emissions.last())
+        }
+
+    @Test
+    fun `a manual sync is taken at once while the list is backing off`() =
+        runTest(testDispatcher) {
+            givenCluster()
+            bridge.listResult = Result.Error(AppError.Unknown("no route to host"))
+            val emissions = collect()
+            advanceTimeBy(5_000)
+            runCurrent()
+
+            bridge.listResult = Result.Success(SERVICES_JSON)
+            repository.sync(CLUSTER, ResourceKinds.Services, NamespaceScope.All)
+            runCurrent()
+
+            assertEquals(listOf("api", "nginx"), emissions.last())
+            assertEquals("42", bridge.calls.last().resourceVersion)
+            assertEquals("watch", bridge.calls.last().operation)
+        }
+
+    @Test
+    fun `stopping collection stops the watch`() = runTest(testDispatcher) {
+        givenCluster()
+        bridge.listResult = Result.Success(SERVICES_JSON)
+        val job = backgroundScope.launch {
+            repository.observe(CLUSTER, ResourceKinds.Services, NamespaceScope.All).collect {}
+        }
+        runCurrent()
+        val watch = bridge.watches.single()
+
+        job.cancel()
+        runCurrent()
+
+        assertTrue(watch.cancelled)
+    }
+
+    @Test
+    fun `a manual sync refreshes what is being observed`() = runTest(testDispatcher) {
+        givenCluster()
+        bridge.listResult = Result.Success(SERVICES_JSON)
+        val emissions = collect()
+
+        bridge.listResult = Result.Success(
+            """{"metadata":{"resourceVersion":"77"},"items":[
+                {"metadata":{"name":"only","namespace":"web"}}]}""",
+        )
+        repository.sync(CLUSTER, ResourceKinds.Services, NamespaceScope.All)
+        runCurrent()
+
+        assertEquals(listOf("only"), emissions.last())
+        assertTrue(bridge.watches.first().cancelled)
+        assertEquals("77", bridge.calls.last().resourceVersion)
+    }
+
+    @Test
+    fun `objects without a namespace are listed in default`() = runTest(testDispatcher) {
         givenCluster()
         bridge.listResult = Result.Success("""{"items":[{"metadata":{"name":"orphan"}}]}""")
 
-        repository.sync(CLUSTER, ResourceKinds.Services, NamespaceScope.All)
-
-        val cached =
+        val listed =
             repository.observe(CLUSTER, ResourceKinds.Services, NamespaceScope.Only("default"))
                 .first()
-        assertEquals("orphan", cached.single().name)
+
+        assertEquals("orphan", listed.single().name)
     }
 
     @Test
-    fun `syncing one namespace replaces only that namespace's rows`() = runTest(testDispatcher) {
+    fun `kinds are watched apart from each other`() = runTest(testDispatcher) {
         givenCluster()
         bridge.listResult = Result.Success(SERVICES_JSON)
-        repository.sync(CLUSTER, ResourceKinds.Services, NamespaceScope.All)
+        val services = collect()
 
-        // "nginx" is gone from web; team-a's "api" was not part of this sync.
-        bridge.listResult = Result.Success("""{"items":[]}""")
-        repository.sync(CLUSTER, ResourceKinds.Services, NamespaceScope.Only("web"))
+        bridge.emit(event("ADDED", "web-2", "43"), watch = 0)
+        runCurrent()
+        val deployments = collect(kind = ResourceKinds.Deployments)
 
-        val services =
-            repository.observe(CLUSTER, ResourceKinds.Services, NamespaceScope.All).first()
-        assertEquals(listOf("api"), services.map { it.name })
-        assertEquals("web", bridge.calls.last().namespace)
-    }
-
-    @Test
-    fun `kinds are cached apart from each other`() = runTest(testDispatcher) {
-        givenCluster()
-        bridge.listResult = Result.Success(SERVICES_JSON)
-        repository.sync(CLUSTER, ResourceKinds.Services, NamespaceScope.All)
-
-        val deployments =
-            repository.observe(CLUSTER, ResourceKinds.Deployments, NamespaceScope.All).first()
-
-        assertTrue(deployments.isEmpty())
+        assertEquals(2, services.size)
+        assertEquals(listOf(listOf("api", "nginx")), deployments)
+        assertEquals(
+            listOf(ResourceKinds.Services.type, ResourceKinds.Deployments.type),
+            bridge.watches.indices.map { bridge.calls.filter { c -> c.operation == "watch" }[it].type },
+        )
     }
 
     @Test
     fun `sync records the time it finished`() = runTest(testDispatcher) {
         givenCluster()
+        assertEquals(null, repository.observeLastSynced(CLUSTER, ResourceKinds.Pods).first())
 
         repository.sync(CLUSTER, ResourceKinds.Pods, NamespaceScope.All)
 
@@ -149,45 +365,18 @@ class ResourceRepositoryImplTest {
     }
 
     @Test
-    fun `a failed sync leaves the cache and its sync time untouched`() = runTest(testDispatcher) {
-        givenCluster()
-        bridge.listResult =
-            Result.Error(AppError.Unknown("services denied: token: secret-token-12345 rejected"))
-
-        val result = repository.sync(CLUSTER, ResourceKinds.Services, NamespaceScope.All)
-
-        val error = (result as Result.Error).error
-        assertTrue(error is AppError.Network)
-        assertEquals("services denied: token: [REDACTED] rejected", error.message)
-        assertTrue(cacheDao.rows.value.isEmpty())
-        assertEquals(null, repository.observeLastSynced(CLUSTER, ResourceKinds.Services).first())
-    }
-
-    @Test
-    fun `an unreadable cached row is skipped rather than failing the list`() =
+    fun `a failed sync reports the sanitized error and records no sync time`() =
         runTest(testDispatcher) {
             givenCluster()
-            bridge.listResult = Result.Success(SERVICES_JSON)
-            repository.sync(CLUSTER, ResourceKinds.Services, NamespaceScope.All)
-            val key = ResourceKinds.Services.type.key
-            cacheDao.upsert(
-                listOf(
-                    CachedResourceEntity(
-                        id = CachedResourceEntity.idOf(CLUSTER, key, "web", "broken"),
-                        clusterId = CLUSTER,
-                        resourceKey = key,
-                        namespace = "web",
-                        name = "broken",
-                        payload = "not json",
-                        lastUpdated = 0L,
-                    ),
-                ),
-            )
+            bridge.listResult =
+                Result.Error(AppError.Unknown("services denied: token: secret-token-12345 rejected"))
 
-            val services =
-                repository.observe(CLUSTER, ResourceKinds.Services, NamespaceScope.All).first()
+            val result = repository.sync(CLUSTER, ResourceKinds.Services, NamespaceScope.All)
 
-            assertEquals(listOf("api", "nginx"), services.map { it.name })
+            val error = (result as Result.Error).error
+            assertTrue(error is AppError.Network)
+            assertEquals("services denied: token: [REDACTED] rejected", error.message)
+            assertEquals(null, repository.observeLastSynced(CLUSTER, ResourceKinds.Services).first())
         }
 
     // endregion
@@ -195,7 +384,7 @@ class ResourceRepositoryImplTest {
     // region list, describe and delete
 
     @Test
-    fun `list passes the label selector and leaves the cache alone`() = runTest(testDispatcher) {
+    fun `list passes the label selector`() = runTest(testDispatcher) {
         givenCluster()
         bridge.listResult = Result.Success(SERVICES_JSON)
 
@@ -208,7 +397,6 @@ class ResourceRepositoryImplTest {
 
         assertEquals(listOf("nginx", "api"), (result as Result.Success).data.map { it.name })
         assertEquals("app=nginx", bridge.calls.single().labelSelector)
-        assertTrue(cacheDao.rows.value.isEmpty())
     }
 
     @Test
@@ -266,33 +454,26 @@ class ResourceRepositoryImplTest {
     }
 
     @Test
-    fun `delete removes the object from the cluster and the cache`() = runTest(testDispatcher) {
+    fun `delete removes the object from the cluster`() = runTest(testDispatcher) {
         givenCluster()
-        bridge.listResult = Result.Success(SERVICES_JSON)
-        repository.sync(CLUSTER, ResourceKinds.Services, NamespaceScope.All)
 
         val result = repository.delete(CLUSTER, ResourceKinds.Services, "web", "nginx")
 
         assertEquals(Result.Success(Unit), result)
-        val remaining =
-            repository.observe(CLUSTER, ResourceKinds.Services, NamespaceScope.All).first()
-        assertEquals(listOf("api"), remaining.map { it.name })
+        val call = bridge.calls.single()
+        assertEquals("delete", call.operation)
+        assertEquals("web", call.namespace)
+        assertEquals("nginx", call.name)
     }
 
     @Test
-    fun `a failed delete keeps the cached row`() = runTest(testDispatcher) {
+    fun `a failed delete is reported`() = runTest(testDispatcher) {
         givenCluster()
-        bridge.listResult = Result.Success(SERVICES_JSON)
-        repository.sync(CLUSTER, ResourceKinds.Services, NamespaceScope.All)
         bridge.deleteResult = Result.Error(AppError.Unknown("forbidden"))
 
         val result = repository.delete(CLUSTER, ResourceKinds.Services, "web", "nginx")
 
         assertTrue(result is Result.Error)
-        assertEquals(
-            2,
-            repository.observe(CLUSTER, ResourceKinds.Services, NamespaceScope.All).first().size
-        )
     }
 
     // endregion

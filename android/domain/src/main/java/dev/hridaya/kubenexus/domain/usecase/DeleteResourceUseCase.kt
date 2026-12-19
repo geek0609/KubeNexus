@@ -6,7 +6,7 @@ import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import javax.inject.Inject
 
-/** Deletes one object from the cluster and from the cache. */
+/** Deletes one object from the cluster. */
 class DeleteResourceUseCase @Inject constructor(
     private val resourceRepository: ResourceRepository,
 ) {

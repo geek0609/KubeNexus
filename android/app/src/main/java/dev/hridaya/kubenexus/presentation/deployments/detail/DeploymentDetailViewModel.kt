@@ -15,7 +15,6 @@ import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.ListResourcesUseCase
-import dev.hridaya.kubenexus.domain.usecase.ObserveResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.RestartDeploymentUseCase
 import dev.hridaya.kubenexus.domain.usecase.ScaleDeploymentUseCase
 import dev.hridaya.kubenexus.presentation.common.onReconnected
@@ -31,11 +30,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Offline-first detail screen for one Deployment.
- *
- * Reads cached deployment summary immediately from Room, while fetching live
- * describe details and associated pods over the network in the background.
- * Supports scaling, rolling restart, and deletion with instant cache invalidation.
+ * Detail screen for one Deployment: fetches its live summary, describe details and
+ * associated pods over the network.
+ * Supports scaling, rolling restart, and deletion.
  */
 @HiltViewModel(assistedFactory = DeploymentDetailViewModel.Factory::class)
 class DeploymentDetailViewModel @AssistedInject constructor(
@@ -44,7 +41,6 @@ class DeploymentDetailViewModel @AssistedInject constructor(
     private val getActiveClusterUseCase: GetActiveClusterUseCase,
     private val describeResource: DescribeResourceUseCase,
     private val listResources: ListResourcesUseCase,
-    private val observeResources: ObserveResourcesUseCase,
     private val deleteResource: DeleteResourceUseCase,
     private val scaleDeploymentUseCase: ScaleDeploymentUseCase,
     private val restartDeploymentUseCase: RestartDeploymentUseCase,
@@ -143,27 +139,14 @@ class DeploymentDetailViewModel @AssistedInject constructor(
             summaryJob.join()
             detailsJob.join()
             _uiState.update { state ->
-                state.copy(
-                    isRefreshing = false,
-                    lastRefreshedAt = if (state.deployment != null) System.currentTimeMillis() else state.lastRefreshedAt,
-                )
+                state.copy(isRefreshing = false)
             }
         }
     }
 
     private suspend fun loadSummary(clusterId: String?) {
-        val cachedSummary =
-            observeResources(clusterId, ResourceKinds.Deployments, NamespaceScope.Only(namespace))
-                .firstOrNull()
-                ?.firstOrNull { it.name == deploymentName && it.namespace == namespace }
-        if (cachedSummary != null) {
-            _uiState.update { state ->
-                state.copy(isLoading = false, deployment = cachedSummary, errorMessage = null)
-            }
-        } else {
-            _uiState.update { state ->
-                state.copy(isLoading = state.deployment == null, errorMessage = null)
-            }
+        _uiState.update { state ->
+            state.copy(isLoading = state.deployment == null, errorMessage = null)
         }
 
         when (val result =

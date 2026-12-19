@@ -12,13 +12,13 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.usecase.GetNamespacesUseCase
-import dev.hridaya.kubenexus.domain.usecase.ObserveLastSyncedUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveNamespaceFilterUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.SelectNamespacesUseCase
 import dev.hridaya.kubenexus.domain.usecase.SetNamespacePinnedUseCase
 import dev.hridaya.kubenexus.domain.usecase.SetShowSystemNamespacesUseCase
 import dev.hridaya.kubenexus.domain.usecase.SyncResourcesUseCase
+import dev.hridaya.kubenexus.presentation.common.whileSubscribed
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
 import dev.hridaya.kubenexus.presentation.resources.ResourceRow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,12 +37,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * The offline-first list behind every resource kind's list screen.
+ * The live list behind every resource kind's list screen.
  *
- * The cache is the single source of truth: rows render from it immediately,
- * offline included, and a sync only ever writes to it. A selection is synced on its
- * own only while the cache has nothing to show for it; after that, only on
- * [ResourceListUiAction.Refresh].
+ * Rows come from the observed list, which the cluster keeps current through a watch while
+ * the screen is shown, so rows only appear once the cluster has answered. A selection is synced on its
+ * own only while it shows nothing; after that, only on [ResourceListUiAction.Refresh].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel(assistedFactory = ResourceListViewModel.Factory::class)
@@ -52,7 +51,6 @@ class ResourceListViewModel @AssistedInject constructor(
     @Assisted("namespace") initialNamespace: String?,
     private val observeResources: ObserveResourcesUseCase,
     private val syncResources: SyncResourcesUseCase,
-    private val observeLastSynced: ObserveLastSyncedUseCase,
     private val getNamespaces: GetNamespacesUseCase,
     private val observeNamespaceFilter: ObserveNamespaceFilterUseCase,
     private val selectNamespaces: SelectNamespacesUseCase,
@@ -86,17 +84,13 @@ class ResourceListViewModel @AssistedInject constructor(
 
     private var syncJob: Job? = null
 
-    /** The cache stamps a whole kind, so a sync time only applies to the selection that earned it. */
-    private val syncedAt = mutableMapOf<Set<String>, Long>()
-    private var cachedKindSyncedAt: Long? = null
-    private var openedSelection: Set<String>? = null
     private val autoSynced = mutableSetOf<Set<String>>()
 
     init {
         initialNamespace?.takeIf { namespaced && it.isNotBlank() }
             ?.let { selectNamespaces(clusterId, setOf(it)) }
         observeFilter()
-        observeCachedRows()
+        observeRows()
         observeNamespaces()
         observeConnectivity()
     }
@@ -131,42 +125,34 @@ class ResourceListViewModel @AssistedInject constructor(
         viewModelScope.launch(dispatcherProvider.main) {
             observeNamespaceFilter(clusterId).collect { filter ->
                 val selected = if (namespaced) filter.selected else emptySet()
-                if (openedSelection == null) openedSelection = selected
                 _uiState.update {
                     it.copy(
                         selectedNamespaces = selected,
                         pinnedNamespaces = filter.pinned,
                         showSystemNamespaces = filter.showSystem,
-                        lastSyncedAt = displayedSyncedAt(selected),
                     )
                 }
             }
         }
     }
 
-    private fun displayedSyncedAt(selected: Set<String>): Long? =
-        syncedAt[selected] ?: cachedKindSyncedAt.takeIf { selected == openedSelection }
-
-    private fun observeCachedRows() {
+    private fun observeRows() {
         viewModelScope.launch(dispatcherProvider.main) {
-            selection
-                .flatMapLatest { selected ->
-                    combine(
-                        rowsIn(presentation, selected),
-                        observeLastSynced(clusterId, presentation.kind),
-                    ) { rows, lastSyncedAt -> CachedRows(selected, rows, lastSyncedAt) }
-                }
-                .collect { cached ->
-                    if (cached.rows.isEmpty() && autoSynced.add(cached.selected)) sync()
-                    cachedKindSyncedAt = cached.lastSyncedAt
-                    _uiState.update { state ->
-                        state.copy(
-                            rows = cached.rows,
-                            lastSyncedAt = displayedSyncedAt(state.selectedNamespaces),
-                            isCacheLoaded = true,
-                        )
+            _uiState.whileSubscribed {
+                selection
+                    .flatMapLatest { selected ->
+                        rowsIn(presentation, selected).map { rows -> ObservedRows(selected, rows) }
                     }
-                }
+                    .collect { observed ->
+                        if (observed.rows.isEmpty() && autoSynced.add(observed.selected)) sync()
+                        _uiState.update { state ->
+                            state.copy(
+                                rows = observed.rows,
+                                isLoaded = true,
+                            )
+                        }
+                    }
+            }
         }
     }
 
@@ -198,13 +184,11 @@ class ResourceListViewModel @AssistedInject constructor(
                 selected.sorted().map(NamespaceScope::Only).ifEmpty { listOf(NamespaceScope.All) }
             val failures =
                 scopes.count { syncResources(clusterId, presentation.kind, it) is Result.Error }
-            if (failures == 0) syncedAt[selected] = System.currentTimeMillis()
             _uiState.update {
                 it.copy(
                     isSyncing = false,
                     syncFailed = failures > 0,
                     failedSyncCount = failures,
-                    lastSyncedAt = displayedSyncedAt(it.selectedNamespaces),
                 )
             }
         }
@@ -233,9 +217,8 @@ class ResourceListViewModel @AssistedInject constructor(
             scope
         ).map { items -> items.map(presentation::row) }
 
-    private data class CachedRows(
+    private data class ObservedRows(
         val selected: Set<String>,
         val rows: List<ResourceRow>,
-        val lastSyncedAt: Long?,
     )
 }

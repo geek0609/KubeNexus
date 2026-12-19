@@ -10,7 +10,7 @@ import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import javax.inject.Inject
 
 /**
- * Scales a Deployment, then refreshes the cached Deployments of its namespace
+ * Scales a Deployment, then relists the Deployments of its namespace
  * so lists show the new replica count. A failed refresh does not fail the
  * scale; the list just stays stale until its next sync.
  */

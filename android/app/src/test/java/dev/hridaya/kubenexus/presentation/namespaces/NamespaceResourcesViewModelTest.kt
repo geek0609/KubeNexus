@@ -16,6 +16,7 @@ import dev.hridaya.kubenexus.presentation.testing.TestDispatcherProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -55,6 +56,7 @@ class NamespaceResourcesViewModelTest {
                 dispatcherProvider = TestDispatcherProvider(testDispatcher),
             )
             try {
+                backgroundScope.launch { viewModel.uiState.collect {} }
                 advanceUntilIdle()
                 block(viewModel)
             } finally {

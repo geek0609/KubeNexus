@@ -8,9 +8,9 @@ import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 /**
- * Observes the offline-first list of one resource kind. Emits from the cache
- * immediately and again after every [SyncResourcesUseCase] run, so callers never
- * block on the network to render.
+ * Observes the live list of one resource kind: emits once the cluster has been
+ * listed, then again on every change the cluster reports. Collect it only while
+ * the list is on screen, since each collector holds a watch open.
  */
 class ObserveResourcesUseCase @Inject constructor(
     private val resourceRepository: ResourceRepository,

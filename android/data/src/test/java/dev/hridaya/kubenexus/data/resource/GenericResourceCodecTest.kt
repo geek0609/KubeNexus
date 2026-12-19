@@ -39,34 +39,16 @@ class GenericResourceCodecTest {
     """.trimIndent()
 
     @Test
-    fun `secret values never reach the cache`() {
-        val list = """{"items":[$secretJson]}"""
+    fun `a listed secret decodes to its metadata, never its values`() {
+        val listed = secrets.decodeList("""{"items":[$secretJson]}""").objects.single()
 
-        val payloads = secrets.decodeForCache(list).map { it.payload }
-
-        assertEquals(1, payloads.size)
-        for (leaked in listOf(
-            "hunter2",
-            b64("hunter2"),
-            "s3cr3t-token",
-            "stringData",
-            "\"data\""
-        )) {
-            assertFalse("$leaked was cached", payloads.any { leaked in it })
+        assertEquals("db", listed.name)
+        assertEquals("prod", listed.namespace)
+        assertEquals(listed.summary, secrets.decodeSummaries("""{"items":[$secretJson]}""").single())
+        assertEquals(listed.summary, secrets.decodeObject(secretJson).summary)
+        for (leaked in listOf("hunter2", b64("hunter2"), "s3cr3t-token", blobBase64)) {
+            assertFalse("$leaked was kept", leaked in listed.summary.toString())
         }
-        assertFalse(lastApplied in payloads.single())
-    }
-
-    @Test
-    fun `a listed secret survives the cache round trip`() {
-        val list = """{"items":[$secretJson]}"""
-
-        val live = secrets.decodeSummaries(list)
-        val cached = secrets.decodeForCache(list).map { secrets.summaryFromCache(it.payload) }
-
-        assertEquals(listOf("db"), live.map { it.name })
-        assertEquals(listOf("prod"), live.map { it.namespace })
-        assertEquals(live, cached)
     }
 
     @Test

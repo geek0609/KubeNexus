@@ -9,7 +9,6 @@ data class DeploymentDetailUiState(
     val namespace: String,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
-    val lastRefreshedAt: Long? = null,
     val deployment: DeploymentSummary? = null,
     val errorMessage: String? = null,
     /** Describe-deployment fetch runs separately so the summary card never blocks on it. */

@@ -6,7 +6,7 @@ import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import javax.inject.Inject
 
-/** Pulls the live list of one resource kind into the cache read by [ObserveResourcesUseCase]. */
+/** Lists one resource kind now, refreshing what [ObserveResourcesUseCase] shows and reporting failure. */
 class SyncResourcesUseCase @Inject constructor(
     private val resourceRepository: ResourceRepository,
 ) {

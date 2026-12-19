@@ -12,7 +12,6 @@ import dev.hridaya.kubenexus.data.source.local.dao.ClusterDao
 import dev.hridaya.kubenexus.data.source.local.dao.ExplainedResourceDao
 import dev.hridaya.kubenexus.data.source.local.dao.NamespaceDao
 import dev.hridaya.kubenexus.data.source.local.dao.OpenApiSchemaDao
-import dev.hridaya.kubenexus.data.source.local.dao.ResourceCacheDao
 import javax.inject.Singleton
 
 @Module
@@ -49,9 +48,4 @@ object DatabaseModule {
     fun provideOpenApiSchemaDao(
         database: KubeNexusDatabase
     ): OpenApiSchemaDao = database.openApiSchemaDao()
-
-    @Provides
-    fun provideResourceCacheDao(
-        database: KubeNexusDatabase
-    ): ResourceCacheDao = database.resourceCacheDao()
 }

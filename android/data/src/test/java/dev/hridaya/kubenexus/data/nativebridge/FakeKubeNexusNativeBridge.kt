@@ -37,6 +37,14 @@ open class FakeKubeNexusNativeBridge : KubeNexusNativeBridge {
         labelSelector: String,
     ): Result<String> = Result.Success(EMPTY_LIST_JSON)
 
+    override fun watchResources(
+        rawKubeconfig: String,
+        type: ResourceType,
+        namespace: String,
+        resourceVersion: String,
+        listener: WatchListener,
+    ): Result<WatchHandle> = Result.Success(WatchHandle {})
+
     override fun getResource(
         rawKubeconfig: String,
         type: ResourceType,

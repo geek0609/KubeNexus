@@ -10,6 +10,7 @@ import client.GroupVersionResource
 import client.ListOptions
 import client.LogCallback
 import client.PortForwardCallback
+import client.WatchCallback
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.hridaya.kubenexus.core.common.log.APP_LOG_TAG_PREFIX
 import dev.hridaya.kubenexus.core.common.result.AppError
@@ -180,6 +181,27 @@ class KubeNexusNativeBridgeImpl @Inject constructor(
                 namespace.trim(),
                 listOptions(labelSelector)
             )
+        }
+
+    override fun watchResources(
+        rawKubeconfig: String,
+        type: ResourceType,
+        namespace: String,
+        resourceVersion: String,
+        listener: WatchListener,
+    ): Result<WatchHandle> =
+        nativeCatching("Failed to watch ${type.plural} from native client") {
+            val callback = object : WatchCallback {
+                override fun onEvent(eventType: String, objectJSON: String) =
+                    listener.onEvent(eventType, objectJSON)
+
+                override fun onError(err: String) = listener.onError(LogSanitizer.sanitize(err))
+
+                override fun onDone() = listener.onDone()
+            }
+            val watch = clientFor(rawKubeconfig)
+                .startWatch(identifierOf(type), namespace.trim(), resourceVersion, callback)
+            WatchHandle { watch.cancel() }
         }
 
     override fun getResource(
