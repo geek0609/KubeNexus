@@ -4,8 +4,8 @@
     .minimum_zig_version = "0.17.0",
     .dependencies = .{
         .ghostty = .{
-            .url = "git+https://github.com/ghostty-org/ghostty?ref=v1.4.0#83fb95624b0439ee660c2679b43b38c8b63769cd",
-            .hash = "ghostty-1.4.0-5UdBC-qohwWqLS0BImOz05t4hVyTwbaKslyTPvKYvAtE",
+            .url = "git+https://github.com/ghostty-org/ghostty?ref=vt-1.1.0#58deb5fb92503433c9da25047f9e7932b0ef1a2c",
+            .hash = "ghostty-1.4.1-dev-5UdBC9VIsAXr_WTePhvqdPvkznxtDut6pE0flQdofJ-u",
         },
     },
     .fingerprint = 0x8120c54b143f207c,

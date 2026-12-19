@@ -455,9 +455,9 @@ static void updateRenderState(Terminal *term) {
 
 static void syncMouseEncoders(Terminal *term) {
     const GhosttyMode mouse_modes[] = {
-        GHOSTTY_MODE_X10_MOUSE,   GHOSTTY_MODE_NORMAL_MOUSE, GHOSTTY_MODE_BUTTON_MOUSE,
-        GHOSTTY_MODE_ANY_MOUSE,   GHOSTTY_MODE_UTF8_MOUSE,   GHOSTTY_MODE_SGR_MOUSE,
-        GHOSTTY_MODE_URXVT_MOUSE, GHOSTTY_MODE_SGR_PIXELS_MOUSE,
+        GHOSTTY_MODE_MOUSE_EVENT_X10,   GHOSTTY_MODE_MOUSE_EVENT_NORMAL, GHOSTTY_MODE_MOUSE_EVENT_BUTTON,
+        GHOSTTY_MODE_MOUSE_EVENT_ANY,   GHOSTTY_MODE_MOUSE_FORMAT_UTF8,   GHOSTTY_MODE_MOUSE_FORMAT_SGR,
+        GHOSTTY_MODE_MOUSE_FORMAT_URXVT, GHOSTTY_MODE_MOUSE_FORMAT_SGR_PIXELS,
     };
     uint32_t modes = 0;
     for (size_t i = 0; i < sizeof(mouse_modes) / sizeof(mouse_modes[0]); i++) {
@@ -466,16 +466,16 @@ static void syncMouseEncoders(Terminal *term) {
     modes |= 1u << 31;
     if (modes == term->mouse_modes) return;
     term->mouse_modes = modes;
-    ghostty_mouse_encoder_setopt_from_terminal(term->mouse_tracked, term->terminal);
-    ghostty_mouse_encoder_setopt_from_terminal(term->mouse_untracked, term->terminal);
+    ghostty_mouse_encoder_set_from_terminal(term->mouse_tracked, term->terminal);
+    ghostty_mouse_encoder_set_from_terminal(term->mouse_untracked, term->terminal);
 }
 
 static void setMouseSize(Terminal *term, const GhosttyMouseEncoderSize *size) {
-    ghostty_mouse_encoder_setopt(term->mouse_tracked, GHOSTTY_MOUSE_ENCODER_OPT_SIZE, size);
-    ghostty_mouse_encoder_setopt(term->mouse_untracked, GHOSTTY_MOUSE_ENCODER_OPT_SIZE, size);
+    ghostty_mouse_encoder_set(term->mouse_tracked, GHOSTTY_MOUSE_ENCODER_OPT_SIZE, size);
+    ghostty_mouse_encoder_set(term->mouse_untracked, GHOSTTY_MOUSE_ENCODER_OPT_SIZE, size);
 }
 
-static size_t encodeMouse(GhosttyMouseEncoder encoder, GhosttyMouseEvent event, char *buf, size_t buf_len) {
+static size_t encodeMouse(GhosttyMouseEncoder encoder, GhosttyMouseEvent event, uint8_t *buf, size_t buf_len) {
     size_t written = 0;
     if (ghostty_mouse_encoder_encode(encoder, event, buf, buf_len, &written) != GHOSTTY_SUCCESS) return 0;
     return written;
@@ -552,7 +552,7 @@ static Terminal *createTerminal(jint cols, jint rows, jint max_scrollback) {
     }
 
     bool track = true;
-    ghostty_mouse_encoder_setopt(term->mouse_tracked, GHOSTTY_MOUSE_ENCODER_OPT_TRACK_LAST_CELL, &track);
+    ghostty_mouse_encoder_set(term->mouse_tracked, GHOSTTY_MOUSE_ENCODER_OPT_TRACK_LAST_CELL, &track);
     GhosttyMouseEncoderSize size = GHOSTTY_INIT_SIZED(GhosttyMouseEncoderSize);
     size.screen_width = 1;
     size.screen_height = 1;
@@ -572,7 +572,7 @@ static void putRgb(uint8_t *dst, GhosttyColorRgb rgb) {
 
 static int32_t viewportScrollY(GhosttyTerminal terminal) {
     GhosttyPoint top = {.tag = GHOSTTY_POINT_TAG_VIEWPORT, .value = {.coordinate = {.x = 0, .y = 0}}};
-    GhosttyGridRef ref = GHOSTTY_INIT_SIZED(GhosttyGridRef);
+    GhosttyGridRef ref = {0};
     if (ghostty_terminal_grid_ref(terminal, top, &ref) != GHOSTTY_SUCCESS) return 0;
     GhosttyPointCoordinate screen = {0};
     if (ghostty_terminal_point_from_grid_ref(terminal, &ref, GHOSTTY_POINT_TAG_SCREEN, &screen) != GHOSTTY_SUCCESS) {
@@ -618,8 +618,8 @@ static uint8_t *buildTextSnapshot(Terminal *term, size_t *out_size) {
     // app_handles_selection_drag: 1 only for drag-reporting mouse modes
     // (DECSET 1002/1003). Click-only mouse modes still allow the host to keep
     // its own long-press selection behavior.
-    bool drag_reporting = modeGet(term->terminal, GHOSTTY_MODE_BUTTON_MOUSE) ||
-                          modeGet(term->terminal, GHOSTTY_MODE_ANY_MOUSE);
+    bool drag_reporting = modeGet(term->terminal, GHOSTTY_MODE_MOUSE_EVENT_BUTTON) ||
+                          modeGet(term->terminal, GHOSTTY_MODE_MOUSE_EVENT_ANY);
     putI32(buf + 52, drag_reporting ? 1 : 0);
 
     Bytes *extras = &term->snapshot_extras;
@@ -655,14 +655,14 @@ static uint8_t *buildTextSnapshot(Terminal *term, size_t *out_size) {
             ghostty_render_state_row_cells_get(term->row_cells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_HAS_STYLING,
                                                &has_styling);
             if (has_styling) {
-                GhosttyStyle style = GHOSTTY_INIT_SIZED(GhosttyStyle);
+                GhosttyStyle style = {0};
                 ghostty_render_state_row_cells_get(term->row_cells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_STYLE, &style);
-                if (style.bold) flags |= 1u << 0;
-                if (style.italic) flags |= 1u << 1;
-                if (style.underline != 0) flags |= 1u << 2;
-                if (style.inverse) flags |= 1u << 3;
-                if (style.blink) flags |= 1u << 4;
-                if (style.faint) flags |= 1u << 5;
+                if (style.flags & GHOSTTY_STYLE_FLAG_BOLD) flags |= 1u << 0;
+                if (style.flags & GHOSTTY_STYLE_FLAG_ITALIC) flags |= 1u << 1;
+                if (GHOSTTY_STYLE_UNDERLINE(style) != 0) flags |= 1u << 2;
+                if (style.flags & GHOSTTY_STYLE_FLAG_INVERSE) flags |= 1u << 3;
+                if (style.flags & GHOSTTY_STYLE_FLAG_BLINK) flags |= 1u << 4;
+                if (style.flags & GHOSTTY_STYLE_FLAG_FAINT) flags |= 1u << 5;
                 ghostty_render_state_row_cells_get(term->row_cells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_FG_COLOR, &fg);
             }
             ghostty_render_state_row_cells_get(term->row_cells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_BG_COLOR, &bg);
@@ -714,29 +714,32 @@ static uint8_t *buildTextSnapshot(Terminal *term, size_t *out_size) {
 
 static bool gridRef(GhosttyTerminal terminal, GhosttyPointTag tag, uint32_t x, uint32_t y, GhosttyGridRef *out) {
     GhosttyPoint point = {.tag = tag, .value = {.coordinate = {.x = (uint16_t)x, .y = y}}};
-    *out = GHOSTTY_INIT_SIZED(GhosttyGridRef);
+    *out = (GhosttyGridRef){0};
     return ghostty_terminal_grid_ref(terminal, point, out) == GHOSTTY_SUCCESS;
 }
 
 static jbyteArray selectionText(JNIEnv *env, Terminal *term, const GhosttySelection *selection) {
-    GhosttyTerminalSelectionFormatOptions options = GHOSTTY_INIT_SIZED(GhosttyTerminalSelectionFormatOptions);
-    options.emit = GHOSTTY_FORMATTER_FORMAT_PLAIN;
-    options.unwrap = true;
-    options.trim = true;
-    options.selection = selection;
+    GhosttyFormatter formatter = NULL;
+    if (ghostty_formatter_terminal_new(NULL, &formatter, term->terminal) != GHOSTTY_SUCCESS) return NULL;
+    GhosttyFormatterFormat emit = GHOSTTY_FORMATTER_FORMAT_PLAIN;
+    bool enabled = true;
+    ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_EMIT, &emit);
+    ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_UNWRAP, &enabled);
+    ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_TRIM, &enabled);
+    ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_SELECTION, selection);
 
     uint8_t *text = NULL;
     size_t len = 0;
-    if (ghostty_terminal_selection_format_alloc(term->terminal, NULL, options, &text, &len) != GHOSTTY_SUCCESS) {
-        return NULL;
-    }
+    GhosttyResult result = ghostty_formatter_format_alloc(formatter, NULL, &text, &len);
+    ghostty_formatter_free(formatter);
+    if (result != GHOSTTY_SUCCESS) return NULL;
     jbyteArray out = jniBytes(env, text, len);
     ghostty_free(NULL, text, len);
     return out;
 }
 
 static jbyteArray selectionBetween(JNIEnv *env, Terminal *term, const GhosttyGridRef *start, const GhosttyGridRef *end) {
-    GhosttySelection selection = GHOSTTY_INIT_SIZED(GhosttySelection);
+    GhosttySelection selection = {0};
     selection.start = *start;
     selection.end = *end;
     selection.rectangle = false;
@@ -839,13 +842,13 @@ JNIEXPORT void JNICALL JNI(nativeScroll)(JNIEnv *env, jobject thiz, jlong handle
 
         syncMouseEncoders(term);
         bool released = false;
-        ghostty_mouse_encoder_setopt(term->mouse_untracked, GHOSTTY_MOUSE_ENCODER_OPT_ANY_BUTTON_PRESSED, &released);
+        ghostty_mouse_encoder_set(term->mouse_untracked, GHOSTTY_MOUSE_ENCODER_OPT_ANY_BUTTON_PRESSED, &released);
         ghostty_mouse_event_set_button(term->mouse_event, button);
         ghostty_mouse_event_set_mods(term->mouse_event, 0);
         ghostty_mouse_event_set_position(term->mouse_event, pos);
 
         // One press/release pair per step so the app sees the scroll magnitude.
-        char buf[64];
+        uint8_t buf[64];
         for (uint32_t i = 0; i < count; i++) {
             ghostty_mouse_event_set_action(term->mouse_event, GHOSTTY_MOUSE_ACTION_PRESS);
             appendPtyWrite(term, buf, encodeMouse(term->mouse_untracked, term->mouse_event, buf, sizeof(buf)));
@@ -853,7 +856,7 @@ JNIEXPORT void JNICALL JNI(nativeScroll)(JNIEnv *env, jobject thiz, jlong handle
             appendPtyWrite(term, buf, encodeMouse(term->mouse_untracked, term->mouse_event, buf, sizeof(buf)));
         }
     } else {
-        GhosttyTerminalScrollViewport scroll = {.tag = GHOSTTY_SCROLL_VIEWPORT_DELTA, .value = {.delta = delta}};
+        GhosttyTerminalScrollViewport scroll = {.tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_DELTA, .value = {.delta = delta}};
         ghostty_terminal_scroll_viewport(term->terminal, scroll);
     }
 
@@ -865,7 +868,7 @@ JNIEXPORT void JNICALL JNI(nativeScrollToActive)(JNIEnv *env, jobject thiz, jlon
     (void)thiz;
     Terminal *term = fromHandle(handle);
     if (!term) return;
-    GhosttyTerminalScrollViewport scroll = {.tag = GHOSTTY_SCROLL_VIEWPORT_BOTTOM};
+    GhosttyTerminalScrollViewport scroll = {.tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_BOTTOM};
     ghostty_terminal_scroll_viewport(term->terminal, scroll);
     updateRenderState(term);
 }
@@ -997,13 +1000,13 @@ JNIEXPORT jbyteArray JNICALL JNI(nativeEncodeKey)(JNIEnv *env, jobject thiz, jlo
     ghostty_key_event_set_consumed_mods(event, 0);
     ghostty_key_event_set_composing(event, false);
     ghostty_key_event_set_unshifted_codepoint(event, codepoint > 0 ? (uint32_t)codepoint : 0);
-    ghostty_key_event_set_utf8(event, utf8 ? utf8 : "", utf8 ? utf8_len : 0);
+    ghostty_key_event_set_utf8(event, (GhosttyString){.ptr = (const uint8_t *)(utf8 ? utf8 : ""), .len = utf8 ? utf8_len : 0});
 
-    ghostty_key_encoder_setopt_from_terminal(term->key_encoder, term->terminal);
-    char buf[128];
+    ghostty_key_encoder_set_from_terminal(term->key_encoder, term->terminal);
+    uint8_t buf[128];
     size_t written = 0;
     GhosttyResult result = ghostty_key_encoder_encode(term->key_encoder, event, buf, sizeof(buf), &written);
-    ghostty_key_event_set_utf8(event, "", 0);
+    ghostty_key_event_set_utf8(event, (GhosttyString){.ptr = (const uint8_t *)"", .len = 0});
     free(utf8);
     if (result != GHOSTTY_SUCCESS) return jniEmptyBytes(env);
     return jniBytes(env, buf, written);
@@ -1026,11 +1029,11 @@ JNIEXPORT jbyteArray JNICALL JNI(nativeEncodePaste)(JNIEnv *env, jobject thiz, j
 
     bool bracketed = modeGet(term->terminal, GHOSTTY_MODE_BRACKETED_PASTE);
     size_t cap = len + 32;
-    char *out = malloc(cap);
+    uint8_t *out = malloc(cap);
     size_t written = 0;
     GhosttyResult result = out ? ghostty_paste_encode(data, len, bracketed, out, cap, &written) : GHOSTTY_OUT_OF_MEMORY;
     if (result == GHOSTTY_OUT_OF_SPACE) {
-        char *bigger = realloc(out, written);
+        uint8_t *bigger = realloc(out, written);
         if (bigger) {
             out = bigger;
             cap = written;
@@ -1076,7 +1079,7 @@ JNIEXPORT jbyteArray JNICALL JNI(nativeEncodeMouse)(JNIEnv *env, jobject thiz, j
     syncMouseEncoders(term);
     GhosttyMouseEncoder encoder = track_last_cell ? term->mouse_tracked : term->mouse_untracked;
     bool pressed = any_button_pressed == JNI_TRUE;
-    ghostty_mouse_encoder_setopt(encoder, GHOSTTY_MOUSE_ENCODER_OPT_ANY_BUTTON_PRESSED, &pressed);
+    ghostty_mouse_encoder_set(encoder, GHOSTTY_MOUSE_ENCODER_OPT_ANY_BUTTON_PRESSED, &pressed);
 
     GhosttyMouseEvent event = term->mouse_event;
     ghostty_mouse_event_set_action(event, (GhosttyMouseAction)action);
@@ -1088,7 +1091,7 @@ JNIEXPORT jbyteArray JNICALL JNI(nativeEncodeMouse)(JNIEnv *env, jobject thiz, j
     ghostty_mouse_event_set_mods(event, (GhosttyMods)mods);
     ghostty_mouse_event_set_position(event, (GhosttyMousePosition){.x = x, .y = y});
 
-    char buf[64];
+    uint8_t buf[64];
     return jniBytes(env, buf, encodeMouse(encoder, event, buf, sizeof(buf)));
 }
 
@@ -1096,7 +1099,7 @@ JNIEXPORT jbyteArray JNICALL JNI(nativeEncodeFocus)(JNIEnv *env, jobject thiz, j
     (void)thiz;
     Terminal *term = fromHandle(handle);
     if (!term || !modeGet(term->terminal, GHOSTTY_MODE_FOCUS_EVENT)) return jniEmptyBytes(env);
-    char buf[16];
+    uint8_t buf[16];
     size_t written = 0;
     if (ghostty_focus_encode(focused == JNI_TRUE ? GHOSTTY_FOCUS_GAINED : GHOSTTY_FOCUS_LOST, buf, sizeof(buf),
                              &written) != GHOSTTY_SUCCESS) {
@@ -1162,7 +1165,7 @@ JNIEXPORT jbyteArray JNICALL JNI(nativeSelectWordAtBytes)(JNIEnv *env, jobject t
     }
     options.boundary_codepoints = default_word_boundaries;
     options.boundary_codepoints_len = sizeof(default_word_boundaries) / sizeof(default_word_boundaries[0]);
-    GhosttySelection selection = GHOSTTY_INIT_SIZED(GhosttySelection);
+    GhosttySelection selection = {0};
     if (ghostty_terminal_select_word(term->terminal, &options, &selection) != GHOSTTY_SUCCESS) return NULL;
     return selectionText(env, term, &selection);
 }
@@ -1177,7 +1180,7 @@ JNIEXPORT jbyteArray JNICALL JNI(nativeSelectLineAtBytes)(JNIEnv *env, jobject t
         return NULL;
     }
     options.semantic_prompt_boundary = true;
-    GhosttySelection selection = GHOSTTY_INIT_SIZED(GhosttySelection);
+    GhosttySelection selection = {0};
     if (ghostty_terminal_select_line(term->terminal, &options, &selection) != GHOSTTY_SUCCESS) return NULL;
     return selectionText(env, term, &selection);
 }
@@ -1186,7 +1189,7 @@ JNIEXPORT jbyteArray JNICALL JNI(nativeSelectAllBytes)(JNIEnv *env, jobject thiz
     (void)thiz;
     Terminal *term = fromHandle(handle);
     if (!term) return NULL;
-    GhosttySelection selection = GHOSTTY_INIT_SIZED(GhosttySelection);
+    GhosttySelection selection = {0};
     if (ghostty_terminal_select_all(term->terminal, &selection) != GHOSTTY_SUCCESS) return NULL;
     return selectionText(env, term, &selection);
 }
