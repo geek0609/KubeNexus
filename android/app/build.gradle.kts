@@ -69,8 +69,8 @@ android {
         applicationId = "dev.hridaya.kubenexus"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 112
-        versionName = "1.1.2"
+        versionCode = 113
+        versionName = "1.1.3"
 
         buildConfigField("String", "APP_COMMIT_SHA", "\"$appCommitSha\"")
         buildConfigField("String", "LIBGHOSTTY_COMMIT_SHA", "\"$libghosttyCommitSha\"")
