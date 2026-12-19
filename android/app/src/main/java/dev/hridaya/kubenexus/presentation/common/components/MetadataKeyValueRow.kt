@@ -1,6 +1,7 @@
 package dev.hridaya.kubenexus.presentation.common.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -88,31 +89,71 @@ fun MetadataKeyValueRow(
     }
 }
 
+/** A plain value, cut to [COLLAPSED_LINES] lines with a toggle when it is longer than that. */
 @Composable
 private fun NonJsonMetadataRow(
     key: String,
     value: String,
     modifier: Modifier = Modifier,
 ) {
+    var isExpanded by rememberSaveable(key) { mutableStateOf(false) }
+    var overflows by remember(value) { mutableStateOf(false) }
+    val chevronRotation = animateFloatAsState(
+        targetValue = if (isExpanded) 180f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "valueChevronRotation",
+    )
+
     Column(
         verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .then(
+                if (overflows) {
+                    Modifier.clickable(role = Role.Button) { isExpanded = !isExpanded }
+                } else {
+                    Modifier
+                },
+            )
+            // Inset from the rounded clip, which would otherwise cut the corners of the text.
+            .padding(horizontal = 4.dp, vertical = 2.dp),
     ) {
-        Text(
-            text = key,
-            style = MaterialTheme.typography.bodySmall,
-            fontFamily = FontFamily.Monospace,
-            color = MaterialTheme.colorScheme.primary,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = key,
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f),
+            )
+            if (overflows) {
+                Icon(
+                    imageVector = Icons.Default.KeyboardArrowDown,
+                    contentDescription = if (isExpanded) "Collapse $key" else "Expand $key",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .graphicsLayer { rotationZ = chevronRotation.value },
+                )
+            }
+        }
         Text(
             text = value,
             style = MaterialTheme.typography.bodySmall,
             fontFamily = FontFamily.Monospace,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 12.dp),
+            maxLines = if (isExpanded) Int.MAX_VALUE else COLLAPSED_LINES,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (!isExpanded) overflows = it.hasVisualOverflow },
+            modifier = Modifier
+                .padding(start = 12.dp)
+                .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
         )
     }
 }
+
+private const val COLLAPSED_LINES = 3
 
 @Composable
 private fun CollapsibleJsonMetadataRow(
