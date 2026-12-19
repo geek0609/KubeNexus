@@ -11,6 +11,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -182,6 +183,7 @@ internal fun backMotionDecorator(motion: BackMotion) = NavEntryDecorator<NavKey>
                     clip = true
                 }
             }
+            .background(MaterialTheme.colorScheme.background)
             .drawWithContent {
                 val dimming = covered
                 drawContent()
