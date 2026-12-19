@@ -187,8 +187,8 @@ fun SettingsScreen(
                         icon = Icons.Outlined.Terminal,
                     ),
                     ModuleInfo(
-                        title = "go-engine",
-                        subtitle = "k8s.io/client-go ${BuildConfig.CLIENT_GO_VERSION}, official and unmodified",
+                        title = "kubernetes/client-go",
+                        subtitle = "Kubernetes Go client library",
                         version = BuildConfig.CLIENT_GO_VERSION,
                         icon = Icons.Outlined.Hub,
                     ),
