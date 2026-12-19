@@ -49,7 +49,7 @@ jobs:
         uses: ./.github/actions/setup-android
 
       - name: Set up JDK
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: ${{ steps.android.outputs.java }}
@@ -58,13 +58,13 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Download Go library
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: native-go
           path: android/data/libs
 
       - name: Download Zig library
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: native-zig
           path: android/app/src/main/jniLibs
@@ -113,14 +113,14 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Download release AAB
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: kubenexus-release-aab
           path: aab
 
       - name: Cache bundletool
         id: cache-bundletool
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/bundletool.jar
           key: bundletool-${{ env.BUNDLETOOL_VERSION }}
