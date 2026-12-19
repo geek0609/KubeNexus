@@ -96,9 +96,9 @@ fun NamespaceFilterButton(
 }
 
 /**
- * "All", then the selected and pinned namespaces, selected first. Tapping a namespace adds it to
- * or removes it from the selection, and "All" clears the selection. Nothing is drawn while there
- * is nothing selected or pinned.
+ * "All", then the selected and pinned namespaces in alphabetical order, so a chip keeps its place
+ * when it is selected. Tapping a namespace adds it to or removes it from the selection, and "All"
+ * clears the selection. Nothing is drawn while there is nothing selected or pinned.
  */
 @Composable
 fun NamespaceChipRow(
@@ -109,7 +109,7 @@ fun NamespaceChipRow(
     modifier: Modifier = Modifier,
 ) {
     if (selected.isEmpty() && pinned.isEmpty()) return
-    val chips = remember(selected, pinned) { selected.sorted() + (pinned - selected).sorted() }
+    val chips = remember(selected, pinned) { (selected + pinned).sorted() }
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier.fillMaxWidth(),

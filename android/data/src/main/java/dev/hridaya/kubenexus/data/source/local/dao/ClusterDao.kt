@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 abstract class ClusterDao {
 
-    @Query("SELECT * FROM clusters ORDER BY isActive DESC, createdAt DESC")
+    @Query("SELECT * FROM clusters ORDER BY createdAt DESC")
     abstract fun observeClusters(): Flow<List<ClusterEntity>>
 
     @Query("SELECT * FROM clusters WHERE isActive = 1 LIMIT 1")
