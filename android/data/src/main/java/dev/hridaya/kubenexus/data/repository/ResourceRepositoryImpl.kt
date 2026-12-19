@@ -13,12 +13,15 @@ import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridge
 import dev.hridaya.kubenexus.data.nativebridge.WatchHandle
 import dev.hridaya.kubenexus.data.nativebridge.WatchListener
 import dev.hridaya.kubenexus.data.resource.LiveList
+import dev.hridaya.kubenexus.data.resource.ManifestEditing
 import dev.hridaya.kubenexus.data.resource.ManifestParser
 import dev.hridaya.kubenexus.data.resource.ResourceCodec
 import dev.hridaya.kubenexus.data.resource.ResourceCodecRegistry
 import dev.hridaya.kubenexus.data.source.remote.dto.EventDto
 import dev.hridaya.kubenexus.data.source.remote.dto.EventListDto
 import dev.hridaya.kubenexus.data.source.remote.dto.K8sJson
+import dev.hridaya.kubenexus.domain.model.resource.EditableManifest
+import dev.hridaya.kubenexus.domain.model.resource.GenericKind
 import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
@@ -33,6 +36,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.SerializationException
 import javax.inject.Inject
@@ -55,6 +59,9 @@ class ResourceRepositoryImpl @Inject constructor(
     private val synced = MutableSharedFlow<SyncedList>(extraBufferCapacity = SYNCED_BUFFER)
     private val lastSynced = MutableStateFlow<Map<String, Long>>(emptyMap())
 
+    /** Why the live list of each observed [ListKey] is interrupted; a key is absent while it is flowing. */
+    private val liveIssues = MutableStateFlow<Map<ListKey, String>>(emptyMap())
+
     override fun <S : KubeObjectSummary> observe(
         clusterId: String?,
         kind: ResourceKind<S, *>,
@@ -75,10 +82,24 @@ class ResourceRepositoryImpl @Inject constructor(
                     it.list as LiveList<S>
                 },
                 onListed = { stampSynced(clusterId, kind.type) },
+                onIssue = { issue ->
+                    liveIssues.update { if (issue == null) it - key else it + (key to issue) }
+                },
             ).run { send(it) }
         }
+            .onCompletion { liveIssues.update { it - key } }
             .distinctUntilChanged()
             .flowOn(dispatcherProvider.io)
+    }
+
+    override fun observeLiveIssue(
+        clusterId: String?,
+        kind: ResourceKind<*, *>,
+        scope: NamespaceScope,
+    ): Flow<String?> {
+        if (clusterId == null) return flowOf(null)
+        val key = ListKey(clusterId, kind.type, scope.namespaceFor(kind.type).orEmpty())
+        return liveIssues.map { it[key] }.distinctUntilChanged()
     }
 
     override suspend fun sync(
@@ -185,6 +206,34 @@ class ResourceRepositoryImpl @Inject constructor(
             nativeBridge.patchResource(cluster.kubeconfig, kind.type, namespace, name, mergePatch)
                 .map { }
         }
+
+    override suspend fun editableManifest(
+        clusterId: String?,
+        kind: ResourceKind<*, *>,
+        namespace: String,
+        name: String,
+    ): Result<EditableManifest> {
+        if ((kind as? GenericKind)?.sensitive == true) {
+            return Result.Error(AppError.Validation("${kind.type.kind} values can only be edited as entries"))
+        }
+        return clusterCalls.run(clusterId, "Failed to read ${kind.type.kind} '$name'") { cluster ->
+            nativeBridge.getResource(cluster.kubeconfig, kind.type, namespace, name)
+                .flatMap { ManifestEditing.editable(it) }
+        }
+    }
+
+    override suspend fun patchManifest(
+        clusterId: String?,
+        kind: ResourceKind<*, *>,
+        namespace: String,
+        name: String,
+        original: EditableManifest,
+        editedText: String,
+    ): Result<Unit> = when (val patch = ManifestEditing.patch(original, editedText)) {
+        is Result.Error -> patch
+        is Result.Success -> patch.data?.let { patch(clusterId, kind, namespace, name, it) }
+            ?: Result.Success(Unit)
+    }
 
     override suspend fun create(clusterId: String?, manifest: String): Result<Unit> =
         ManifestParser.parse(manifest).flatMap { documents ->

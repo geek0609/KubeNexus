@@ -12,6 +12,7 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.usecase.GetNamespacesUseCase
+import dev.hridaya.kubenexus.domain.usecase.ObserveLiveIssueUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveNamespaceFilterUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.SelectNamespacesUseCase
@@ -23,6 +24,7 @@ import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
 import dev.hridaya.kubenexus.presentation.resources.ResourceRow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,6 +35,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -50,6 +53,7 @@ class ResourceListViewModel @AssistedInject constructor(
     @Assisted("clusterId") private val clusterId: String?,
     @Assisted("namespace") initialNamespace: String?,
     private val observeResources: ObserveResourcesUseCase,
+    private val observeLiveIssue: ObserveLiveIssueUseCase,
     private val syncResources: SyncResourcesUseCase,
     private val getNamespaces: GetNamespacesUseCase,
     private val observeNamespaceFilter: ObserveNamespaceFilterUseCase,
@@ -91,6 +95,7 @@ class ResourceListViewModel @AssistedInject constructor(
             ?.let { selectNamespaces(clusterId, setOf(it)) }
         observeFilter()
         observeRows()
+        observeLiveIssues()
         observeNamespaces()
         observeConnectivity()
     }
@@ -156,6 +161,29 @@ class ResourceListViewModel @AssistedInject constructor(
         }
     }
 
+    /** Only while the screen is shown, like the rows: a list nobody watches has no watch to fail. */
+    private fun observeLiveIssues() {
+        viewModelScope.launch(dispatcherProvider.main) {
+            _uiState.whileSubscribed {
+                selection
+                    .flatMapLatest { selected ->
+                        val scopes = selected.sorted().map(NamespaceScope::Only)
+                            .ifEmpty { listOf(NamespaceScope.All) }
+                        combine(scopes.map { observeLiveIssue(clusterId, presentation.kind, it) }) { issues ->
+                            issues.firstOrNull { it != null }
+                        }
+                    }
+                    // A watch that expires and is re-opened at once is routine, so only a
+                    // failure that lasts is worth a banner.
+                    .transformLatest { issue ->
+                        if (issue != null) delay(LIVE_ISSUE_GRACE_MILLIS)
+                        emit(issue)
+                    }
+                    .collect { issue -> _uiState.update { it.copy(liveIssue = issue) } }
+            }
+        }
+    }
+
     private fun observeNamespaces() {
         viewModelScope.launch(dispatcherProvider.main) {
             getNamespaces(clusterId).collect { namespaces ->
@@ -216,6 +244,10 @@ class ResourceListViewModel @AssistedInject constructor(
             presentation.kind,
             scope
         ).map { items -> items.map(presentation::row) }
+
+    private companion object {
+        const val LIVE_ISSUE_GRACE_MILLIS = 3_000L
+    }
 
     private data class ObservedRows(
         val selected: Set<String>,

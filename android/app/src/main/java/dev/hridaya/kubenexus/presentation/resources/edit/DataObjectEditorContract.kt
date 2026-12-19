@@ -1,6 +1,7 @@
 package dev.hridaya.kubenexus.presentation.resources.edit
 
 import dev.hridaya.kubenexus.domain.model.resource.DataEntry
+import dev.hridaya.kubenexus.presentation.common.FieldChange
 
 data class EntryField(val id: Int, val key: String, val value: String)
 
@@ -19,6 +20,10 @@ data class DataObjectEditorUiState(
     val fieldErrors: Map<String, String> = emptyMap(),
     val errorMessage: String? = null,
     val loadFailed: Boolean = false,
+    /** False for an edit that still matches what was loaded; a new object can always be saved. */
+    val hasChanges: Boolean = true,
+    /** What saving an edit would change, while the user is asked to confirm it. */
+    val review: List<FieldChange>? = null,
 )
 
 sealed interface DataObjectEditorUiAction {
@@ -30,6 +35,8 @@ sealed interface DataObjectEditorUiAction {
     data class KeyChanged(val id: Int, val key: String) : DataObjectEditorUiAction
     data class ValueChanged(val id: Int, val value: String) : DataObjectEditorUiAction
     data object Save : DataObjectEditorUiAction
+    data object ConfirmReview : DataObjectEditorUiAction
+    data object DismissReview : DataObjectEditorUiAction
     data object DismissError : DataObjectEditorUiAction
     data object Retry : DataObjectEditorUiAction
 }

@@ -26,6 +26,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -289,6 +290,29 @@ class ResourceRepositoryImplTest {
             assertEquals("42", bridge.calls.last().resourceVersion)
             assertEquals("watch", bridge.calls.last().operation)
         }
+
+    @Test
+    fun `a failing watch is reported until live updates recover`() = runTest(testDispatcher) {
+        givenCluster()
+        bridge.listResult = Result.Success(SERVICES_JSON)
+        collect()
+        val issues = mutableListOf<String?>()
+        backgroundScope.launch {
+            repository.observeLiveIssue(CLUSTER, ResourceKinds.Services, NamespaceScope.All).collect { issues += it }
+        }
+        runCurrent()
+
+        bridge.listResult = Result.Error(AppError.Network("cluster unreachable"))
+        bridge.watches.last().listener.onError("connection reset")
+        runCurrent()
+        assertEquals("connection reset", issues.last())
+
+        bridge.listResult = Result.Success(SERVICES_JSON)
+        advanceTimeBy(5_000)
+        runCurrent()
+
+        assertNull(issues.last())
+    }
 
     @Test
     fun `stopping collection stops the watch`() = runTest(testDispatcher) {

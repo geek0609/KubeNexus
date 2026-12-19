@@ -23,6 +23,8 @@ import dev.hridaya.kubenexus.presentation.resources.detail.GenericDetailViewMode
 import dev.hridaya.kubenexus.presentation.resources.edit.DataObjectEditorRoute
 import dev.hridaya.kubenexus.presentation.resources.edit.DataObjectEditorUiEffect
 import dev.hridaya.kubenexus.presentation.resources.edit.DataObjectEditorViewModel
+import dev.hridaya.kubenexus.presentation.resources.edit.ManifestEditorRoute
+import dev.hridaya.kubenexus.presentation.resources.edit.ManifestEditorViewModel
 import dev.hridaya.kubenexus.presentation.resources.kinds.GenericPresentation
 import dev.hridaya.kubenexus.presentation.resources.list.ResourceListRoute
 import dev.hridaya.kubenexus.presentation.resources.list.ResourceListViewModel
@@ -155,12 +157,13 @@ internal fun ResourceDetailDestination(
             GenericDetailRoute(
                 viewModel = viewModel,
                 onNavigateBack = onNavigateBack,
-                onEdit = {
+                onEdit = { asManifest ->
                     onOpen(
                         Screen.EditResource(
                             screen.typeKey,
                             screen.namespace,
-                            screen.name
+                            screen.name,
+                            asManifest,
                         )
                     )
                 },
@@ -218,16 +221,52 @@ internal fun EditResourceDestination(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val presentation = ResourceCatalog.of(screen.typeKey) as? GenericPresentation
-        ?: error("No edit screen is registered for '${screen.typeKey}'")
-    DataObjectEditorDestination(
-        kind = presentation.kind,
-        editNamespace = screen.namespace,
-        editName = screen.name,
-        homeViewModel = homeViewModel,
-        onDismiss = onDismiss,
-        modifier = modifier,
+    val presentation = rememberPresentation(screen.typeKey) as? GenericPresentation ?: return
+    if (screen.asManifest) {
+        ManifestEditorDestination(
+            kind = presentation.kind,
+            namespace = screen.namespace,
+            name = screen.name,
+            homeViewModel = homeViewModel,
+            onDismiss = onDismiss,
+            modifier = modifier,
+        )
+    } else {
+        DataObjectEditorDestination(
+            kind = presentation.kind,
+            editNamespace = screen.namespace,
+            editName = screen.name,
+            homeViewModel = homeViewModel,
+            onDismiss = onDismiss,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun ManifestEditorDestination(
+    kind: GenericKind,
+    namespace: String,
+    name: String,
+    homeViewModel: HomeViewModel,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    val viewModel: ManifestEditorViewModel = hiltViewModel(
+        creationCallback = { factory: ManifestEditorViewModel.Factory ->
+            factory.create(
+                kind = kind,
+                clusterId = homeUiState.activeCluster?.id,
+                namespace = namespace,
+                name = name,
+            )
+        },
     )
+    LaunchedEffect(viewModel.effects) {
+        viewModel.effects.collect { onDismiss() }
+    }
+    ManifestEditorRoute(viewModel = viewModel, onNavigateBack = onDismiss, modifier = modifier)
 }
 
 @Composable

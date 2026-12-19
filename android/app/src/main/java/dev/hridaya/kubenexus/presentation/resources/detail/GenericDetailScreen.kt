@@ -53,7 +53,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.domain.model.resource.DataEntry
 import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
+import dev.hridaya.kubenexus.presentation.common.components.JsonTree
 import dev.hridaya.kubenexus.presentation.common.components.ObjectMetadataCard
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.ui.theme.appBarColors
 
@@ -61,7 +65,7 @@ import dev.hridaya.kubenexus.ui.theme.appBarColors
 fun GenericDetailRoute(
     viewModel: GenericDetailViewModel,
     onNavigateBack: () -> Unit,
-    onEdit: () -> Unit,
+    onEdit: (asManifest: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -70,7 +74,7 @@ fun GenericDetailRoute(
         uiState = uiState,
         onAction = viewModel::onAction,
         onNavigateBack = onNavigateBack,
-        onEdit = onEdit,
+        onEdit = { onEdit(uiState.editMode == EditMode.Manifest) },
         modifier = modifier,
     )
 }
@@ -105,7 +109,7 @@ fun GenericDetailScreen(
                     }
                 },
                 actions = {
-                    if (uiState.details != null) {
+                    if (uiState.editMode != null) {
                         IconButton(onClick = onEdit, shapes = IconButtonDefaults.shapes()) {
                             Icon(imageVector = Icons.Outlined.Edit, contentDescription = "Edit")
                         }
@@ -200,6 +204,13 @@ private fun GenericDetailContent(details: GenericObjectDetails, staleNotice: Str
 
 @Composable
 private fun FieldsCard(fields: String) {
+    val root = remember(fields) {
+        try {
+            Json.parseToJsonElement(fields) as? JsonObject
+        } catch (_: SerializationException) {
+            null
+        }
+    } ?: return
     Card(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -217,26 +228,10 @@ private fun FieldsCard(fields: String) {
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.semantics { heading() },
             )
-            var showAll by remember { mutableStateOf(false) }
-            val truncated = !showAll && fields.length > FIELDS_PREVIEW_LENGTH
-            SelectionContainer {
-                Text(
-                    text = if (truncated) fields.take(FIELDS_PREVIEW_LENGTH) + "\n\u2026" else fields,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                )
-            }
-            if (truncated) {
-                TextButton(onClick = { showAll = true }, shapes = ButtonDefaults.shapes()) {
-                    Text("Show all")
-                }
-            }
+            JsonTree(root = root)
         }
     }
 }
-
-private const val FIELDS_PREVIEW_LENGTH = 4_000
 
 @Composable
 private fun DataCard(entries: List<DataEntry>, sensitive: Boolean) {

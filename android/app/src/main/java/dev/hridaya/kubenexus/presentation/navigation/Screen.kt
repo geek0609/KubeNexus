@@ -26,7 +26,13 @@ sealed interface Screen : NavKey {
     data class CreateResource(val typeKey: String) : Screen
 
     @Serializable
-    data class EditResource(val typeKey: String, val namespace: String, val name: String) : Screen
+    data class EditResource(
+        val typeKey: String,
+        val namespace: String,
+        val name: String,
+        /** Edit the whole object as JSON instead of its `data` entries. */
+        val asManifest: Boolean = false,
+    ) : Screen
 
     /** Everything inside one namespace, grouped by kind. */
     @Serializable

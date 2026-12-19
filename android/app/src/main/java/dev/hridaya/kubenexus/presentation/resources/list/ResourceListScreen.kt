@@ -260,7 +260,7 @@ fun ResourceListScreen(
                                 modifier = Modifier.padding(bottom = 8.dp),
                             )
                         }
-                        uiState.syncIssue?.let { issue ->
+                        uiState.banner?.let { issue ->
                             item(key = "sync-issue", contentType = "issue") {
                                 ResourceListSyncIssue(
                                     message = issue,

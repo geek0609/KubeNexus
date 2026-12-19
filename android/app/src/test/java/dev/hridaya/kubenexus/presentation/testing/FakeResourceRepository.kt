@@ -2,6 +2,7 @@ package dev.hridaya.kubenexus.presentation.testing
 
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.model.resource.EditableManifest
 import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
@@ -158,4 +159,31 @@ class FakeResourceRepository : ResourceRepository {
 
     private fun cacheOf(kind: ResourceKind<*, *>) =
         cache.getOrPut(kind) { MutableStateFlow(emptyList()) }
+
+    var manifestResult: Result<EditableManifest> = Result.Success(EditableManifest("{}", ""))
+
+    override suspend fun editableManifest(
+        clusterId: String?,
+        kind: ResourceKind<*, *>,
+        namespace: String,
+        name: String,
+    ): Result<EditableManifest> = manifestResult
+
+    override suspend fun patchManifest(
+        clusterId: String?,
+        kind: ResourceKind<*, *>,
+        namespace: String,
+        name: String,
+        original: EditableManifest,
+        editedText: String,
+    ): Result<Unit> = patchResult
+
+    /** Why live updates are interrupted, for every observed list. */
+    val liveIssue = MutableStateFlow<String?>(null)
+
+    override fun observeLiveIssue(
+        clusterId: String?,
+        kind: ResourceKind<*, *>,
+        scope: NamespaceScope,
+    ): Flow<String?> = liveIssue
 }

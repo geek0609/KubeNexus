@@ -1,6 +1,7 @@
 package dev.hridaya.kubenexus.domain.repository
 
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.model.resource.EditableManifest
 import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
@@ -33,6 +34,17 @@ interface ResourceRepository {
         kind: ResourceKind<S, *>,
         scope: NamespaceScope,
     ): Flow<List<S>>
+
+    /**
+     * Why the live list of [scope] has stopped following the cluster (the watch failed or the
+     * list could not be fetched), or null while it is current. Only meaningful while
+     * [observe] of the same [scope] is collected, and null otherwise.
+     */
+    fun observeLiveIssue(
+        clusterId: String?,
+        kind: ResourceKind<*, *>,
+        scope: NamespaceScope,
+    ): Flow<String?>
 
     /**
      * Lists [scope] now and hands the result to any [observe] of it, recording the sync time.
@@ -94,5 +106,29 @@ interface ResourceRepository {
         namespace: String,
         name: String,
         mergePatch: String,
+    ): Result<Unit>
+
+    /**
+     * The object as editable JSON. Fails for a sensitive kind, whose values must not be shown
+     * as one document.
+     */
+    suspend fun editableManifest(
+        clusterId: String?,
+        kind: ResourceKind<*, *>,
+        namespace: String,
+        name: String,
+    ): Result<EditableManifest>
+
+    /**
+     * Saves [editedText], the edited form of [original], as a merge patch of only what changed.
+     * Succeeds without calling the cluster when nothing changed.
+     */
+    suspend fun patchManifest(
+        clusterId: String?,
+        kind: ResourceKind<*, *>,
+        namespace: String,
+        name: String,
+        original: EditableManifest,
+        editedText: String,
     ): Result<Unit>
 }

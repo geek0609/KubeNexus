@@ -1,6 +1,7 @@
 package dev.hridaya.kubenexus.domain.fake
 
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.model.resource.EditableManifest
 import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
@@ -116,4 +117,26 @@ class FakeResourceRepository : ResourceRepository {
         createdManifests += manifest
         return Result.Success(Unit)
     }
+
+    override suspend fun editableManifest(
+        clusterId: String?,
+        kind: ResourceKind<*, *>,
+        namespace: String,
+        name: String,
+    ): Result<EditableManifest> = Result.Success(EditableManifest("{}", ""))
+
+    override suspend fun patchManifest(
+        clusterId: String?,
+        kind: ResourceKind<*, *>,
+        namespace: String,
+        name: String,
+        original: EditableManifest,
+        editedText: String,
+    ): Result<Unit> = Result.Success(Unit)
+
+    override fun observeLiveIssue(
+        clusterId: String?,
+        kind: ResourceKind<*, *>,
+        scope: NamespaceScope,
+    ): Flow<String?> = flowOf(null)
 }

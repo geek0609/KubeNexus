@@ -9,6 +9,7 @@ import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.usecase.CreateDataObjectUseCase
 import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.UpdateDataObjectUseCase
+import dev.hridaya.kubenexus.presentation.common.FieldChange
 import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.presentation.testing.TestDispatcherProvider
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -157,6 +159,8 @@ class DataObjectEditorViewModelTest {
 
             viewModel.onAction(DataObjectEditorUiAction.Save)
             advanceUntilIdle()
+            viewModel.onAction(DataObjectEditorUiAction.ConfirmReview)
+            advanceUntilIdle()
 
             val call = resources.patchCalls.single()
             assertEquals("prod", call.namespace)
@@ -165,6 +169,49 @@ class DataObjectEditorViewModelTest {
             assertTrue(resources.createCalls.isEmpty())
             assertEquals(DataObjectEditorUiEffect.Saved(null), viewModel.effects.first())
         }
+
+    @Test
+    fun `saving an edit first shows what will change and sends nothing until confirmed`() =
+        runTest(testDispatcher) {
+            resources.givenDescribe(ResourceKinds.ConfigMaps, Result.Success(existing))
+            val viewModel = createViewModel(ResourceKinds.ConfigMaps, editName = "app")
+            advanceUntilIdle()
+            val id = viewModel.uiState.value.entries.single().id
+            viewModel.onAction(DataObjectEditorUiAction.ValueChanged(id, "info"))
+
+            viewModel.onAction(DataObjectEditorUiAction.Save)
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(FieldChange("data.level", "\"debug\"", "\"info\"")),
+                viewModel.uiState.value.review,
+            )
+            assertTrue(resources.patchCalls.isEmpty())
+
+            viewModel.onAction(DataObjectEditorUiAction.DismissReview)
+            assertNull(viewModel.uiState.value.review)
+            assertTrue(resources.patchCalls.isEmpty())
+        }
+
+    @Test
+    fun `an edit can be saved only while it differs from what was loaded`() = runTest(testDispatcher) {
+        resources.givenDescribe(ResourceKinds.ConfigMaps, Result.Success(existing))
+        val viewModel = createViewModel(ResourceKinds.ConfigMaps, editName = "app")
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.hasChanges)
+        val id = viewModel.uiState.value.entries.single().id
+
+        viewModel.onAction(DataObjectEditorUiAction.ValueChanged(id, "info"))
+        assertTrue(viewModel.uiState.value.hasChanges)
+
+        viewModel.onAction(DataObjectEditorUiAction.ValueChanged(id, "debug"))
+        assertFalse(viewModel.uiState.value.hasChanges)
+    }
+
+    @Test
+    fun `a new object can always be saved`() = runTest(testDispatcher) {
+        assertTrue(createViewModel(ResourceKinds.ConfigMaps).uiState.value.hasChanges)
+    }
 
     @Test
     fun `a failed load offers a retry and blocks saving`() = runTest(testDispatcher) {

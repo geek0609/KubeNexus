@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
+import dev.hridaya.kubenexus.presentation.common.components.ChangeReviewSheet
 import dev.hridaya.kubenexus.presentation.common.components.ErrorBanner
 import dev.hridaya.kubenexus.presentation.common.components.NamespacePicker
 import dev.hridaya.kubenexus.presentation.common.components.rememberSyncedTextFieldState
@@ -77,6 +78,14 @@ fun DataObjectEditorScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    uiState.review?.let { changes ->
+        ChangeReviewSheet(
+            changes = changes,
+            onConfirm = { onAction(DataObjectEditorUiAction.ConfirmReview) },
+            onDismiss = { onAction(DataObjectEditorUiAction.DismissReview) },
+            maskValues = uiState.sensitive,
+        )
+    }
     Scaffold(
         modifier = modifier
             .fillMaxSize()
@@ -107,7 +116,7 @@ fun DataObjectEditorScreen(
                     } else {
                         TextButton(
                             onClick = { onAction(DataObjectEditorUiAction.Save) },
-                            enabled = !uiState.isLoading && !uiState.loadFailed,
+                            enabled = !uiState.isLoading && !uiState.loadFailed && uiState.hasChanges,
                             shapes = ButtonDefaults.shapes(),
                         ) { Text("Save") }
                     }

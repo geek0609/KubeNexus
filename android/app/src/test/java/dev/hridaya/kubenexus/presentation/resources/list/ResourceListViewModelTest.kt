@@ -8,6 +8,7 @@ import dev.hridaya.kubenexus.domain.model.ServiceSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.usecase.GetNamespacesUseCase
+import dev.hridaya.kubenexus.domain.usecase.ObserveLiveIssueUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveNamespaceFilterUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.SelectNamespacesUseCase
@@ -39,6 +40,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -77,6 +79,7 @@ class ResourceListViewModelTest {
             clusterId = CLUSTER,
             initialNamespace = initialNamespace,
             observeResources = ObserveResourcesUseCase(resources),
+            observeLiveIssue = ObserveLiveIssueUseCase(resources),
             syncResources = SyncResourcesUseCase(resources),
             getNamespaces = GetNamespacesUseCase(namespaces),
             observeNamespaceFilter = ObserveNamespaceFilterUseCase(filter),
@@ -298,6 +301,20 @@ class ResourceListViewModelTest {
     }
 
     @Test
+    fun `a watch that stays broken shows a banner, and a brief one does not`() = vmTest {
+        resources.liveIssue.value = "connection reset"
+        advanceTimeBy(1_000)
+        assertNull(it.uiState.value.banner)
+
+        advanceTimeBy(3_000)
+        assertEquals("Live updates paused \u00b7 connection reset", it.uiState.value.banner)
+
+        resources.liveIssue.value = null
+        advanceUntilIdle()
+        assertNull(it.uiState.value.banner)
+    }
+
+    @Test
     fun `coming back online does not sync on its own`() = vmTest {
         network.isOnline.value = false
         advanceUntilIdle()
@@ -316,6 +333,7 @@ class ResourceListViewModelTest {
                 clusterId = CLUSTER,
                 initialNamespace = "team-a",
                 observeResources = ObserveResourcesUseCase(resources),
+                observeLiveIssue = ObserveLiveIssueUseCase(resources),
                 syncResources = SyncResourcesUseCase(resources),
                     getNamespaces = GetNamespacesUseCase(namespaces),
                 observeNamespaceFilter = ObserveNamespaceFilterUseCase(filter),

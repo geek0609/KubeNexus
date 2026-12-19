@@ -15,6 +15,8 @@ data class ResourceListUiState(
     /** Namespaces whose last sync failed; rows already listed may still be on screen. */
     val failedSyncCount: Int = 0,
     val isOffline: Boolean = false,
+    /** Why the list has stopped following the cluster live, while it is still showing what it had. */
+    val liveIssue: String? = null,
 ) {
     /** Nothing to show yet: the first list is still loading, or empty while a sync runs. */
     val isLoading: Boolean
@@ -35,6 +37,10 @@ data class ResourceListUiState(
             selectedNamespaces.size > 1 -> "$failedSyncCount of ${selectedNamespaces.size} namespaces didn't refresh"
             else -> "Couldn't refresh \u00b7 showing saved data"
         }
+
+    /** The banner above the rows: a failed refresh, else a watch that has stopped. */
+    val banner: String?
+        get() = syncIssue ?: liveIssue?.let { "Live updates paused \u00b7 $it" }
 
     /** Rows then come from several namespaces, so each shows its own. */
     val showsNamespaces: Boolean

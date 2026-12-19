@@ -37,6 +37,8 @@ internal class LiveListFollower<S : KubeObjectSummary>(
     /** Lists obtained elsewhere, such as by a manual refresh; adopted as if listed here. */
     private val adopted: Flow<LiveList<S>>,
     private val onListed: () -> Unit,
+    /** Why live updates are interrupted, or null once they are flowing again. */
+    private val onIssue: (String?) -> Unit = {},
 ) {
 
     private val objects = HashMap<String, LiveObject<S>>()
@@ -89,6 +91,7 @@ internal class LiveListFollower<S : KubeObjectSummary>(
                     }
 
                     is Result.Error -> {
+                        onIssue(listed.error.message)
                         if (!emitted) publish()
                         backOff()
                         continue
@@ -111,8 +114,9 @@ internal class LiveListFollower<S : KubeObjectSummary>(
                 }
             }
             val handle = when (val started = startWatch(version.orEmpty(), listener)) {
-                is Result.Success -> started.data
+                is Result.Success -> started.data.also { onIssue(null) }
                 is Result.Error -> {
+                    onIssue(started.error.message)
                     version = null
                     backOff()
                     continue
@@ -154,6 +158,7 @@ internal class LiveListFollower<S : KubeObjectSummary>(
                         if (apply(signal)) {
                             changed = true
                         } else {
+                            onIssue("Received an update it could not read")
                             version = null
                             outcome = Outcome.Failed
                         }
@@ -161,6 +166,7 @@ internal class LiveListFollower<S : KubeObjectSummary>(
 
                     is Signal.Failed -> if (signal.generation == watchGeneration) {
                         Log.w(TAG, "Watch failed, relisting: ${LogSanitizer.sanitize(signal.message)}")
+                        onIssue(LogSanitizer.sanitize(signal.message).ifBlank { "The watch failed" })
                         version = null
                         outcome = Outcome.Failed
                     }

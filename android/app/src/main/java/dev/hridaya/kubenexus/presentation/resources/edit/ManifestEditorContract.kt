@@ -1,0 +1,30 @@
+package dev.hridaya.kubenexus.presentation.resources.edit
+
+import dev.hridaya.kubenexus.presentation.common.FieldChange
+import kotlinx.serialization.json.JsonObject
+
+data class ManifestEditorUiState(
+    val kindName: String,
+    val root: JsonObject = JsonObject(emptyMap()),
+    val isLoading: Boolean = true,
+    val isSaving: Boolean = false,
+    val loadFailed: Boolean = false,
+    /** Whether the tree differs from what was loaded; saving makes no sense before that. */
+    val hasChanges: Boolean = false,
+    val errorMessage: String? = null,
+    /** What saving would change, while the user is asked to confirm it. */
+    val review: List<FieldChange>? = null,
+)
+
+sealed interface ManifestEditorUiAction {
+    data class Changed(val root: JsonObject) : ManifestEditorUiAction
+    data object Save : ManifestEditorUiAction
+    data object ConfirmReview : ManifestEditorUiAction
+    data object DismissReview : ManifestEditorUiAction
+    data object DismissError : ManifestEditorUiAction
+    data object Retry : ManifestEditorUiAction
+}
+
+sealed interface ManifestEditorUiEffect {
+    data object Saved : ManifestEditorUiEffect
+}
