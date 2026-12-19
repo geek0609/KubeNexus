@@ -62,6 +62,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LookaheadScope
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -150,7 +151,10 @@ private fun FavouritesGrid(
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val columns =
             ((maxWidth + CELL_GAP) / (MIN_CELL_WIDTH + CELL_GAP)).toInt().coerceAtLeast(1)
-        val cellWidth = (maxWidth - GRID_PADDING * 2 - CELL_GAP * (columns - 1)) / columns
+        val density = LocalDensity.current
+        val cellWidth = with(density) {
+            ((maxWidth - GRID_PADDING * 2 - CELL_GAP * (columns - 1)).toPx() / columns).toInt().toDp()
+        }
         LookaheadScope {
             FlowRow(
                 maxItemsInEachRow = columns,
