@@ -57,7 +57,7 @@ native_stamp(GO_STAMP go go "${NDK_VERSION} ${MIN_SDK}"
   k8s-engine/go.mod k8s-engine/go.sum k8s-engine/pkg k8s-engine/scripts/rename_jni.sh)
 add_custom_command(OUTPUT ${GO_AAR}
   COMMAND go build -o ${TOOLS}/ golang.org/x/mobile/cmd/gomobile golang.org/x/mobile/cmd/gobind
-  COMMAND ${SDK_ENV} sh -c "PATH=\"$0:$PATH\" exec gomobile bind \"$@\"" ${TOOLS} -target android -androidapi ${MIN_SDK}
+  COMMAND ${SDK_ENV} sh -c "PATH=\"$0:$PATH\" exec gomobile bind \"$@\"" ${TOOLS} -target android/arm64,android/amd64 -androidapi ${MIN_SDK}
           -trimpath -ldflags=-extldflags=-Wl,-z,max-page-size=16384 -o ${GO_AAR} ./pkg/client
   COMMAND ${SDK_ENV} ${CMAKE_SOURCE_DIR}/k8s-engine/scripts/rename_jni.sh ${GO_AAR} kubenexus_client
   DEPENDS ${GO_STAMP}

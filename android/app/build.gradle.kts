@@ -78,10 +78,9 @@ android {
         buildConfigField("String", "CLIENT_GO_VERSION", "\"$clientGoVersion\"")
 
         ndk {
-            // Ship every ABI the JNI bridges are built for (arm64-v8a,
-            // armeabi-v7a, x86_64) so the AAB can be split per device.
-            // Removing the filter would also pull in ABIs we do not compile.
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            // Android 15+ runs only 64-bit apps, so these are the only ABIs the JNI bridges
+            // are built for. Removing the filter would also pull in ABIs we do not compile.
+            abiFilters += listOf("arm64-v8a", "x86_64")
         }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

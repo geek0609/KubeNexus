@@ -8,7 +8,6 @@ const Abi = struct {
 
 const abis = [_]Abi{
     .{ .name = "arm64-v8a", .zig = "aarch64-linux-android", .ndk = "aarch64-linux-android" },
-    .{ .name = "armeabi-v7a", .zig = "arm-linux-androideabi", .ndk = "arm-linux-androideabi" },
     .{ .name = "x86_64", .zig = "x86_64-linux-android", .ndk = "x86_64-linux-android" },
 };
 
