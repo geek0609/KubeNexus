@@ -9,15 +9,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabIndicatorScope
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.domain.model.ContainerDetail
@@ -45,6 +51,8 @@ import dev.hridaya.kubenexus.presentation.pods.detail.components.DescribeTabCont
 import dev.hridaya.kubenexus.presentation.pods.detail.components.LogsTabContent
 import dev.hridaya.kubenexus.presentation.pods.detail.components.PodDetailTopBar
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
+import kotlin.math.floor
+import kotlin.math.max
 
 @Composable
 fun PodDetailRoute(
@@ -122,21 +130,38 @@ fun PodDetailScreen(
             )
         },
     ) { innerPadding ->
+        val pagerState = rememberPagerState(initialPage = uiState.selectedTab.ordinal) {
+            PodDetailTab.entries.size
+        }
+        // A tab tap animates the pager; a swipe selects the tab once it settles, so the tabs
+        // passed over on a long jump are never selected on the way.
+        LaunchedEffect(uiState.selectedTab) {
+            if (pagerState.currentPage != uiState.selectedTab.ordinal) {
+                pagerState.animateScrollToPage(uiState.selectedTab.ordinal)
+            }
+        }
+        LaunchedEffect(pagerState.settledPage) {
+            val settled = PodDetailTab.entries[pagerState.settledPage]
+            if (settled != uiState.selectedTab) onAction(PodDetailUiAction.SelectTab(settled))
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding),
         ) {
-            PrimaryTabRow(
-                selectedTabIndex = uiState.selectedTab.ordinal,
+            SecondaryTabRow(
+                selectedTabIndex = pagerState.currentPage,
                 containerColor = Color.Transparent,
                 divider = {},
+                indicator = { FollowingTabIndicator(pagerState) },
             ) {
                 PodDetailTab.entries.forEach { tab ->
                     Tab(
-                        selected = uiState.selectedTab == tab,
+                        selected = pagerState.currentPage == tab.ordinal,
                         onClick = { onAction(PodDetailUiAction.SelectTab(tab)) },
+                        selectedContentColor = MaterialTheme.colorScheme.primary,
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         text = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 val icon = when (tab) {
@@ -153,7 +178,7 @@ fun PodDetailScreen(
                                 Text(
                                     text = tab.title,
                                     style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = if (uiState.selectedTab == tab) FontWeight.SemiBold else FontWeight.Normal,
+                                    fontWeight = if (pagerState.currentPage == tab.ordinal) FontWeight.SemiBold else FontWeight.Normal,
                                 )
                             }
                         },
@@ -161,43 +186,48 @@ fun PodDetailScreen(
                 }
             }
 
-            when (uiState.selectedTab) {
-                PodDetailTab.DESCRIBE -> {
-                    RefreshableBox(
-                        isRefreshing = uiState.isRefreshing,
-                        onRefresh = { onAction(PodDetailUiAction.RefreshDescribe) },
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        DescribeTabContent(
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+            ) { page ->
+                when (PodDetailTab.entries[page]) {
+                    PodDetailTab.DESCRIBE -> {
+                        RefreshableBox(
+                            isRefreshing = uiState.isRefreshing,
+                            onRefresh = { onAction(PodDetailUiAction.RefreshDescribe) },
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            DescribeTabContent(
+                                uiState = uiState,
+                                onAction = onAction,
+                                onNavigateToLogs = { containerName ->
+                                    onAction(PodDetailUiAction.SelectContainer(containerName))
+                                    onAction(PodDetailUiAction.SelectTab(PodDetailTab.LOGS))
+                                },
+                                onNavigateToTerminal = { containerName ->
+                                    onAction(PodDetailUiAction.SelectContainer(containerName))
+                                    onAction(PodDetailUiAction.SelectTab(PodDetailTab.TERMINAL))
+                                },
+                            )
+                        }
+                    }
+
+                    PodDetailTab.LOGS -> {
+                        LogsTabContent(
                             uiState = uiState,
                             onAction = onAction,
-                            onNavigateToLogs = { containerName ->
-                                onAction(PodDetailUiAction.SelectContainer(containerName))
-                                onAction(PodDetailUiAction.SelectTab(PodDetailTab.LOGS))
-                            },
-                            onNavigateToTerminal = { containerName ->
-                                onAction(PodDetailUiAction.SelectContainer(containerName))
-                                onAction(PodDetailUiAction.SelectTab(PodDetailTab.TERMINAL))
-                            },
                         )
                     }
-                }
 
-                PodDetailTab.LOGS -> {
-                    LogsTabContent(
-                        uiState = uiState,
-                        onAction = onAction,
-                    )
-                }
-
-                PodDetailTab.TERMINAL -> {
-                    if (engine != null) {
-                        GhosttyTerminalView(
-                            uiState = uiState,
-                            engine = engine,
-                            onAction = onAction,
-                            modifier = Modifier.fillMaxSize(),
-                        )
+                    PodDetailTab.TERMINAL -> {
+                        if (engine != null) {
+                            GhosttyTerminalView(
+                                uiState = uiState,
+                                engine = engine,
+                                onAction = onAction,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
                     }
                 }
             }
@@ -254,4 +284,27 @@ private fun PodDetailScreenPreview() {
             onNavigateBack = {},
         )
     }
+}
+
+/** The tab indicator, sliding and resizing with the pager's drag rather than jumping on settle. */
+@Composable
+private fun TabIndicatorScope.FollowingTabIndicator(pagerState: PagerState) {
+    TabRowDefaults.SecondaryIndicator(
+        modifier = Modifier.tabIndicatorLayout { measurable, constraints, tabPositions ->
+            val position = pagerState.currentPage + pagerState.currentPageOffsetFraction
+            val from = floor(position).toInt().coerceIn(0, tabPositions.lastIndex)
+            val to = (from + 1).coerceAtMost(tabPositions.lastIndex)
+            val fraction = (position - from).coerceIn(0f, 1f)
+            val start = tabPositions[from]
+            val end = tabPositions[to]
+            val width = lerp(start.width, end.width, fraction)
+            val left = lerp(start.left, end.left, fraction)
+            val placeable = measurable.measure(
+                constraints.copy(minWidth = width.roundToPx(), maxWidth = width.roundToPx()),
+            )
+            layout(constraints.maxWidth, max(placeable.height, constraints.minHeight)) {
+                placeable.place(left.roundToPx(), max(constraints.minHeight - placeable.height, 0))
+            }
+        },
+    )
 }
