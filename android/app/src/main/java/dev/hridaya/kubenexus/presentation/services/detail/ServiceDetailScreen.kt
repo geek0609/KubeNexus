@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,6 +43,7 @@ import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.ObjectMetadataCard
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
+import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.common.rememberNotificationPermissionRequest
 import dev.hridaya.kubenexus.presentation.portforward.ActivePortForward
 import dev.hridaya.kubenexus.presentation.portforward.ForwardedPortsSection
@@ -135,7 +137,7 @@ fun ServiceDetailScreen(
             appBarScrollConnection = scrollBehavior.nestedScrollConnection,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding.excludingBottom()),
         ) {
             Column(
                 modifier = Modifier.fillMaxSize(),
@@ -200,6 +202,7 @@ fun ServiceDetailScreen(
                                     )
                                 )
                             },
+                            bottomInset = innerPadding.calculateBottomPadding(),
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -223,6 +226,7 @@ fun ServiceDetailScreen(
 private fun ServiceDetailContent(
     service: ServiceDetails,
     onPortForwardClick: () -> Unit,
+    bottomInset: Dp,
     modifier: Modifier = Modifier,
     forwards: List<ActivePortForward> = emptyList(),
     onPortForwardStop: (handleId: String) -> Unit = {},
@@ -232,7 +236,7 @@ private fun ServiceDetailContent(
         modifier = modifier
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 16.dp)
-            .padding(bottom = 24.dp),
+            .padding(bottom = 24.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         staleNotice?.let { notice ->

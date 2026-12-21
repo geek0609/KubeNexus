@@ -47,6 +47,7 @@ import dev.hridaya.kubenexus.domain.model.DeploymentSummary
 import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
+import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.DeleteDeploymentDialog
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.DeploymentDetailsSection
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.DeploymentImagesCard
@@ -177,7 +178,7 @@ fun DeploymentDetailScreen(
                     appBarScrollConnection = scrollBehavior.nestedScrollConnection,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
+                        .padding(innerPadding.excludingBottom())
                         .consumeWindowInsets(innerPadding),
                 ) {
                     Column(
@@ -185,7 +186,7 @@ fun DeploymentDetailScreen(
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp)
-                            .padding(bottom = 24.dp),
+                            .padding(bottom = 24.dp + innerPadding.calculateBottomPadding()),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         if (uiState.isMutating) {

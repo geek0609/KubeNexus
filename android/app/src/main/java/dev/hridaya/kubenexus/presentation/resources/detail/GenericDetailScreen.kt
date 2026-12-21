@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.domain.model.resource.DataEntry
@@ -59,6 +60,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
+import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.ui.theme.appBarColors
 
 @Composable
@@ -126,7 +128,7 @@ fun GenericDetailScreen(
             appBarScrollConnection = scrollBehavior.nestedScrollConnection,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding.excludingBottom()),
         ) {
             val details = uiState.details
             when {
@@ -150,7 +152,7 @@ fun GenericDetailScreen(
                     }
                 }
 
-                else -> GenericDetailContent(details, uiState.staleNotice)
+                else -> GenericDetailContent(details, uiState.staleNotice, innerPadding.calculateBottomPadding())
             }
         }
     }
@@ -167,13 +169,17 @@ private fun CenteredBox(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun GenericDetailContent(details: GenericObjectDetails, staleNotice: String?) {
+private fun GenericDetailContent(
+    details: GenericObjectDetails,
+    staleNotice: String?,
+    bottomInset: Dp,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 16.dp)
-            .padding(bottom = 24.dp),
+            .padding(bottom = 24.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         staleNotice?.let {

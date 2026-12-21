@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
@@ -54,6 +55,7 @@ import dev.hridaya.kubenexus.presentation.common.components.ChangeReviewSheet
 import dev.hridaya.kubenexus.presentation.common.components.ErrorBanner
 import dev.hridaya.kubenexus.presentation.common.components.NamespacePicker
 import dev.hridaya.kubenexus.presentation.common.components.rememberSyncedTextFieldState
+import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.ui.theme.appBarColors
 
 @Composable
@@ -129,7 +131,7 @@ fun DataObjectEditorScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding.excludingBottom()),
         ) {
             when {
                 uiState.isLoading -> Box(
@@ -159,7 +161,7 @@ fun DataObjectEditorScreen(
                     ) { Text("Retry") }
                 }
 
-                else -> EditorForm(uiState, onAction)
+                else -> EditorForm(uiState, onAction, innerPadding.calculateBottomPadding())
             }
         }
     }
@@ -169,13 +171,14 @@ fun DataObjectEditorScreen(
 private fun EditorForm(
     uiState: DataObjectEditorUiState,
     onAction: (DataObjectEditorUiAction) -> Unit,
+    bottomInset: Dp,
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 16.dp)
-            .padding(bottom = 24.dp),
+            .padding(bottom = 24.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         uiState.errorMessage?.let {

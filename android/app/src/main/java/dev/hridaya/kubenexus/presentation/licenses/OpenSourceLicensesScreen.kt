@@ -60,6 +60,7 @@ import com.mikepenz.aboutlibraries.ui.compose.variant.LibraryActionMode
 import com.mikepenz.aboutlibraries.ui.compose.variant.LibraryDetailMode
 import dev.hridaya.kubenexus.R
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
+import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.ui.theme.appBarColors
 
 private const val SOURCE_URL = "https://github.com/hridaya2004/kubenexus"
@@ -115,8 +116,8 @@ fun OpenSourceLicensesScreen(
             libraries = libraries,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(bottom = 24.dp),
+                .padding(innerPadding.excludingBottom()),
+            contentPadding = PaddingValues(bottom = 24.dp + innerPadding.calculateBottomPadding()),
             variant = LibrariesVariant.Refined,
             density = LibrariesDensity.Compact,
             detailMode = LibraryDetailMode.Sheet,

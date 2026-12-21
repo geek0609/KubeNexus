@@ -42,6 +42,7 @@ import dev.hridaya.kubenexus.presentation.common.components.NamespaceFilterButto
 import dev.hridaya.kubenexus.presentation.common.components.NamespaceFilterSheet
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.SearchField
+import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
 import dev.hridaya.kubenexus.presentation.common.rememberFabVisible
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
@@ -171,7 +172,7 @@ fun ResourceListScreen(
             appBarScrollConnection = scrollBehavior.nestedScrollConnection,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding.excludingBottom()),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Row(
@@ -234,7 +235,7 @@ fun ResourceListScreen(
                             start = 16.dp,
                             end = 16.dp,
                             top = 8.dp,
-                            bottom = 32.dp
+                            bottom = 32.dp + innerPadding.calculateBottomPadding(),
                         ),
                         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                         modifier = Modifier.fillMaxSize(),
