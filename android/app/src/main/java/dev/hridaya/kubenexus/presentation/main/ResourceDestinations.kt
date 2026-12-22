@@ -103,7 +103,10 @@ internal fun ResourceDetailDestination(
         PODS -> {
             val viewModel: PodDetailViewModel = hiltViewModel(
                 creationCallback = { factory: PodDetailViewModel.Factory ->
-                    factory.create(podName = screen.name, namespace = screen.namespace)
+                    factory.create(
+                        podName = screen.name,
+                        namespace = screen.namespace,
+                    )
                 },
             )
             PodDetailRoute(
@@ -138,6 +141,9 @@ internal fun ResourceDetailDestination(
             ServiceDetailRoute(
                 viewModel = viewModel,
                 onNavigateBack = onNavigateBack,
+                onOpenPod = { pod ->
+                    onOpen(Screen.ResourceDetail(PODS, pod.namespace, pod.name))
+                },
                 modifier = modifier
             )
         }
@@ -157,6 +163,9 @@ internal fun ResourceDetailDestination(
             GenericDetailRoute(
                 viewModel = viewModel,
                 onNavigateBack = onNavigateBack,
+                onOpenPod = { pod ->
+                    onOpen(Screen.ResourceDetail(PODS, pod.namespace, pod.name))
+                },
                 onEdit = { asManifest ->
                     onOpen(
                         Screen.EditResource(

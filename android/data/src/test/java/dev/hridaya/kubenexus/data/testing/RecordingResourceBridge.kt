@@ -33,6 +33,8 @@ class RecordingResourceBridge : FakeKubeNexusNativeBridge() {
     var watchResult: Result<Unit> = Result.Success(Unit)
 
     var listResult: Result<String> = Result.Success(EMPTY_LIST_JSON)
+    /** Answers for particular plurals, ahead of [listResult]. */
+    val listResults = mutableMapOf<String, Result<String>>()
     var getResult: Result<String> = Result.Success("{}")
     var eventsResult: Result<String> = Result.Success(EMPTY_LIST_JSON)
     var deleteResult: Result<Unit> = Result.Success(Unit)
@@ -54,7 +56,7 @@ class RecordingResourceBridge : FakeKubeNexusNativeBridge() {
             namespace,
             labelSelector = labelSelector
         )
-    ) { listResult }
+    ) { listResults[type.plural] ?: listResult }
 
     override fun watchResources(
         rawKubeconfig: String,

@@ -12,6 +12,8 @@ import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
+import dev.hridaya.kubenexus.domain.usecase.GetEventsUseCase
+import dev.hridaya.kubenexus.domain.usecase.GetRelatedPodsUseCase
 import dev.hridaya.kubenexus.presentation.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.presentation.testing.FakeNetworkMonitor
 import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
@@ -110,6 +112,8 @@ class ServiceDetailViewModelTest {
                 testDispatcherProvider
             ),
             describeResource = DescribeResourceUseCase(resources),
+            getRelatedPods = GetRelatedPodsUseCase(resources),
+            getEvents = GetEventsUseCase(resources),
             networkMonitor = FakeNetworkMonitor(),
             dispatcherProvider = testDispatcherProvider,
         )

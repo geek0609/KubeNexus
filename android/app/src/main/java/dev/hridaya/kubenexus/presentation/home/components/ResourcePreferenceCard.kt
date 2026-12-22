@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
@@ -33,13 +34,14 @@ fun ResourcePreferenceCard(
     onLongClickLabel: String? = null,
     trailing: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
+    colors: ListItemColors = segmentedListItemColors(),
 ) {
     SegmentedListItem(
         onClick = onClick,
         enabled = enabled,
         shapes = shapes,
         modifier = modifier,
-        colors = segmentedListItemColors(),
+        colors = colors,
         verticalAlignment = Alignment.CenterVertically,
         leadingContent = {
             // Keeps the text of a child row under its parent's title.

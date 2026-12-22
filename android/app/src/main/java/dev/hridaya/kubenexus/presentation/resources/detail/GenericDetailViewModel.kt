@@ -11,9 +11,12 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
 import dev.hridaya.kubenexus.domain.model.resource.GenericObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
+import dev.hridaya.kubenexus.domain.model.resource.podIntermediates
 import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.ExplainResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
+import dev.hridaya.kubenexus.domain.usecase.GetEventsUseCase
+import dev.hridaya.kubenexus.domain.usecase.GetRelatedPodsUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +39,8 @@ class GenericDetailViewModel @AssistedInject constructor(
     private val getActiveClusterUseCase: GetActiveClusterUseCase,
     private val describeResource: DescribeResourceUseCase,
     private val explainResource: ExplainResourceUseCase,
+    private val getEvents: GetEventsUseCase,
+    private val getRelatedPods: GetRelatedPodsUseCase,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
@@ -49,17 +54,50 @@ class GenericDetailViewModel @AssistedInject constructor(
     }
 
     private val _uiState =
-        MutableStateFlow(GenericDetailUiState(name = name, namespace = namespace))
+        MutableStateFlow(
+            GenericDetailUiState(
+                name = name,
+                namespace = namespace,
+                offersPods = kind.type.podIntermediates != null,
+            ),
+        )
     val uiState: StateFlow<GenericDetailUiState> = _uiState.asStateFlow()
 
     private var loadJob: Job? = null
+    private var eventsJob: Job? = null
+    private var podsJob: Job? = null
     private var schemaChecked = false
 
     fun onAction(action: GenericDetailUiAction) {
         when (action) {
-            GenericDetailUiAction.Refresh -> load()
+            GenericDetailUiAction.Refresh -> {
+                load()
+                loadEvents()
+                if (podsJob != null) loadPods()
+            }
+
+            GenericDetailUiAction.LoadEvents -> loadEvents()
+            GenericDetailUiAction.LoadPods -> if (_uiState.value.pods !is Result.Success) loadPods()
         }
     }
+
+    private fun loadEvents() {
+        eventsJob?.cancel()
+        eventsJob = viewModelScope.launch(dispatcherProvider.main) {
+            val result = getEvents(activeClusterId(), kind.type, namespace, name)
+            _uiState.update { it.copy(events = result) }
+        }
+    }
+
+    private fun loadPods() {
+        podsJob?.cancel()
+        podsJob = viewModelScope.launch(dispatcherProvider.main) {
+            val result = getRelatedPods(activeClusterId(), kind.type, namespace, name)
+            _uiState.update { it.copy(pods = result) }
+        }
+    }
+
+    private suspend fun activeClusterId() = getActiveClusterUseCase().firstOrNull()?.id
 
     private fun load() {
         _uiState.update {

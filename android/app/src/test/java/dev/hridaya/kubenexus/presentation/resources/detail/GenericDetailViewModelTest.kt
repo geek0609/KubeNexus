@@ -2,9 +2,9 @@ package dev.hridaya.kubenexus.presentation.resources.detail
 
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.ResourceExplain
 import dev.hridaya.kubenexus.domain.model.ResourceField
-import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.resource.DataEntry
 import dev.hridaya.kubenexus.domain.model.resource.GenericKind
 import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
@@ -13,6 +13,8 @@ import dev.hridaya.kubenexus.domain.repository.ExploreRepository
 import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.ExplainResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
+import dev.hridaya.kubenexus.domain.usecase.GetEventsUseCase
+import dev.hridaya.kubenexus.domain.usecase.GetRelatedPodsUseCase
 import dev.hridaya.kubenexus.presentation.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.presentation.testing.TestDispatcherProvider
@@ -71,6 +73,8 @@ class GenericDetailViewModelTest {
         ),
         describeResource = DescribeResourceUseCase(resources),
         explainResource = ExplainResourceUseCase(explore),
+        getEvents = GetEventsUseCase(resources),
+        getRelatedPods = GetRelatedPodsUseCase(resources),
         dispatcherProvider = TestDispatcherProvider(testDispatcher),
     )
 

@@ -55,7 +55,11 @@ fun EventCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = event.reason,
+                        text = if (event.type.equals("Warning", ignoreCase = true)) {
+                            "Warning · ${event.reason}"
+                        } else {
+                            event.reason
+                        },
                         style = MaterialTheme.typography.bodySmallEmphasized,
                     )
                     Text(

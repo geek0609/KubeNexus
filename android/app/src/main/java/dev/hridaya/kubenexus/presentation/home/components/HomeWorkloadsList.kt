@@ -41,6 +41,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.core.common.util.TimeFormatter
 import dev.hridaya.kubenexus.presentation.common.components.itemMotion
+import dev.hridaya.kubenexus.presentation.common.components.segmentedListItemColors
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceGroup
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
@@ -199,18 +200,30 @@ internal fun AccordionHeader(
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
     icon: ImageVector = AppIcons.Outlined.Folder,
+    expandable: Boolean = true,
 ) {
+    val colors = segmentedListItemColors()
     ResourcePreferenceCard(
         title = title,
         subtitle = subtitle,
         icon = icon,
         onClick = onClick,
         shapes = shapes,
+        enabled = expandable,
+        // With nothing to open it is still information, so it is not faded out.
+        colors = colors.copy(
+            disabledContainerColor = colors.containerColor,
+            disabledContentColor = colors.contentColor,
+            disabledLeadingContentColor = colors.leadingContentColor,
+            disabledSupportingContentColor = colors.supportingContentColor,
+        ),
         modifier = modifier.semantics {
+            if (!expandable) return@semantics
             stateDescription = if (expanded) "Expanded" else "Collapsed"
             if (expanded) collapse { onClick(); true } else expand { onClick(); true }
         },
         trailing = {
+            if (!expandable) return@ResourcePreferenceCard
             val rotation by animateFloatAsState(
                 targetValue = if (expanded) 180f else 0f,
                 animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),

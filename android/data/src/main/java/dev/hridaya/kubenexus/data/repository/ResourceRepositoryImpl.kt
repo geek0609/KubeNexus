@@ -9,6 +9,7 @@ import dev.hridaya.kubenexus.core.common.result.flatMap
 import dev.hridaya.kubenexus.core.common.result.map
 import dev.hridaya.kubenexus.core.common.result.onSuccess
 import dev.hridaya.kubenexus.core.security.LogSanitizer
+import dev.hridaya.kubenexus.data.mapper.toEventSummary
 import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridge
 import dev.hridaya.kubenexus.data.nativebridge.WatchHandle
 import dev.hridaya.kubenexus.data.nativebridge.WatchListener
@@ -20,13 +21,21 @@ import dev.hridaya.kubenexus.data.resource.ResourceCodecRegistry
 import dev.hridaya.kubenexus.data.source.remote.dto.EventDto
 import dev.hridaya.kubenexus.data.source.remote.dto.EventListDto
 import dev.hridaya.kubenexus.data.source.remote.dto.K8sJson
+import dev.hridaya.kubenexus.data.source.remote.dto.K8sListDto
+import dev.hridaya.kubenexus.data.source.remote.dto.MetadataOnlyDto
+import dev.hridaya.kubenexus.data.source.remote.dto.ObjectMetaDto
+import dev.hridaya.kubenexus.domain.model.K8sEventSummary
+import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.resource.EditableManifest
 import dev.hridaya.kubenexus.domain.model.resource.GenericKind
 import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
+import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.model.resource.ResourceType
+import dev.hridaya.kubenexus.domain.model.resource.podIntermediates
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
+import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,7 +48,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.SerializationException
-import javax.inject.Inject
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * The single [ResourceRepository] implementation for every kind.
@@ -185,6 +196,95 @@ class ResourceRepositoryImpl @Inject constructor(
                 }
         }
 
+    override suspend fun events(
+        clusterId: String?,
+        type: ResourceType,
+        namespace: String,
+        name: String,
+    ): Result<List<K8sEventSummary>> =
+        clusterCalls.run(clusterId, "Failed to load events") { cluster ->
+            nativeBridge.listEvents(cluster.kubeconfig, namespace, type.kind, name)
+                // The server matches on kind and name alone, which another API group may share.
+                .map { json -> newestEvents(json) { groupOf(it.involvedObject.apiVersion) == type.group } }
+        }
+
+    override suspend fun namespaceEvents(
+        clusterId: String?,
+        namespace: String,
+    ): Result<List<K8sEventSummary>> =
+        clusterCalls.run(clusterId, "Failed to load events") { cluster ->
+            nativeBridge.listResources(cluster.kubeconfig, EVENTS, namespace)
+                .map { json -> newestEvents(json) { true }.take(MAX_NAMESPACE_EVENTS) }
+        }
+
+    override suspend fun relatedPods(
+        clusterId: String?,
+        type: ResourceType,
+        namespace: String,
+        name: String,
+    ): Result<List<Pod>> =
+        clusterCalls.run(clusterId, "Failed to find the pods of ${type.kind} '$name'") { cluster ->
+            nativeBridge.getResource(cluster.kubeconfig, type, namespace, name).flatMap { target ->
+                if (type == ResourceKinds.Services.type) {
+                    selectedPods(cluster.kubeconfig, namespace, target)
+                } else {
+                    ownedPods(cluster.kubeconfig, type, namespace, target)
+                }
+            }
+        }
+
+    private fun selectedPods(kubeconfig: String, namespace: String, service: String): Result<List<Pod>> {
+        val spec = K8sJson.parseToJsonElement(service).jsonObject["spec"] as? JsonObject
+        val selector = (spec?.get("selector") as? JsonObject).orEmpty()
+        // An empty selector would match every pod, while such a Service selects none.
+        if (selector.isEmpty()) return Result.Success(emptyList())
+        val labels = selector.entries.joinToString(",") { (key, value) -> "$key=${value.jsonPrimitive.content}" }
+        return nativeBridge.listResources(kubeconfig, ResourceKinds.Pods.type, namespace, labels)
+            .map { codecs.codecFor(ResourceKinds.Pods).decodeSummaries(it) }
+    }
+
+    /** Any list that fails fails the whole, since a partial answer would look complete. */
+    private fun ownedPods(
+        kubeconfig: String,
+        type: ResourceType,
+        namespace: String,
+        target: String,
+    ): Result<List<Pod>> {
+        val intermediates = type.podIntermediates ?: return Result.Success(emptyList())
+        val uid = K8sJson.decodeFromString(MetadataOnlyDto.serializer(), target).metadata.uid
+            ?: return Result.Success(emptyList())
+        val between = intermediates.flatMap { kind ->
+            when (val list = nativeBridge.listResources(kubeconfig, kind, namespace)) {
+                is Result.Success -> metadataOf(list.data)
+                is Result.Error -> return list
+            }
+        }
+        val owners = mutableSetOf(uid)
+        // Repeated because an owner may be listed after what it owns.
+        do {
+            val found = between.filter { it.isOwnedBy(owners) }.mapNotNull { it.uid }
+        } while (owners.addAll(found))
+
+        return nativeBridge.listResources(kubeconfig, ResourceKinds.Pods.type, namespace).map { json ->
+            val names = metadataOf(json).filter { it.isOwnedBy(owners) }.mapTo(mutableSetOf()) { it.name }
+            codecs.codecFor(ResourceKinds.Pods).decodeSummaries(json).filter { it.name in names }
+        }
+    }
+
+    private fun metadataOf(listJson: String): List<ObjectMetaDto> =
+        K8sJson.decodeFromString(K8sListDto.serializer(MetadataOnlyDto.serializer()), listJson)
+            .items.map { it.metadata }
+
+    private fun ObjectMetaDto.isOwnedBy(owners: Set<String>) = ownerReferences.any { it.uid in owners }
+
+    private fun newestEvents(listJson: String, keep: (EventDto) -> Boolean): List<K8sEventSummary> =
+        K8sJson.decodeFromString(EventListDto.serializer(), listJson).items
+            .filter(keep)
+            .map { it.toEventSummary() }
+            .sortedByDescending { it.lastTimestampMillis ?: 0 }
+
+    private fun groupOf(apiVersion: String) = apiVersion.substringBeforeLast('/', "")
+
     override suspend fun delete(
         clusterId: String?,
         kind: ResourceKind<*, *>,
@@ -275,6 +375,8 @@ class ResourceRepositoryImpl @Inject constructor(
         when (val events = nativeBridge.listEvents(kubeconfig, namespace, type.kind, name)) {
             is Result.Success -> try {
                 K8sJson.decodeFromString(EventListDto.serializer(), events.data).items
+                    // The server does not order them; RFC 3339 times sort as text.
+                    .sortedByDescending { it.lastTimestamp ?: it.eventTime ?: it.firstTimestamp ?: "" }
             } catch (e: SerializationException) {
                 Log.w(
                     TAG,
@@ -306,6 +408,9 @@ class ResourceRepositoryImpl @Inject constructor(
     private class SyncedList(val key: ListKey, val list: LiveList<*>)
 
     private companion object {
+        val EVENTS = ResourceType("", "v1", "events", "Event")
+        const val MAX_NAMESPACE_EVENTS = 200
+
         const val TAG = "$APP_LOG_TAG_PREFIX/ResourceRepositoryImpl"
         const val SYNCED_BUFFER = 16
     }

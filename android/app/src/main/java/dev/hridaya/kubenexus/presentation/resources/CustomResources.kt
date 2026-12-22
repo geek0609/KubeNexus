@@ -1,6 +1,7 @@
 package dev.hridaya.kubenexus.presentation.resources
 
 import dev.hridaya.kubenexus.domain.model.APIResource
+import dev.hridaya.kubenexus.domain.model.resource.BUILT_IN_API_GROUPS
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.model.resource.ResourceType
 import dev.hridaya.kubenexus.presentation.resources.kinds.GenericPresentation
@@ -10,16 +11,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** API groups the Kubernetes distribution itself serves; everything else is taken to be a custom resource. */
-private val BUILT_IN_GROUPS = setOf(
-    "", "apps", "batch", "autoscaling", "policy", "extensions",
-    "admissionregistration.k8s.io", "apiextensions.k8s.io", "apiregistration.k8s.io",
-    "authentication.k8s.io", "authorization.k8s.io", "certificates.k8s.io",
-    "coordination.k8s.io", "discovery.k8s.io", "events.k8s.io",
-    "flowcontrol.apiserver.k8s.io", "internal.apiserver.k8s.io", "networking.k8s.io",
-    "node.k8s.io", "rbac.authorization.k8s.io", "resource.k8s.io", "scheduling.k8s.io",
-    "storage.k8s.io", "metrics.k8s.io",
-)
-
 /**
  * The custom resources among [apiResources], shown through the generic list and detail screens.
  *
@@ -31,7 +22,7 @@ fun customResourcePresentations(apiResources: List<APIResource>): List<GenericPr
     apiResources
         .asSequence()
         .map { it.copy(group = it.group.ifBlank { it.groupVersion.substringBefore('/', "") }) }
-        .filter { it.group !in BUILT_IN_GROUPS && '/' !in it.name }
+        .filter { it.group !in BUILT_IN_API_GROUPS && '/' !in it.name }
         .filter { "list" in it.verbs && "get" in it.verbs }
         .map { it.copy(version = it.version.ifBlank { it.groupVersion.substringAfter('/') }) }
         .distinctBy { "${it.group}/${it.name}" }

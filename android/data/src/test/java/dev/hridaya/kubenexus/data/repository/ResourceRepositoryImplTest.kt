@@ -16,6 +16,7 @@ import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.model.resource.ResourceType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -50,6 +51,48 @@ class ResourceRepositoryImplTest {
 
     private fun givenCluster() =
         clusterDao.seed(id = CLUSTER, rawKubeconfig = encryptor.encrypt(KUBECONFIG))
+
+    // region events and pods
+
+    @Test
+    fun `events are newest first and only of the object's API group`() = runTest(testDispatcher) {
+        givenCluster()
+        fun item(reason: String, apiVersion: String, at: String) =
+            """{"reason":"$reason","lastTimestamp":"$at","involvedObject":{"apiVersion":"$apiVersion"}}"""
+        bridge.eventsResult = Result.Success(
+            """{"items":[
+                ${item("Old", "v1", "2026-01-01T00:00:00Z")},
+                ${item("Other", "serving.knative.dev/v1", "2026-01-03T00:00:00Z")},
+                ${item("New", "v1", "2026-01-02T00:00:00Z")}]}""",
+        )
+
+        val events = repository.events(CLUSTER, ResourceKinds.Services.type, "web", "api")
+
+        assertEquals(listOf("New", "Old"), events.getOrThrow().map { it.reason })
+    }
+
+    @Test
+    fun `a cron job's pods are found through its jobs, and a failed list fails the lot`() =
+        runTest(testDispatcher) {
+            givenCluster()
+            val cronJobs = ResourceType("batch", "v1", "cronjobs", "CronJob")
+            fun item(name: String, uid: String, owner: String) =
+                """{"metadata":{"name":"$name","namespace":"web","uid":"$uid",
+                    "ownerReferences":[{"uid":"$owner"}]}}"""
+            bridge.getResult = Result.Success("""{"metadata":{"name":"nightly","uid":"cron"}}""")
+            bridge.listResults["jobs"] = Result.Success("""{"items":[${item("run", "job", "cron")}]}""")
+            bridge.listResults["pods"] = Result.Success(
+                """{"items":[${item("run-x", "p1", "job")},${item("stray", "p2", "else")}]}""",
+            )
+
+            val pods = repository.relatedPods(CLUSTER, cronJobs, "web", "nightly")
+            assertEquals(listOf("run-x"), pods.getOrThrow().map { it.name })
+
+            bridge.listResults["jobs"] = Result.Error(AppError.Network("forbidden"))
+            assertTrue(repository.relatedPods(CLUSTER, cronJobs, "web", "nightly").isError)
+        }
+
+    // endregion
 
     // region sync and observe
 
@@ -442,6 +485,17 @@ class ResourceRepositoryImplTest {
         val events = bridge.calls.single { it.operation == "events" }
         assertEquals("web", events.namespace)
         assertEquals("nginx", events.name)
+    }
+
+    @Test
+    fun `a service without a selector has no pods and lists none`() = runTest(testDispatcher) {
+        givenCluster()
+        bridge.getResult = Result.Success("""{"metadata":{"name":"nginx"},"spec":{}}""")
+
+        val pods = repository.relatedPods(CLUSTER, ResourceKinds.Services.type, "web", "nginx")
+
+        assertTrue(pods.getOrThrow().isEmpty())
+        assertTrue(bridge.calls.none { it.operation == "list" })
     }
 
     @Test

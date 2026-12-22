@@ -1,10 +1,13 @@
 package dev.hridaya.kubenexus.domain.repository
 
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.model.K8sEventSummary
+import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.resource.EditableManifest
 import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
+import dev.hridaya.kubenexus.domain.model.resource.ResourceType
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -131,4 +134,26 @@ interface ResourceRepository {
         original: EditableManifest,
         editedText: String,
     ): Result<Unit>
+
+    /** The events about one object, newest first. */
+    suspend fun events(
+        clusterId: String?,
+        type: ResourceType,
+        namespace: String,
+        name: String,
+    ): Result<List<K8sEventSummary>>
+
+    /** The newest events of everything in [namespace]. */
+    suspend fun namespaceEvents(clusterId: String?, namespace: String): Result<List<K8sEventSummary>>
+
+    /**
+     * The pods an object runs: those its selector picks for a Service, and otherwise those it
+     * owns, directly or through the workloads it owns.
+     */
+    suspend fun relatedPods(
+        clusterId: String?,
+        type: ResourceType,
+        namespace: String,
+        name: String,
+    ): Result<List<Pod>>
 }

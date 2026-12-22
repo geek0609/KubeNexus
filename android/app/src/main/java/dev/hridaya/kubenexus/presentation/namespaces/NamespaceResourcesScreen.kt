@@ -2,19 +2,24 @@ package dev.hridaya.kubenexus.presentation.namespaces
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,12 +29,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
+import dev.hridaya.kubenexus.presentation.common.components.EventCard
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
+import dev.hridaya.kubenexus.presentation.common.components.SingleChoiceButtonGroup
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
+import dev.hridaya.kubenexus.presentation.common.components.isWarning
 import dev.hridaya.kubenexus.presentation.common.components.itemMotion
+import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
 import dev.hridaya.kubenexus.presentation.home.components.AccordionHeader
 import dev.hridaya.kubenexus.presentation.home.components.ResourcePreferenceCard
 import dev.hridaya.kubenexus.presentation.home.components.accordionSegments
@@ -115,84 +127,152 @@ fun NamespaceResourcesScreen(
             )
         },
     ) { innerPadding ->
+        val onEvents = uiState.view == NamespaceView.Events
         RefreshableBox(
-            isRefreshing = uiState.isRefreshing,
+            isRefreshing = if (onEvents) {
+                uiState.isLoadingEvents && uiState.events != null
+            } else {
+                uiState.isRefreshing
+            },
             onRefresh = { onAction(NamespaceResourcesUiAction.Refresh) },
             appBarScrollConnection = scrollBehavior.nestedScrollConnection,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding.excludingBottom()),
         ) {
-            when {
-                uiState.isLoading -> ResourceListLoading()
+            Column {
+                SingleChoiceButtonGroup(
+                    options = NamespaceView.entries,
+                    selected = uiState.view,
+                    label = NamespaceView::name,
+                    onSelect = { onAction(NamespaceResourcesUiAction.ShowView(it)) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                when {
+                    onEvents -> NamespaceEvents(uiState, onAction, innerPadding.calculateBottomPadding())
 
-                uiState.sections.isEmpty() -> Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(32.dp),
-                ) {
-                    Text(
-                        text = "Nothing in '${uiState.namespace}' yet.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
+                    uiState.isLoading -> ResourceListLoading()
 
-                else -> LazyColumn(
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 8.dp,
-                        bottom = 32.dp + innerPadding.calculateBottomPadding(),
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    val segments = accordionSegments(
-                        groups = uiState.sections.map { it.presentation.key to it.rows.size },
-                        isOpen = { it in expanded },
-                    )
-                    uiState.sections.forEach { section ->
-                        val key = section.presentation.key
-                        val isOpen = key in expanded
-                        val segment = segments.getValue(key)
-                        item(key = "section/$key", contentType = "section") {
-                            Box(itemMotion()) {
-                                AccordionHeader(
-                                    title = section.presentation.title,
-                                    subtitle = if (section.rows.size == 1) "1 object" else "${section.rows.size} objects",
-                                    expanded = isOpen,
-                                    onClick = {
-                                        expanded = if (isOpen) expanded - key else expanded + key
-                                    },
-                                    shapes = segment.shapes(),
-                                    icon = section.presentation.icon,
-                                    modifier = Modifier.padding(top = if (segment.index == 0) 6.dp else 0.dp),
-                                )
-                            }
-                        }
-                        if (isOpen) {
-                            itemsIndexed(
-                                section.rows,
-                                key = { _, row -> "$key/${row.id}" },
-                                contentType = { _, _ -> "object" },
-                            ) { index, row ->
+                    uiState.sections.isEmpty() -> Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(32.dp),
+                    ) {
+                        Text(
+                            text = "Nothing in '${uiState.namespace}' yet.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+
+                    else -> LazyColumn(
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 8.dp,
+                            bottom = 32.dp + innerPadding.calculateBottomPadding(),
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        val segments = accordionSegments(
+                            groups = uiState.sections.map { it.presentation.key to it.rows.size },
+                            isOpen = { it in expanded },
+                        )
+                        uiState.sections.forEach { section ->
+                            val key = section.presentation.key
+                            val isOpen = key in expanded
+                            val segment = segments.getValue(key)
+                            item(key = "section/$key", contentType = "section") {
                                 Box(itemMotion()) {
-                                    ResourcePreferenceCard(
-                                        title = row.name,
-                                        subtitle = row.summaryLine(),
-                                        icon = null,
-                                        onClick = { onOpenObject(section, row) },
-                                        shapes = segment.shapes(child = index),
+                                    AccordionHeader(
+                                        title = section.presentation.title,
+                                        subtitle = if (section.rows.size == 1) "1 object" else "${section.rows.size} objects",
+                                        expanded = isOpen,
+                                        onClick = {
+                                            expanded = if (isOpen) expanded - key else expanded + key
+                                        },
+                                        shapes = segment.shapes(),
+                                        icon = section.presentation.icon,
+                                        modifier = Modifier.padding(top = if (segment.index == 0) 6.dp else 0.dp),
                                     )
+                                }
+                            }
+                            if (isOpen) {
+                                itemsIndexed(
+                                    section.rows,
+                                    key = { _, row -> "$key/${row.id}" },
+                                    contentType = { _, _ -> "object" },
+                                ) { index, row ->
+                                    Box(itemMotion()) {
+                                        ResourcePreferenceCard(
+                                            title = row.name,
+                                            subtitle = row.summaryLine(),
+                                            icon = null,
+                                            onClick = { onOpenObject(section, row) },
+                                            shapes = segment.shapes(child = index),
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun NamespaceEvents(
+    uiState: NamespaceResourcesUiState,
+    onAction: (NamespaceResourcesUiAction) -> Unit,
+    bottomInset: Dp,
+) {
+    val all = uiState.events?.getOrNull().orEmpty()
+    val shown = if (uiState.warningsOnly) all.filter { it.isWarning } else all
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp + bottomInset),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        item {
+            SingleChoiceButtonGroup(
+                options = listOf(false, true),
+                selected = uiState.warningsOnly,
+                label = { if (it) "Warnings" else "All" },
+                onSelect = { onAction(NamespaceResourcesUiAction.ShowWarningsOnly(it)) },
+                buttonSize = ToggleButtonSize.ExtraSmall,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
+        when (val events = uiState.events) {
+            null -> item {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
+                    AppLoadingIndicator()
+                }
+            }
+
+            is Result.Error -> item {
+                Column {
+                    Text(events.error.message)
+                    OutlinedButton(
+                        onClick = { onAction(NamespaceResourcesUiAction.Refresh) },
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
+                        Text("Retry")
+                    }
+                }
+            }
+
+            is Result.Success -> if (shown.isEmpty()) {
+                item { Text(if (uiState.warningsOnly) "No recent warnings" else "No recent events") }
+            }
+        }
+        itemsIndexed(shown) { index, event ->
+            EventCard(event, shape = segmentedShape(index, shown.size), showObject = true)
         }
     }
 }

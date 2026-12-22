@@ -24,4 +24,8 @@ data class K8sEventSummary(
 
     /** Epoch millis of the most recent occurrence; null when unknown. */
     val lastTimestampMillis: Long?,
+
+    /** What the event is about, needed where events of many objects are listed together. */
+    val involvedKind: String? = null,
+    val involvedName: String? = null,
 )

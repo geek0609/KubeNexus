@@ -34,19 +34,22 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.K8sEventSummary
+import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
+import dev.hridaya.kubenexus.presentation.common.components.EventsAccordion
 import dev.hridaya.kubenexus.presentation.common.components.ObjectMetadataCard
+import dev.hridaya.kubenexus.presentation.common.components.PodsAccordion
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.common.rememberNotificationPermissionRequest
 import dev.hridaya.kubenexus.presentation.portforward.ActivePortForward
 import dev.hridaya.kubenexus.presentation.portforward.ForwardedPortsSection
 import dev.hridaya.kubenexus.presentation.portforward.PortForwardUiState
-import dev.hridaya.kubenexus.presentation.services.detail.components.ServiceEventsCard
 import dev.hridaya.kubenexus.presentation.services.detail.components.ServiceExternalIpsCard
 import dev.hridaya.kubenexus.presentation.services.detail.components.ServiceOverviewCard
 import dev.hridaya.kubenexus.presentation.services.detail.components.ServicePortForwardDialog
@@ -61,6 +64,7 @@ fun ServiceDetailRoute(
     viewModel: ServiceDetailViewModel,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenPod: (Pod) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -89,6 +93,7 @@ fun ServiceDetailRoute(
         },
         onPortForwardStop = servicePortForwardViewModel::stop,
         onPortForwardDismissError = servicePortForwardViewModel::dismissError,
+        onOpenPod = onOpenPod,
         modifier = modifier,
     )
 }
@@ -103,6 +108,7 @@ fun ServiceDetailScreen(
     onPortForwardStart: (localPort: Int, servicePort: Int) -> Unit = { _, _ -> },
     onPortForwardStop: (handleId: String) -> Unit = {},
     onPortForwardDismissError: () -> Unit = {},
+    onOpenPod: (Pod) -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -202,7 +208,20 @@ fun ServiceDetailScreen(
                             },
                             bottomInset = innerPadding.calculateBottomPadding(),
                             modifier = Modifier.fillMaxSize(),
-                        )
+                            events = {
+                                EventsAccordion(
+                                    events = uiState.events,
+                                    onRetry = { onAction(ServiceDetailUiAction.LoadEvents) },
+                                )
+                            },
+                        ) {
+                            PodsAccordion(
+                                pods = uiState.pods,
+                                onLoad = { onAction(ServiceDetailUiAction.LoadPods) },
+                                onOpen = onOpenPod,
+                                onRetry = { onAction(ServiceDetailUiAction.LoadPods) },
+                            )
+                        }
                     }
                 }
             }
@@ -229,6 +248,8 @@ private fun ServiceDetailContent(
     forwards: List<ActivePortForward> = emptyList(),
     onPortForwardStop: (handleId: String) -> Unit = {},
     staleNotice: String? = null,
+    events: @Composable () -> Unit,
+    pods: @Composable () -> Unit,
 ) {
     Column(
         modifier = modifier
@@ -267,6 +288,8 @@ private fun ServiceDetailContent(
             )
         }
 
+        pods()
+
         AnimatedPresence(forwards.takeIf { it.isNotEmpty() }) { active ->
             ForwardedPortsSection(
                 forwards = active,
@@ -300,12 +323,7 @@ private fun ServiceDetailContent(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        if (service.events.isNotEmpty()) {
-            ServiceEventsCard(
-                events = service.events,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        events()
     }
 }
 

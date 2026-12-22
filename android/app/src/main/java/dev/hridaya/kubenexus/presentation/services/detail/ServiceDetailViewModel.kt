@@ -12,6 +12,8 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
+import dev.hridaya.kubenexus.domain.usecase.GetEventsUseCase
+import dev.hridaya.kubenexus.domain.usecase.GetRelatedPodsUseCase
 import dev.hridaya.kubenexus.presentation.common.onReconnected
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +33,8 @@ class ServiceDetailViewModel @AssistedInject constructor(
     @Assisted("namespace") val namespace: String,
     private val getActiveClusterUseCase: GetActiveClusterUseCase,
     private val describeResource: DescribeResourceUseCase,
+    private val getRelatedPods: GetRelatedPodsUseCase,
+    private val getEvents: GetEventsUseCase,
     private val networkMonitor: NetworkMonitor,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
@@ -52,6 +56,8 @@ class ServiceDetailViewModel @AssistedInject constructor(
     val uiState: StateFlow<ServiceDetailUiState> = _uiState.asStateFlow()
 
     private var loadJob: Job? = null
+    private var podsJob: Job? = null
+    private var eventsJob: Job? = null
 
     init {
         observeNetwork()
@@ -64,15 +70,40 @@ class ServiceDetailViewModel @AssistedInject constructor(
 
     fun onAction(action: ServiceDetailUiAction) {
         when (action) {
-            ServiceDetailUiAction.Refresh -> load()
+            ServiceDetailUiAction.Refresh -> {
+                load()
+                if (podsJob != null) loadPods()
+            }
+
+            ServiceDetailUiAction.LoadPods -> if (_uiState.value.pods !is Result.Success) loadPods()
+            ServiceDetailUiAction.LoadEvents -> loadEvents()
             is ServiceDetailUiAction.ShowPortForwardDialog -> _uiState.update {
                 it.copy(showPortForwardDialog = action.show)
             }
         }
     }
 
+    private fun loadEvents() {
+        eventsJob?.cancel()
+        eventsJob = viewModelScope.launch(dispatcherProvider.main) {
+            val clusterId = getActiveClusterUseCase().firstOrNull()?.id
+            val result = getEvents(clusterId, ResourceKinds.Services.type, namespace, serviceName)
+            _uiState.update { it.copy(events = result) }
+        }
+    }
+
+    private fun loadPods() {
+        podsJob?.cancel()
+        podsJob = viewModelScope.launch(dispatcherProvider.main) {
+            val clusterId = getActiveClusterUseCase().firstOrNull()?.id
+            val result = getRelatedPods(clusterId, ResourceKinds.Services.type, namespace, serviceName)
+            _uiState.update { it.copy(pods = result) }
+        }
+    }
+
     /** Pulls fresh describe details over the network. */
     private fun load() {
+        loadEvents()
         val isExplicitRefresh = _uiState.value.service != null
         _uiState.update { state ->
             state.copy(

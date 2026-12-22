@@ -10,6 +10,7 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
+import dev.hridaya.kubenexus.domain.usecase.GetNamespaceEventsUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.SyncResourcesUseCase
 import dev.hridaya.kubenexus.presentation.common.whileSubscribed
@@ -41,6 +42,7 @@ class NamespaceResourcesViewModel @AssistedInject constructor(
     @Assisted("namespace") private val namespace: String,
     private val observeResources: ObserveResourcesUseCase,
     private val syncResources: SyncResourcesUseCase,
+    private val getNamespaceEvents: GetNamespaceEventsUseCase,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
@@ -61,6 +63,7 @@ class NamespaceResourcesViewModel @AssistedInject constructor(
     val uiState: StateFlow<NamespaceResourcesUiState> = _uiState.asStateFlow()
 
     private var syncJob: Job? = null
+    private var eventsJob: Job? = null
     private var firstLoadDone = false
 
     init {
@@ -69,7 +72,16 @@ class NamespaceResourcesViewModel @AssistedInject constructor(
 
     fun onAction(action: NamespaceResourcesUiAction) {
         when (action) {
-            NamespaceResourcesUiAction.Refresh -> sync()
+            NamespaceResourcesUiAction.Refresh ->
+                if (_uiState.value.view == NamespaceView.Events) loadEvents() else sync()
+
+            is NamespaceResourcesUiAction.ShowView -> {
+                _uiState.update { it.copy(view = action.view) }
+                if (action.view == NamespaceView.Events) loadEvents()
+            }
+
+            is NamespaceResourcesUiAction.ShowWarningsOnly ->
+                _uiState.update { it.copy(warningsOnly = action.warningsOnly) }
         }
     }
 
@@ -88,6 +100,15 @@ class NamespaceResourcesViewModel @AssistedInject constructor(
                     }
                 }
             }
+        }
+    }
+
+    private fun loadEvents() {
+        eventsJob?.cancel()
+        eventsJob = viewModelScope.launch(dispatcherProvider.main) {
+            _uiState.update { it.copy(isLoadingEvents = true) }
+            val result = getNamespaceEvents(clusterId, namespace)
+            _uiState.update { it.copy(events = result, isLoadingEvents = false) }
         }
     }
 

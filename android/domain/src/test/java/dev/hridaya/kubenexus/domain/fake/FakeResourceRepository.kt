@@ -1,10 +1,13 @@
 package dev.hridaya.kubenexus.domain.fake
 
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.model.K8sEventSummary
+import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.resource.EditableManifest
 import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
+import dev.hridaya.kubenexus.domain.model.resource.ResourceType
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -139,4 +142,23 @@ class FakeResourceRepository : ResourceRepository {
         kind: ResourceKind<*, *>,
         scope: NamespaceScope,
     ): Flow<String?> = flowOf(null)
+
+    override suspend fun events(
+        clusterId: String?,
+        type: ResourceType,
+        namespace: String,
+        name: String,
+    ): Result<List<K8sEventSummary>> = Result.Success(emptyList())
+
+    override suspend fun namespaceEvents(
+        clusterId: String?,
+        namespace: String,
+    ): Result<List<K8sEventSummary>> = Result.Success(emptyList())
+
+    override suspend fun relatedPods(
+        clusterId: String?,
+        type: ResourceType,
+        namespace: String,
+        name: String,
+    ): Result<List<Pod>> = Result.Success(emptyList())
 }

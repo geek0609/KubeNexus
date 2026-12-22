@@ -49,7 +49,15 @@ data class ObjectMetaDto(
     val deletionTimestamp: String? = null,
     val labels: Map<String, String> = emptyMap(),
     val annotations: Map<String, String> = emptyMap(),
+    val ownerReferences: List<OwnerReferenceDto> = emptyList(),
 )
+
+@Serializable
+data class OwnerReferenceDto(val uid: String = "")
+
+/** An object read only for its metadata. */
+@Serializable
+data class MetadataOnlyDto(val metadata: ObjectMetaDto = ObjectMetaDto())
 
 @Serializable
 data class ListMetaDto(
@@ -188,6 +196,14 @@ data class EventDto(
     val firstTimestamp: String? = null,
     val lastTimestamp: String? = null,
     val eventTime: String? = null,
+    val involvedObject: InvolvedObjectDto = InvolvedObjectDto(),
+)
+
+@Serializable
+data class InvolvedObjectDto(
+    val kind: String = "",
+    val name: String = "",
+    val apiVersion: String = "",
 )
 
 @Serializable

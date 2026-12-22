@@ -43,12 +43,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.resource.DataEntry
 import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
 import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
+import dev.hridaya.kubenexus.presentation.common.components.EventsAccordion
 import dev.hridaya.kubenexus.presentation.common.components.JsonFields
 import dev.hridaya.kubenexus.presentation.common.components.ObjectMetadataCard
+import dev.hridaya.kubenexus.presentation.common.components.PodsAccordion
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.ui.icons.AppIcons
@@ -63,6 +66,7 @@ fun GenericDetailRoute(
     onNavigateBack: () -> Unit,
     onEdit: (asManifest: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenPod: (Pod) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.onAction(GenericDetailUiAction.Refresh) }
@@ -71,6 +75,7 @@ fun GenericDetailRoute(
         onAction = viewModel::onAction,
         onNavigateBack = onNavigateBack,
         onEdit = { onEdit(uiState.editMode == EditMode.Manifest) },
+        onOpenPod = onOpenPod,
         modifier = modifier,
     )
 }
@@ -82,6 +87,7 @@ fun GenericDetailScreen(
     onNavigateBack: () -> Unit,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenPod: (Pod) -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -146,7 +152,20 @@ fun GenericDetailScreen(
                     }
                 }
 
-                else -> GenericDetailContent(details, uiState.staleNotice, innerPadding.calculateBottomPadding())
+                else -> GenericDetailContent(details, uiState.staleNotice, innerPadding.calculateBottomPadding()) {
+                    EventsAccordion(
+                        events = uiState.events,
+                        onRetry = { onAction(GenericDetailUiAction.LoadEvents) },
+                    )
+                    if (uiState.offersPods) {
+                        PodsAccordion(
+                            pods = uiState.pods,
+                            onLoad = { onAction(GenericDetailUiAction.LoadPods) },
+                            onOpen = onOpenPod,
+                            onRetry = { onAction(GenericDetailUiAction.LoadPods) },
+                        )
+                    }
+                }
             }
         }
     }
@@ -167,6 +186,7 @@ private fun GenericDetailContent(
     details: GenericObjectDetails,
     staleNotice: String?,
     bottomInset: Dp,
+    related: @Composable () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -183,6 +203,7 @@ private fun GenericDetailContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        related()
         details.type?.let { type ->
             Text(
                 text = "Type: $type",

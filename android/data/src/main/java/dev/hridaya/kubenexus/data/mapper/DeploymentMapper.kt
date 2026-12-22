@@ -23,6 +23,8 @@ fun EventDto.toEventSummary(): K8sEventSummary = K8sEventSummary(
     count = count,
     lastTimestampMillis =
         K8sTime.parseTimestampMillis(lastTimestamp ?: eventTime ?: firstTimestamp),
+    involvedKind = involvedObject.kind.ifBlank { null },
+    involvedName = involvedObject.name.ifBlank { null },
 )
 
 /** Lean list-row projection of a Deployment. */
