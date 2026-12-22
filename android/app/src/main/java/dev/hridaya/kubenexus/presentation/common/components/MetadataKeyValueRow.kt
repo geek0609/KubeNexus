@@ -64,6 +64,8 @@ fun MetadataKeyValueRow(
     value: String,
     modifier: Modifier = Modifier,
     initialExpanded: Boolean = false,
+    keyFontFamily: FontFamily? = FontFamily.Monospace,
+    collapsedLines: Int = COLLAPSED_LINES,
 ) {
     val formattedJson = remember(value) { JsonFormatter.formatIfJson(value) }
 
@@ -71,6 +73,8 @@ fun MetadataKeyValueRow(
         NonJsonMetadataRow(
             key = key,
             value = value,
+            keyFontFamily = keyFontFamily,
+            collapsedLines = collapsedLines,
             modifier = modifier,
         )
     } else {
@@ -89,6 +93,8 @@ fun MetadataKeyValueRow(
 private fun NonJsonMetadataRow(
     key: String,
     value: String,
+    keyFontFamily: FontFamily?,
+    collapsedLines: Int,
     modifier: Modifier = Modifier,
 ) {
     var isExpanded by rememberSaveable(key) { mutableStateOf(false) }
@@ -118,7 +124,7 @@ private fun NonJsonMetadataRow(
             Text(
                 text = key,
                 style = MaterialTheme.typography.bodySmall,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = keyFontFamily,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f),
             )
@@ -138,7 +144,7 @@ private fun NonJsonMetadataRow(
             style = MaterialTheme.typography.bodySmall,
             fontFamily = FontFamily.Monospace,
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = if (isExpanded) Int.MAX_VALUE else COLLAPSED_LINES,
+            maxLines = if (isExpanded) Int.MAX_VALUE else collapsedLines,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { if (!isExpanded) overflows = it.hasVisualOverflow },
             modifier = Modifier
