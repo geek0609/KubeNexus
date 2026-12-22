@@ -28,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.ContainerDetail
@@ -69,8 +68,6 @@ fun PortForwardDialog(
         title = {
             Text(
                 text = "Port Forward",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         },
@@ -145,7 +142,6 @@ private fun RemotePortSection(
         Text(
             text = "Container ports",
             style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Medium,
         )
 
         if (targets.isEmpty()) {

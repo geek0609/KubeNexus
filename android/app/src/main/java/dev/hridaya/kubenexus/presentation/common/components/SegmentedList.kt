@@ -1,7 +1,6 @@
 package dev.hridaya.kubenexus.presentation.common.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,7 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -42,12 +41,11 @@ fun <T> SegmentedColumn(
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
         items.forEachIndexed { index, item ->
-            Surface(
-                shape = segmentedShape(index, items.size),
-                color = containerColor,
-                modifier = Modifier.fillMaxWidth(),
+            SegmentedListItem(
+                shapes = ListItemDefaults.segmentedShapes(index = index, count = items.size),
+                colors = ListItemDefaults.segmentedColors(containerColor = containerColor),
             ) {
-                Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) { row(item) }
+                row(item)
             }
         }
     }

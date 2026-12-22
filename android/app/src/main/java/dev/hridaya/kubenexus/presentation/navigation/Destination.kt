@@ -1,53 +1,38 @@
 package dev.hridaya.kubenexus.presentation.navigation
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
-
-enum class IconMotion { Reveal, Spin, Turn }
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 enum class Destination(
     val route: String,
     val title: String,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
-    val motion: IconMotion,
     val badgeCount: Int? = null,
 ) {
     Home(
         route = "home",
         title = "Home",
-        selectedIcon = Icons.Filled.Home,
-        unselectedIcon = Icons.Outlined.Home,
-        motion = IconMotion.Reveal,
+        selectedIcon = AppIcons.Filled.Home,
+        unselectedIcon = AppIcons.Outlined.Home,
     ),
     Resources(
         route = "resources",
         title = "Resources",
-        selectedIcon = Icons.Filled.Category,
-        unselectedIcon = Icons.Outlined.Category,
-        motion = IconMotion.Reveal,
+        selectedIcon = AppIcons.Filled.Category,
+        unselectedIcon = AppIcons.Outlined.Category,
     ),
     Explore(
         route = "explore",
         title = "Explore",
-        selectedIcon = Icons.Filled.Explore,
-        unselectedIcon = Icons.Outlined.Explore,
-        motion = IconMotion.Spin,
+        selectedIcon = AppIcons.Filled.Explore,
+        unselectedIcon = AppIcons.Outlined.Explore,
     ),
     Settings(
         route = "settings",
         title = "Settings",
-        selectedIcon = Icons.Filled.Settings,
-        unselectedIcon = Icons.Outlined.Settings,
-        motion = IconMotion.Turn,
+        selectedIcon = AppIcons.Filled.Settings,
+        unselectedIcon = AppIcons.Outlined.Settings,
     ),
     ;
 

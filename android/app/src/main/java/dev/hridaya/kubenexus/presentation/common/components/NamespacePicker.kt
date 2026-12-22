@@ -2,13 +2,9 @@ package dev.hridaya.kubenexus.presentation.common.components
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -33,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.presentation.common.ALL_NAMESPACES_FILTER
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 /** The menu is a plain column, so a cluster with thousands of namespaces shows the first few and asks for more typing. */
 private const val MAX_SHOWN = 50
@@ -117,7 +114,7 @@ fun NamespacePicker(
                     },
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Outlined.Add,
+                            imageVector = AppIcons.Outlined.Add,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                         )
@@ -146,7 +143,7 @@ fun NamespacePicker(
                     selected = namespace == selectedNamespace,
                     selectedLeadingIcon = {
                         Icon(
-                            imageVector = Icons.Filled.Check,
+                            imageVector = AppIcons.Filled.Check,
                             contentDescription = null,
                             modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                         )
@@ -213,7 +210,6 @@ fun CreateNamespaceDialog(
             Button(
                 onClick = onConfirm,
                 enabled = !isCreating && namespaceName.isNotBlank(),
-                modifier = Modifier.height(48.dp),
                 shapes = ButtonDefaults.shapes(),
             ) {
                 if (isCreating) {

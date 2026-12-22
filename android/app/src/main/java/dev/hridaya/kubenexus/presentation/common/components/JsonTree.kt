@@ -6,7 +6,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,15 +22,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -64,13 +62,13 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.presentation.common.JsonPath
 import dev.hridaya.kubenexus.presentation.common.modify
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.contentOrNull
 
 /**
  * A JSON object as an accordion of boxed sections: every object or list opens to its own box,
@@ -206,7 +204,7 @@ private fun Section(
                 .clickable(role = Role.Button) { expanded = !expanded },
         ) {
             Icon(
-                imageVector = Icons.Default.KeyboardArrowDown,
+                imageVector = AppIcons.Filled.KeyboardArrowDown,
                 contentDescription = if (expanded) "Collapse $label" else "Expand $label",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
@@ -217,9 +215,8 @@ private fun Section(
             Spacer(Modifier.width(1.dp))
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMediumEmphasized,
                 fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .weight(1f)
@@ -268,9 +265,9 @@ private fun Section(
 
 @Composable
 private fun RemoveButton(label: String, onRemove: () -> Unit) {
-    IconButton(onClick = onRemove, modifier = Modifier.size(32.dp), shapes = IconButtonDefaults.shapes()) {
+    IconButton(onClick = onRemove, shapes = IconButtonDefaults.shapes()) {
         Icon(
-            imageVector = Icons.Outlined.DeleteOutline,
+            imageVector = AppIcons.Outlined.DeleteOutline,
             contentDescription = "Remove $label",
             modifier = Modifier.size(18.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -316,33 +313,18 @@ private fun PrimitiveEditor(
     }
 }
 
-/** A row drawn like the outlined text fields around it: same outline, shape and height. */
+/** A list item outlined like the text fields around it. */
 @Composable
 private fun FieldBox(label: String, trailing: @Composable () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    ListItem(
+        trailingContent = trailing,
+        colors = ListItemDefaults.colors(
+            containerColor = OutlinedTextFieldDefaults.tonalColors().unfocusedContainerColor,
+        ),
         modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = OutlinedTextFieldDefaults.MinHeight)
-            .background(
-                OutlinedTextFieldDefaults.tonalColors().unfocusedContainerColor,
-                OutlinedTextFieldDefaults.roundedShape,
-            )
-            .border(
-                1.dp,
-                MaterialTheme.colorScheme.outlineVariant,
-                OutlinedTextFieldDefaults.roundedShape,
-            )
-            .padding(horizontal = 16.dp),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-        trailing()
-    }
+            .clip(OutlinedTextFieldDefaults.roundedShape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, OutlinedTextFieldDefaults.roundedShape),
+    ) { Text(label) }
 }
 
 /** Keeps what is typed, and hands on a number only once the text is one. */
@@ -383,8 +365,9 @@ private fun AddEntry(container: JsonElement, onAdd: (key: String, value: JsonEle
     TextButton(
         onClick = { showing = true },
         contentPadding = PaddingValues(end = 16.dp),
+        shapes = ButtonDefaults.shapes(),
     ) {
-        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+        Icon(AppIcons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
         Text(if (container is JsonObject) "Add field" else "Add item")
     }
@@ -444,8 +427,8 @@ private fun AddEntryDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onAdd(key, type.default()) }, enabled = keyError == null) { Text("Add") }
+            TextButton(onClick = { onAdd(key, type.default()) }, enabled = keyError == null, shapes = ButtonDefaults.shapes()) { Text("Add") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text("Cancel") } },
     )
 }

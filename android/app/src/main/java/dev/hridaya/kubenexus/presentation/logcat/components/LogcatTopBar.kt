@@ -3,14 +3,6 @@ package dev.hridaya.kubenexus.presentation.logcat.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.WrapText
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -27,6 +19,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
 import dev.hridaya.kubenexus.presentation.logcat.LogcatUiAction
 import dev.hridaya.kubenexus.presentation.logcat.LogcatUiState
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 @Composable
@@ -50,7 +43,7 @@ fun LogcatTopBar(
             navigationIcon = {
                 IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                        imageVector = AppIcons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = "Back",
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
@@ -64,7 +57,7 @@ fun LogcatTopBar(
                     colors = IconButtonDefaults.iconToggleButtonColors(),
                 ) {
                     Icon(
-                        imageVector = if (uiState.isSearchExpanded) Icons.Outlined.Close else Icons.Outlined.Search,
+                        imageVector = if (uiState.isSearchExpanded) AppIcons.Outlined.Close else AppIcons.Outlined.Search,
                         contentDescription = "Search",
                     )
                 }
@@ -75,7 +68,7 @@ fun LogcatTopBar(
                     colors = IconButtonDefaults.iconToggleButtonColors(),
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.WrapText,
+                        imageVector = AppIcons.AutoMirrored.Outlined.WrapText,
                         contentDescription = "Wrap lines",
                     )
                 }
@@ -92,7 +85,7 @@ fun LogcatTopBar(
                     ),
                 ) {
                     Icon(
-                        imageVector = if (uiState.isPaused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
+                        imageVector = if (uiState.isPaused) AppIcons.Outlined.PlayArrow else AppIcons.Outlined.Pause,
                         contentDescription = if (uiState.isPaused) "Resume" else "Pause",
                     )
                 }
@@ -104,7 +97,7 @@ fun LogcatTopBar(
                     shapes = IconButtonDefaults.shapes(),
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.DeleteOutline,
+                        imageVector = AppIcons.Outlined.DeleteOutline,
                         contentDescription = "Clear Logs",
                         tint = MaterialTheme.colorScheme.onSurface,
                     )

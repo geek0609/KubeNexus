@@ -4,10 +4,10 @@ import androidx.compose.animation.animateBounds
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,11 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -47,14 +42,13 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
@@ -72,12 +66,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import dev.hridaya.kubenexus.presentation.home.components.ResourceGroupHeader
 import dev.hridaya.kubenexus.presentation.home.components.ResourcePreferenceCard
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceGroup
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
-import dev.hridaya.kubenexus.ui.theme.FullShape
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import kotlinx.coroutines.launch
 
@@ -339,7 +334,7 @@ private fun FavouriteRoundButton(
                 DropdownMenuItem(
                     shape = MenuDefaults.itemShape(0, 1).shape,
                     text = { Text("Remove from favourites") },
-                    leadingIcon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null) },
+                    leadingIcon = { Icon(AppIcons.Outlined.DeleteOutline, contentDescription = null) },
                     onClick = {
                         onDismissMenu()
                         onRemove()
@@ -377,7 +372,7 @@ private fun EditRoundButton(
                 onClick = onClick,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Edit,
+                    imageVector = AppIcons.Outlined.Edit,
                     contentDescription = "Edit favourites",
                     modifier = Modifier.size(26.dp),
                 )
@@ -416,7 +411,6 @@ private fun EditFavouritesSheet(
             scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
         },
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(
             modifier = Modifier
@@ -503,15 +497,15 @@ private fun EmptyFavouritesView(onAdd: () -> Unit, modifier: Modifier = Modifier
                 modifier = Modifier
                     .size(88.dp)
                     .background(
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                        shape = FullShape,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = MaterialTheme.shapes.full,
                     ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.StarBorder,
+                    imageVector = AppIcons.Outlined.StarBorder,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(44.dp),
                 )
             }
@@ -538,7 +532,7 @@ private fun EmptyFavouritesView(onAdd: () -> Unit, modifier: Modifier = Modifier
 
             Button(onClick = onAdd, shapes = ButtonDefaults.shapes()) {
                 Icon(
-                    imageVector = Icons.Filled.Add,
+                    imageVector = AppIcons.Filled.Add,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )

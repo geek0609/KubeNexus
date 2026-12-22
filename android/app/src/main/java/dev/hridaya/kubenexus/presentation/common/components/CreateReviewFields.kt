@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -68,8 +67,7 @@ fun CreateReviewFields(
                 onClick = onBack,
                 enabled = !isSubmitting,
                 modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp),
+                    .weight(1f),
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Text(
@@ -82,8 +80,7 @@ fun CreateReviewFields(
                 onClick = onApply,
                 enabled = !isSubmitting && reviewedYaml.isNotBlank(),
                 modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp),
+                    .weight(1f),
                 shapes = ButtonDefaults.shapes(),
             ) {
                 if (isSubmitting) {

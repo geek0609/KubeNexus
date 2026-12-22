@@ -6,16 +6,14 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Badge
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.ui.theme.FullShape
 
 /** A round status dot; [pulsing] fades it in and out to show something is in progress. */
 @Composable
@@ -40,10 +38,10 @@ fun StatusDot(
     } else {
         Modifier
     }
-    Box(
+    Badge(
+        containerColor = color,
         modifier = modifier
             .size(size)
-            .then(pulseModifier)
-            .background(color = color, shape = FullShape),
+            .then(pulseModifier),
     )
 }

@@ -1,16 +1,5 @@
 package dev.hridaya.kubenexus.presentation.resources
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Hub
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.Widgets
-import androidx.compose.material.icons.outlined.Work
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.hridaya.kubenexus.domain.model.resource.GenericKind
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
@@ -19,6 +8,7 @@ import dev.hridaya.kubenexus.presentation.resources.kinds.DeploymentsPresentatio
 import dev.hridaya.kubenexus.presentation.resources.kinds.GenericPresentation
 import dev.hridaya.kubenexus.presentation.resources.kinds.PodsPresentation
 import dev.hridaya.kubenexus.presentation.resources.kinds.ServicesPresentation
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 /** A titled group of kinds, as Home lists them. */
 data class ResourceGroup(
@@ -47,26 +37,26 @@ object ResourceCatalog {
                     ResourceKinds.ReplicaSets,
                     "ReplicaSets",
                     "Maintain a stable set of replica Pods",
-                    Icons.Outlined.Widgets
+                    AppIcons.Outlined.Widgets
                 ),
                 readOnly(
                     ResourceKinds.StatefulSets,
                     "StatefulSets",
                     "Pods with stable identity and storage",
-                    Icons.Outlined.Dns
+                    AppIcons.Outlined.Dns
                 ),
                 readOnly(
                     ResourceKinds.DaemonSets,
                     "DaemonSets",
                     "One Pod on every node",
-                    Icons.Outlined.Hub
+                    AppIcons.Outlined.Hub
                 ),
-                readOnly(ResourceKinds.Jobs, "Jobs", "Run Pods to completion", Icons.Outlined.Work),
+                readOnly(ResourceKinds.Jobs, "Jobs", "Run Pods to completion", AppIcons.Outlined.Work),
                 readOnly(
                     ResourceKinds.CronJobs,
                     "CronJobs",
                     "Jobs on a schedule",
-                    Icons.Outlined.Schedule
+                    AppIcons.Outlined.Schedule
                 ),
             ),
         ),
@@ -78,7 +68,7 @@ object ResourceCatalog {
                     ResourceKinds.Ingresses,
                     "Ingresses",
                     "HTTP routes into Services",
-                    Icons.Outlined.Language
+                    AppIcons.Outlined.Language
                 ),
             ),
         ),
@@ -89,13 +79,13 @@ object ResourceCatalog {
                     kind = ResourceKinds.ConfigMaps,
                     title = "ConfigMaps",
                     description = "Configuration data for Pods",
-                    icon = Icons.Outlined.Tune,
+                    icon = AppIcons.Outlined.Tune,
                 ),
                 GenericPresentation(
                     kind = ResourceKinds.Secrets,
                     title = "Secrets",
                     description = "Credentials and keys, hidden until revealed",
-                    icon = Icons.Outlined.Lock,
+                    icon = AppIcons.Outlined.Lock,
                 ),
             ),
         ),
@@ -106,7 +96,7 @@ object ResourceCatalog {
                     ResourceKinds.PersistentVolumeClaims,
                     "PersistentVolumeClaims",
                     "Storage requested by Pods",
-                    Icons.Outlined.Storage
+                    AppIcons.Outlined.Storage
                 ),
             ),
         ),
@@ -117,7 +107,7 @@ object ResourceCatalog {
                     ResourceKinds.Namespaces,
                     "Namespaces",
                     "Open one to see everything inside it",
-                    Icons.Outlined.Folder
+                    AppIcons.Outlined.Folder
                 ),
             ),
         ),

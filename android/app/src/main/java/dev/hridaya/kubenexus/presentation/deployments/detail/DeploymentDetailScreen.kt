@@ -13,10 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.DropdownMenuItem
@@ -55,6 +51,7 @@ import dev.hridaya.kubenexus.presentation.deployments.detail.components.Deployme
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.DeploymentStatusCard
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.RestartDeploymentDialog
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.ScaleDeploymentDialog
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.appBarColors
 
@@ -115,7 +112,7 @@ fun DeploymentDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = AppIcons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
                         )
                     }
@@ -161,7 +158,6 @@ fun DeploymentDetailScreen(
                         OutlinedButton(
                             onClick = { onAction(DeploymentDetailUiAction.Refresh) },
                             modifier = Modifier
-                                .height(48.dp)
                                 .padding(horizontal = 16.dp),
                             shapes = ButtonDefaults.shapes(),
                         ) {
@@ -216,7 +212,7 @@ fun DeploymentDetailScreen(
                                         shapes = ButtonDefaults.shapes(),
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Outlined.Tune,
+                                            imageVector = AppIcons.Outlined.Tune,
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp),
                                         )
@@ -247,7 +243,7 @@ fun DeploymentDetailScreen(
                                         shapes = ButtonDefaults.shapes(),
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Outlined.RestartAlt,
+                                            imageVector = AppIcons.Outlined.RestartAlt,
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp),
                                         )

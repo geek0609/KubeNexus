@@ -3,22 +3,11 @@ package dev.hridaya.kubenexus.presentation.settings
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Android
-import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.outlined.Contrast
-import androidx.compose.material.icons.outlined.DataObject
-import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.Gavel
-import androidx.compose.material.icons.outlined.Hub
-import androidx.compose.material.icons.outlined.PrivacyTip
-import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -43,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import dev.hridaya.kubenexus.BuildConfig
 import dev.hridaya.kubenexus.R
+import dev.hridaya.kubenexus.presentation.common.AppMessenger
+import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
 import dev.hridaya.kubenexus.presentation.settings.components.AboutItem
 import dev.hridaya.kubenexus.presentation.settings.components.AppThemeModePreferenceWidget
@@ -50,6 +41,7 @@ import dev.hridaya.kubenexus.presentation.settings.components.ModuleInfo
 import dev.hridaya.kubenexus.presentation.settings.components.ModuleItem
 import dev.hridaya.kubenexus.presentation.settings.components.PreferenceNavigationItem
 import dev.hridaya.kubenexus.presentation.settings.components.PreferenceSwitchItem
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.LocalAmoledDark
 import dev.hridaya.kubenexus.ui.theme.LocalOnAmoledDarkChange
@@ -66,6 +58,7 @@ fun SettingsScreen(
     onClearCachedData: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val messenger = LocalAppMessenger.current
     var confirmClearCache by rememberSaveable { mutableStateOf(false) }
 
     if (confirmClearCache) {
@@ -137,7 +130,7 @@ fun SettingsScreen(
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
                     PreferenceSwitchItem(
-                        icon = Icons.Outlined.Contrast,
+                        icon = AppIcons.Outlined.Contrast,
                         title = "Pure black",
                         subtitle = "Use true black in dark theme to save battery on OLED screens",
                         checked = amoledDark && isDark,
@@ -151,7 +144,7 @@ fun SettingsScreen(
             item {
                 SegmentedListSection(title = "Diagnostics") {
                     PreferenceNavigationItem(
-                        icon = Icons.Outlined.BugReport,
+                        icon = AppIcons.Outlined.BugReport,
                         title = "Logcat",
                         subtitle = "Inspect, filter, and share runtime application logs",
                         onClick = onNavigateToLogcat,
@@ -163,7 +156,7 @@ fun SettingsScreen(
             item {
                 SegmentedListSection(title = "Data") {
                     PreferenceNavigationItem(
-                        icon = Icons.Outlined.DeleteSweep,
+                        icon = AppIcons.Outlined.DeleteSweep,
                         title = "Clear cached cluster data",
                         subtitle = "Keeps your clusters and credentials",
                         onClick = { confirmClearCache = true },
@@ -178,25 +171,25 @@ fun SettingsScreen(
                         title = "Android App",
                         subtitle = "dev.hridaya.kubenexus",
                         version = BuildConfig.APP_COMMIT_SHA,
-                        icon = Icons.Outlined.Android,
+                        icon = AppIcons.Outlined.Android,
                     ),
                     ModuleInfo(
                         title = "libghostty",
                         subtitle = "ghostty-org/ghostty VT engine",
                         version = BuildConfig.LIBGHOSTTY_COMMIT_SHA,
-                        icon = Icons.Outlined.Terminal,
+                        icon = AppIcons.Outlined.Terminal,
                     ),
                     ModuleInfo(
                         title = "kubernetes/client-go",
                         subtitle = "Kubernetes Go client library",
                         version = BuildConfig.CLIENT_GO_VERSION,
-                        icon = Icons.Outlined.Hub,
+                        icon = AppIcons.Outlined.Hub,
                     ),
                     ModuleInfo(
                         title = "k8s-engine",
                         subtitle = "KubeNexus Go wrapper around client-go",
                         version = BuildConfig.GO_CORE_COMMIT_SHA,
-                        icon = Icons.Outlined.DataObject,
+                        icon = AppIcons.Outlined.DataObject,
                     ),
                 )
                 SegmentedListSection(title = "Modules & Versions") {
@@ -219,24 +212,24 @@ fun SettingsScreen(
                         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
                     )
                     PreferenceNavigationItem(
-                        icon = Icons.Outlined.Gavel,
+                        icon = AppIcons.Outlined.Gavel,
                         title = "Open source licenses",
                         subtitle = "Attribution for bundled and linked components",
                         onClick = onNavigateToOpenSourceLicenses,
                         shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
                     )
                     PreferenceNavigationItem(
-                        icon = Icons.Outlined.PrivacyTip,
+                        icon = AppIcons.Outlined.PrivacyTip,
                         title = "Privacy policy",
                         subtitle = "What KubeNexus stores, sends and never collects",
-                        onClick = { context.openUrl(PRIVACY_POLICY_URL) },
+                        onClick = { context.openUrl(PRIVACY_POLICY_URL, messenger) },
                         shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
                     )
                     PreferenceNavigationItem(
                         painter = painterResource(R.drawable.github),
                         title = "GitHub",
                         subtitle = "View source code",
-                        onClick = { context.openUrl(SOURCE_CODE_URL) },
+                        onClick = { context.openUrl(SOURCE_CODE_URL, messenger) },
                         shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
                     )
                 }
@@ -264,11 +257,11 @@ private const val PRIVACY_POLICY_URL =
 private const val SOURCE_CODE_URL = "https://github.com/hridaya2004/kubenexus"
 
 /** Opens [url] in a browser, or says so if the device has nothing that can open it. */
-private fun Context.openUrl(url: String) {
+private fun Context.openUrl(url: String, messenger: AppMessenger) {
     try {
         startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
     } catch (_: ActivityNotFoundException) {
-        Toast.makeText(this, "No app on this device can open $url", Toast.LENGTH_LONG).show()
+        messenger.show("No app on this device can open $url", long = true)
     }
 }
 

@@ -5,13 +5,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 @Composable
 fun LogcatScrollToLatestButton(
@@ -33,7 +32,7 @@ fun LogcatScrollToLatestButton(
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ) {
             Icon(
-                imageVector = Icons.Outlined.ArrowDownward,
+                imageVector = AppIcons.Outlined.ArrowDownward,
                 contentDescription = "Scroll to latest log",
             )
         }

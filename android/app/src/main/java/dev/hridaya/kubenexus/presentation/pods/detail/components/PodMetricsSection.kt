@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowDropDown
-import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -34,11 +31,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.PodMetricSample
 import dev.hridaya.kubenexus.presentation.pods.detail.MetricsRange
-import dev.hridaya.kubenexus.ui.theme.FullShape
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 @Composable
 fun PodMetricsSection(
@@ -51,14 +47,14 @@ fun PodMetricsSection(
     Card(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = Icons.Outlined.Speed,
+                    imageVector = AppIcons.Outlined.Speed,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(16.dp),
@@ -67,7 +63,6 @@ fun PodMetricsSection(
                 Text(
                     text = "Resource Usage",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.weight(1f))
@@ -135,12 +130,11 @@ private fun IntervalDropdown(
         ) {
             Text(
                 text = selected.label,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLargeEmphasized,
                 color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
             )
             Icon(
-                imageVector = Icons.Outlined.ArrowDropDown,
+                imageVector = AppIcons.Outlined.ArrowDropDown,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )
@@ -177,7 +171,7 @@ private fun LegendDot(color: Color, label: String, value: String) {
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .background(color, FullShape),
+                .background(color, MaterialTheme.shapes.full),
         )
         Spacer(Modifier.width(5.dp))
         Text(

@@ -7,12 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -29,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.presentation.common.components.AppTextField
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 /** Upper bound for the scale dialog, matching the Create Deployment form's limit. */
 private const val MAX_SCALE_REPLICAS = 500
@@ -45,7 +40,7 @@ internal fun ScaleDeploymentDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                imageVector = Icons.Outlined.Tune,
+                imageVector = AppIcons.Outlined.Tune,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )
@@ -80,7 +75,7 @@ internal fun ScaleDeploymentDialog(
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Remove,
+                            imageVector = AppIcons.Filled.Remove,
                             contentDescription = "Decrease replicas"
                         )
                     }
@@ -123,7 +118,7 @@ internal fun ScaleDeploymentDialog(
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Add,
+                            imageVector = AppIcons.Filled.Add,
                             contentDescription = "Increase replicas"
                         )
                     }
@@ -162,7 +157,7 @@ internal fun RestartDeploymentDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                imageVector = Icons.Outlined.RestartAlt,
+                imageVector = AppIcons.Outlined.RestartAlt,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )
@@ -202,7 +197,7 @@ internal fun DeleteDeploymentDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                imageVector = Icons.Outlined.Delete,
+                imageVector = AppIcons.Outlined.Delete,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error,
             )

@@ -51,14 +51,14 @@ data class StatusColors(
 }
 
 val LightStatusColors = StatusColors(
-    connected = Color(0xFF16A34A),
-    connecting = Color(0xFFD97706),
-    disconnected = Color(0xFFDC2626),
-    offline = Color(0xFF64748B),
-    running = Color(0xFF16A34A),
-    pending = Color(0xFFD97706),
-    completed = Color(0xFF2563EB),
-    failed = Color(0xFFDC2626),
+    connected = Color(0xFF166534),
+    connecting = Color(0xFF92400E),
+    disconnected = Color(0xFFB91C1C),
+    offline = Color(0xFF475569),
+    running = Color(0xFF166534),
+    pending = Color(0xFF92400E),
+    completed = Color(0xFF1D4ED8),
+    failed = Color(0xFFB91C1C),
     successContainer = Color(0xFFDCFCE7),
     onSuccessContainer = Color(0xFF14532D),
     warningContainer = Color(0xFFFEF3C7),

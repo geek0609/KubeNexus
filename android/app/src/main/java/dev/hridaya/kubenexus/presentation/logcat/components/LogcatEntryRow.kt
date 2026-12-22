@@ -28,7 +28,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.LogLevel
 import dev.hridaya.kubenexus.domain.model.LogcatEntry
-import dev.hridaya.kubenexus.ui.theme.FullShape
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.logColors
 
@@ -92,7 +91,7 @@ fun LogcatEntryRow(
         Box(
             modifier = Modifier
                 .width(18.dp)
-                .clip(FullShape)
+                .clip(MaterialTheme.shapes.full)
                 .background(levelColor.copy(alpha = 0.2f))
                 .padding(vertical = 1.dp),
             contentAlignment = Alignment.Center,

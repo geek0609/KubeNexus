@@ -10,30 +10,25 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.ContainerDetail
-import dev.hridaya.kubenexus.ui.theme.FullShape
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 @Composable
@@ -50,9 +45,6 @@ fun ContainerCard(
 
     ElevatedCard(
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -64,35 +56,25 @@ fun ContainerCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = container.name,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMediumEmphasized,
                         fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Medium,
                     )
                     if (isInitContainer) {
                         Spacer(modifier = Modifier.width(6.dp))
-                        Surface(
-                            shape = FullShape,
-                            color = MaterialTheme.colorScheme.secondaryContainer,
+                        Badge(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         ) {
-                            Text(
-                                text = "Init",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
-                            )
+                            Text(text = "Init")
                         }
                     }
                 }
 
-                Surface(
-                    shape = FullShape,
-                    color = if (container.ready) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
+                Badge(
+                    containerColor = if (container.ready) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
+                    contentColor = if (container.ready) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
                 ) {
-                    Text(
-                        text = if (container.ready) "Ready" else "Not Ready",
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                    )
+                    Text(text = if (container.ready) "Ready" else "Not Ready")
                 }
             }
 
@@ -127,7 +109,7 @@ fun ContainerCard(
                             shapes = ButtonDefaults.shapes(),
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.Description,
+                                imageVector = AppIcons.Outlined.Description,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                             )
@@ -158,7 +140,7 @@ fun ContainerCard(
                             shapes = ButtonDefaults.shapes(),
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.Terminal,
+                                imageVector = AppIcons.Outlined.Terminal,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                             )

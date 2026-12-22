@@ -1,7 +1,5 @@
 package dev.hridaya.kubenexus.presentation.pods.components
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -9,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 /**
  * Asks before pod logs leave the device for a third-party paste service.
@@ -27,7 +26,7 @@ fun LogUploadConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Outlined.CloudUpload, contentDescription = null) },
+        icon = { Icon(AppIcons.Outlined.CloudUpload, contentDescription = null) },
         title = { Text("Upload logs to $serviceName?") },
         text = {
             Text(

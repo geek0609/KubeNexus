@@ -1,16 +1,30 @@
 package dev.hridaya.kubenexus.presentation.explore
 
+import androidx.compose.animation.DeferredAnimatedContent
+import androidx.compose.animation.core.DeferredTransitionState
+import androidx.compose.animation.core.rememberDeferredTransition
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.HorizontalSharedAxisNavigationTransitions
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEvent
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.NavigationEventTransitionState
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
@@ -18,7 +32,6 @@ import dev.hridaya.kubenexus.presentation.common.share.ClipboardHelper
 import dev.hridaya.kubenexus.presentation.explore.components.ExploreExplainDetailView
 import dev.hridaya.kubenexus.presentation.explore.components.ExploreListView
 import dev.hridaya.kubenexus.presentation.explore.components.ExploreSearchScreen
-import dev.hridaya.kubenexus.presentation.main.PredictiveBackLayer
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 @Composable
@@ -57,38 +70,86 @@ fun ExploreScreen(
 ) {
     val detail = rememberHeld(uiState, hold = uiState.selectedResource != null)
     val search = rememberHeld(uiState, hold = uiState.isSearchActive)
-    Box(modifier) {
-        ExploreListView(
-            uiState = uiState,
-            onAction = onAction,
-            modifier = Modifier.fillMaxSize(),
-        )
-        PredictiveBackLayer(
-            visible = uiState.isSearchActive,
-            enabled = uiState.selectedResource == null,
-            onBack = { onAction(ExploreUiAction.CloseSearch) },
-        ) {
-            ExploreSearchScreen(
-                uiState = search,
-                onAction = onAction,
+    val page = when {
+        uiState.selectedResource != null -> ExplorePage.Detail
+        uiState.isSearchActive -> ExplorePage.Search
+        else -> ExplorePage.List
+    }
+    val previousPage =
+        if (page == ExplorePage.Detail && uiState.isSearchActive) ExplorePage.Search else ExplorePage.List
+
+    val backState = rememberNavigationEventState(NavigationEventInfo.None)
+    NavigationBackHandler(
+        state = backState,
+        isBackEnabled = page != ExplorePage.List,
+        onBackCompleted = {
+            onAction(
+                if (page == ExplorePage.Detail) ExploreUiAction.DismissExplain else ExploreUiAction.CloseSearch,
             )
-        }
-        PredictiveBackLayer(
-            visible = uiState.selectedResource != null,
-            enabled = true,
-            onBack = { onAction(ExploreUiAction.DismissExplain) },
-        ) {
-            detail.selectedResource?.let { resource ->
-                ExploreExplainDetailView(
-                    resource = resource,
-                    uiState = detail,
-                    onAction = onAction,
-                    onNavigateBack = { onAction(ExploreUiAction.DismissExplain) },
+        },
+    )
+    val gesture = backState.transitionState as? NavigationEventTransitionState.InProgress
+
+    val transitionState = remember { DeferredTransitionState(page) }
+    val transition = rememberDeferredTransition(transitionState)
+    LaunchedEffect(gesture != null, page) {
+        if (gesture != null) transitionState.defer(previousPage) else transitionState.animateTo(page)
+    }
+
+    val scrimColor = HorizontalSharedAxisNavigationTransitions.scrimColor
+    val density = LocalDensity.current
+    var backEvent by remember { mutableStateOf(NavigationEvent()) }
+    gesture?.let { backEvent = it.latestEvent }
+    val pages = rememberSaveableStateHolder()
+
+    transition.DeferredAnimatedContent(
+        modifier = modifier,
+        transitionSpec = {
+            if (targetState > initialState) {
+                HorizontalSharedAxisNavigationTransitions.forwardTransform()
+            } else {
+                HorizontalSharedAxisNavigationTransitions.backwardTransform()
+            }
+        },
+        mutableTransformSpec = {
+            if (initialState > targetState) {
+                HorizontalSharedAxisNavigationTransitions.predictiveBackTransform(
+                    backEvent = { backEvent },
+                    density = density,
+                    scrimColor = scrimColor,
                 )
+            } else {
+                null
+            }
+        },
+    ) { shown ->
+        pages.SaveableStateProvider(shown.name) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                when (shown) {
+                    ExplorePage.List -> ExploreListView(
+                        uiState = uiState,
+                        onAction = onAction,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+
+                    ExplorePage.Search -> ExploreSearchScreen(uiState = search, onAction = onAction)
+
+                    ExplorePage.Detail -> detail.selectedResource?.let { resource ->
+                        ExploreExplainDetailView(
+                            resource = resource,
+                            uiState = detail,
+                            onAction = onAction,
+                            onNavigateBack = { onAction(ExploreUiAction.DismissExplain) },
+                        )
+                    }
+                }
             }
         }
     }
 }
+
+/** Ordered by depth: a move to a later page goes forwards. */
+private enum class ExplorePage { List, Search, Detail }
 
 @Composable
 private fun <T> rememberHeld(value: T, hold: Boolean): T {

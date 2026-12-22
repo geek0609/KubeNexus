@@ -11,10 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.presentation.resources.ResourceRow
 import dev.hridaya.kubenexus.presentation.resources.RowDetail
 import dev.hridaya.kubenexus.presentation.resources.StatusTone
-import dev.hridaya.kubenexus.ui.theme.FullShape
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.StatusColors
 import dev.hridaya.kubenexus.ui.theme.statusColors
@@ -76,7 +75,7 @@ private fun TitleLine(row: ResourceRow, showNamespace: Boolean) {
             Box(
                 modifier = Modifier
                     .size(10.dp)
-                    .background(color = statusColors.forTone(tone), shape = FullShape),
+                    .background(color = statusColors.forTone(tone), shape = MaterialTheme.shapes.full),
             )
             Spacer(modifier = Modifier.width(8.dp))
         }
@@ -137,14 +136,8 @@ private fun DetailLine(detail: RowDetail) {
 
 @Composable
 private fun Tag(text: String, containerColor: Color, contentColor: Color) {
-    Surface(shape = FullShape, color = containerColor) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = contentColor,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-        )
+    Badge(containerColor = containerColor, contentColor = contentColor) {
+        Text(text = text, maxLines = 1)
     }
 }
 

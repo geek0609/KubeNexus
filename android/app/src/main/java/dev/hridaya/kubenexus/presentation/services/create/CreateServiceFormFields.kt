@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -125,8 +124,7 @@ internal fun CreateServiceFormFields(
             onClick = { onAction(CreateServiceUiAction.PreviewSubmitted) },
             enabled = uiState.fieldErrors.isEmpty(),
             modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
+                .fillMaxWidth(),
             shapes = ButtonDefaults.shapes(),
         ) {
             Text(

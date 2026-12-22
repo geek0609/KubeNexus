@@ -10,12 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Clear
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.Keyboard
-import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -25,12 +19,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.core.terminal.TerminalSnapshot
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailUiState
-import dev.hridaya.kubenexus.ui.theme.FullShape
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 @Composable
 internal fun TerminalHeaderBar(
@@ -76,14 +69,13 @@ internal fun TerminalHeaderBar(
             Box(
                 modifier = Modifier
                     .size(8.dp)
-                    .background(dotColor, FullShape),
+                    .background(dotColor, MaterialTheme.shapes.full),
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = statusTitle,
-                style = MaterialTheme.typography.labelSmall.copy(
+                style = MaterialTheme.typography.labelSmallEmphasized.copy(
                     fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
                 ),
                 color = if (uiState.isTerminalActive) GhosttyGreen else if (!uiState.isOnline) GhosttyRed else GhosttyGutter,
                 maxLines = 1,
@@ -109,7 +101,7 @@ internal fun TerminalHeaderBar(
                 shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Keyboard,
+                    imageVector = AppIcons.Outlined.Keyboard,
                     contentDescription = "Toggle Keyboard",
                     tint = if (isImeVisible) GhosttyGreen else GhosttyText,
                     modifier = Modifier.size(18.dp),
@@ -121,7 +113,7 @@ internal fun TerminalHeaderBar(
                 shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.SelectAll,
+                    imageVector = AppIcons.Outlined.SelectAll,
                     contentDescription = "Select All",
                     tint = GhosttyText,
                     modifier = Modifier.size(18.dp),
@@ -133,7 +125,7 @@ internal fun TerminalHeaderBar(
                 shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.ContentCopy,
+                    imageVector = AppIcons.Outlined.ContentCopy,
                     contentDescription = "Copy",
                     tint = GhosttyText,
                     modifier = Modifier.size(18.dp),
@@ -145,7 +137,7 @@ internal fun TerminalHeaderBar(
                 shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.ContentPaste,
+                    imageVector = AppIcons.Outlined.ContentPaste,
                     contentDescription = "Paste",
                     tint = GhosttyText,
                     modifier = Modifier.size(18.dp),
@@ -157,7 +149,7 @@ internal fun TerminalHeaderBar(
                 shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Clear,
+                    imageVector = AppIcons.Outlined.Clear,
                     contentDescription = "Clear",
                     tint = GhosttyText,
                     modifier = Modifier.size(18.dp),

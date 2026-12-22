@@ -4,9 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -20,10 +17,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import dev.hridaya.kubenexus.presentation.common.components.StatusDot
 import dev.hridaya.kubenexus.presentation.common.components.segmentedListItemColors
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 /** How a tunnel row reads, whichever model it came from. */
 internal enum class ForwardRowState { Starting, Ready, Error, Stopped }
@@ -97,7 +94,7 @@ internal fun PortForwardListItem(
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                            imageVector = AppIcons.AutoMirrored.Outlined.OpenInNew,
                             contentDescription = "Open $address in browser",
                         )
                     }
@@ -109,7 +106,7 @@ internal fun PortForwardListItem(
         Text(
             text = address,
             fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Medium,
+            style = MaterialTheme.typography.bodyLargeEmphasized,
             maxLines = 1,
         )
     }
@@ -119,6 +116,6 @@ internal fun PortForwardListItem(
 @Composable
 internal fun StopForwardButton(localPort: Int, onClick: () -> Unit) {
     IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
-        Icon(Icons.Outlined.Stop, contentDescription = "Stop forwarding port $localPort")
+        Icon(AppIcons.Outlined.Stop, contentDescription = "Stop forwarding port $localPort")
     }
 }

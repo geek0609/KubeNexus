@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
@@ -41,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.LogPasteDestination
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.share.LogExportHelper
-import dev.hridaya.kubenexus.ui.theme.FullShape
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -173,7 +171,7 @@ fun GhosttyTerminalLogViewer(
                     val snapshot = logs
                     scope.launch {
                         val text = withContext(Dispatchers.Default) { snapshot.joinToString("\n") }
-                        LogExportHelper.shareAsFile(context, text, "${title ?: "pod"}.log")
+                        LogExportHelper.shareAsFile(context, messenger, text, "${title ?: "pod"}.log")
                     }
                 },
                 onExportPastebin = {
@@ -265,10 +263,10 @@ private fun BoxScope.ScrollToBottomFab(
             onClick = onClick,
             containerColor = TerminalFabBg,
             contentColor = TerminalText,
-            shape = FullShape,
+            shape = MaterialTheme.shapes.full,
         ) {
             Icon(
-                imageVector = Icons.Outlined.ArrowDownward,
+                imageVector = AppIcons.Outlined.ArrowDownward,
                 contentDescription = "Go to latest log",
                 modifier = Modifier.size(18.dp),
             )

@@ -1,7 +1,5 @@
 package dev.hridaya.kubenexus.presentation.resources.kinds
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.PodStatus
@@ -11,13 +9,14 @@ import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
 import dev.hridaya.kubenexus.presentation.resources.ResourceRow
 import dev.hridaya.kubenexus.presentation.resources.RowDetail
 import dev.hridaya.kubenexus.presentation.resources.StatusTone
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 object PodsPresentation : ResourcePresentation<Pod> {
 
     override val kind: ResourceKind<Pod, *> = ResourceKinds.Pods
     override val title = "Pods"
     override val description = "Container instances and workload state"
-    override val icon: ImageVector = Icons.Outlined.Layers
+    override val icon: ImageVector = AppIcons.Outlined.Layers
     override val searchHint = "Search"
 
     override fun row(item: Pod) = ResourceRow(

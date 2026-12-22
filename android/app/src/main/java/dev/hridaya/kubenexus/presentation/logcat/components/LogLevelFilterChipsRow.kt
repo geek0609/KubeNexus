@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,11 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.LogLevel
 import dev.hridaya.kubenexus.presentation.common.components.ChoiceToggleButton
-import dev.hridaya.kubenexus.ui.theme.FullShape
 import dev.hridaya.kubenexus.ui.theme.logColors
 
 @Composable
@@ -51,10 +50,11 @@ fun LogLevelFilterChipsRow(
             label = {
                 Text(
                     "All ($logCount)",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = if (selectedLogLevel == null) FontWeight.SemiBold else FontWeight.Normal,
-                    ),
+                    style = (if (selectedLogLevel == null) {
+                        MaterialTheme.typography.labelMediumEmphasized
+                    } else {
+                        MaterialTheme.typography.labelMedium
+                    }).copy(fontFamily = FontFamily.Monospace),
                 )
             },
         )
@@ -79,17 +79,19 @@ fun LogLevelFilterChipsRow(
                 label = {
                     Text(
                         "${level.code} ($levelCount)",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = if (selectedLogLevel == level) FontWeight.SemiBold else FontWeight.Normal,
-                        ),
+                        style = (if (selectedLogLevel == level) {
+                            MaterialTheme.typography.labelMediumEmphasized
+                        } else {
+                            MaterialTheme.typography.labelMedium
+                        }).copy(fontFamily = FontFamily.Monospace),
                     )
                 },
                 icon = {
                     Box(
                         modifier = Modifier
+                            .wrapContentSize()
                             .size(8.dp)
-                            .background(logColors.forLevel(level), FullShape),
+                            .background(logColors.forLevel(level), MaterialTheme.shapes.full),
                     )
                 },
             )

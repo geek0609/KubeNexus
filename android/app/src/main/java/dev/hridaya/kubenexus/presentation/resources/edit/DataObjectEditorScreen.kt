@@ -15,12 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -59,6 +53,7 @@ import dev.hridaya.kubenexus.presentation.common.components.ErrorBanner
 import dev.hridaya.kubenexus.presentation.common.components.NamespacePicker
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.common.components.rememberSyncedTextFieldState
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.appBarColors
 
 @Composable
@@ -107,7 +102,7 @@ fun DataObjectEditorScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = AppIcons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back"
                         )
                     }
@@ -259,7 +254,7 @@ private fun EditorForm(
             modifier = Modifier.fillMaxWidth(),
             shapes = ButtonDefaults.shapes(),
         ) {
-            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(AppIcons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.padding(start = 8.dp))
             Text("Add entry")
         }
@@ -296,7 +291,7 @@ private fun EntryCard(
                     onClick = { onAction(DataObjectEditorUiAction.RemoveEntry(entry.id)) },
                     shapes = IconButtonDefaults.shapes(),
                 ) {
-                    Icon(Icons.Outlined.DeleteOutline, contentDescription = "Remove ${entry.key}")
+                    Icon(AppIcons.Outlined.DeleteOutline, contentDescription = "Remove ${entry.key}")
                 }
             }
             AppTextField(
@@ -319,7 +314,7 @@ private fun EntryCard(
                     shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(
-                        imageVector = if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                        imageVector = if (revealed) AppIcons.Outlined.VisibilityOff else AppIcons.Outlined.Visibility,
                         contentDescription = if (revealed) "Hide value" else "Reveal value",
                     )
                 }

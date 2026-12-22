@@ -1,7 +1,5 @@
 package dev.hridaya.kubenexus.presentation.resources.kinds
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.domain.model.ServiceSummary
@@ -10,13 +8,14 @@ import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
 import dev.hridaya.kubenexus.presentation.resources.ResourceRow
 import dev.hridaya.kubenexus.presentation.resources.RowDetail
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 object ServicesPresentation : ResourcePresentation<ServiceSummary> {
 
     override val kind: ResourceKind<ServiceSummary, *> = ResourceKinds.Services
     override val title = "Services"
     override val description = "Stable network endpoints for Pods"
-    override val icon: ImageVector = Icons.Outlined.Dns
+    override val icon: ImageVector = AppIcons.Outlined.Dns
     override val searchHint = "Search"
 
     override fun row(item: ServiceSummary) = ResourceRow(

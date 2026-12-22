@@ -1,7 +1,6 @@
 package dev.hridaya.kubenexus.presentation.resources.detail
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,11 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -32,7 +26,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -56,12 +48,13 @@ import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.JsonTree
 import dev.hridaya.kubenexus.presentation.common.components.ObjectMetadataCard
+import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
+import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
+import dev.hridaya.kubenexus.ui.icons.AppIcons
+import dev.hridaya.kubenexus.ui.theme.appBarColors
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
-import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
-import dev.hridaya.kubenexus.ui.theme.appBarColors
 
 @Composable
 fun GenericDetailRoute(
@@ -105,7 +98,7 @@ fun GenericDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = AppIcons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back"
                         )
                     }
@@ -113,7 +106,7 @@ fun GenericDetailScreen(
                 actions = {
                     if (uiState.editMode != null) {
                         IconButton(onClick = onEdit, shapes = IconButtonDefaults.shapes()) {
-                            Icon(imageVector = Icons.Outlined.Edit, contentDescription = "Edit")
+                            Icon(imageVector = AppIcons.Outlined.Edit, contentDescription = "Edit")
                         }
                     }
                 },
@@ -279,8 +272,7 @@ private fun DataEntryRow(entry: DataEntry, sensitive: Boolean) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = entry.key,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.labelLargeEmphasized,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
@@ -291,7 +283,7 @@ private fun DataEntryRow(entry: DataEntry, sensitive: Boolean) {
                     shapes = IconButtonDefaults.toggleableShapes(),
                 ) {
                     Icon(
-                        imageVector = if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                        imageVector = if (revealed) AppIcons.Outlined.VisibilityOff else AppIcons.Outlined.Visibility,
                         contentDescription = if (revealed) "Hide ${entry.key}" else "Reveal ${entry.key}",
                     )
                 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -16,7 +17,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -34,7 +34,6 @@ import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.home.ClusterInfoUiState
 import dev.hridaya.kubenexus.presentation.pods.detail.components.formatBytes
 import dev.hridaya.kubenexus.presentation.pods.detail.components.formatCores
-import dev.hridaya.kubenexus.ui.theme.FullShape
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.statusColors
 
@@ -52,7 +51,6 @@ internal fun ClusterInfoSheet(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier,
     ) {
         ClusterInfoContent(state)
@@ -273,13 +271,8 @@ private fun UsageBar(label: String, fraction: Float, detail: String) {
 
 @Composable
 private fun Pill(label: String, container: Color, content: Color) {
-    Surface(shape = FullShape, color = container, contentColor = content) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-        )
+    Badge(containerColor = container, contentColor = content) {
+        Text(text = label, maxLines = 1)
     }
 }
 

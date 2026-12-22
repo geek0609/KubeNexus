@@ -14,10 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.SettingsEthernet
-import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -38,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
 import dev.hridaya.kubenexus.domain.model.PortForwardTargetKind
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 private val SESSION_LIST_MAX_HEIGHT = 420.dp
@@ -63,7 +60,6 @@ internal fun PortForwardSessionsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier,
     ) {
         PortForwardSessionsSheetContent(
@@ -127,7 +123,7 @@ internal fun PortForwardSessionsSheetContent(
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Stop,
+                    imageVector = AppIcons.Outlined.Stop,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
@@ -177,7 +173,7 @@ private fun SheetHeader(
                 leadingIcon = if (uiState.includeStopped) {
                     {
                         Icon(
-                            imageVector = Icons.Outlined.Check,
+                            imageVector = AppIcons.Outlined.Check,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
@@ -195,7 +191,7 @@ private fun EmptySessionsView(modifier: Modifier = Modifier) {
     Box(contentAlignment = Alignment.Center, modifier = modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
-                imageVector = Icons.Outlined.SettingsEthernet,
+                imageVector = AppIcons.Outlined.SettingsEthernet,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(36.dp),

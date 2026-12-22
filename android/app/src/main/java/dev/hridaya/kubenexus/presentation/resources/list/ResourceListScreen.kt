@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,6 +52,7 @@ import dev.hridaya.kubenexus.presentation.resources.list.components.ResourceList
 import dev.hridaya.kubenexus.presentation.resources.list.components.ResourceListNoMatch
 import dev.hridaya.kubenexus.presentation.resources.list.components.ResourceListSyncError
 import dev.hridaya.kubenexus.presentation.resources.list.components.ResourceListSyncIssue
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.appBarColors
 
@@ -139,7 +137,7 @@ fun ResourceListScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = AppIcons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
                         )
                     }
@@ -158,7 +156,7 @@ fun ResourceListScreen(
                     ),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Add,
+                        imageVector = AppIcons.Filled.Add,
                         contentDescription = "Add ${presentation.singularTitle}",
                         modifier = Modifier.size(FloatingActionButtonDefaults.MediumIconSize),
                     )

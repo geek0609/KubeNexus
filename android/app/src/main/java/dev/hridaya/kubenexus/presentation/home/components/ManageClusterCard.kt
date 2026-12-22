@@ -9,13 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.Badge
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -51,7 +45,7 @@ import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.home.ClusterTestStatus
-import dev.hridaya.kubenexus.ui.theme.FullShape
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.statusColors
 
@@ -152,7 +146,7 @@ private fun ClusterIcon(active: Boolean) {
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = Icons.Outlined.Dns,
+                imageVector = AppIcons.Outlined.Dns,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
             )
@@ -170,7 +164,7 @@ private fun ClusterOverflowMenu(onEdit: () -> Unit, onDelete: () -> Unit) {
             modifier = Modifier.size(IconButtonDefaults.extraSmallContainerSize()),
         ) {
             Icon(
-                imageVector = Icons.Outlined.MoreVert,
+                imageVector = AppIcons.Outlined.MoreVert,
                 contentDescription = "More options",
                 modifier = Modifier.size(IconButtonDefaults.extraSmallIconSize),
             )
@@ -204,7 +198,7 @@ internal fun ClusterActionsMenu(
                 DropdownMenuItem(
                     shape = MenuDefaults.itemShape(0, count).shape,
                     text = { Text("Info") },
-                    leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
+                    leadingIcon = { Icon(AppIcons.Outlined.Info, contentDescription = null) },
                     onClick = {
                         onDismiss()
                         onInfo()
@@ -214,7 +208,7 @@ internal fun ClusterActionsMenu(
             DropdownMenuItem(
                 shape = MenuDefaults.itemShape(first, count).shape,
                 text = { Text("Rename") },
-                leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                leadingIcon = { Icon(AppIcons.Outlined.Edit, contentDescription = null) },
                 onClick = {
                     onDismiss()
                     onEdit()
@@ -225,7 +219,7 @@ internal fun ClusterActionsMenu(
                 text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Outlined.DeleteOutline,
+                        imageVector = AppIcons.Outlined.DeleteOutline,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error,
                     )
@@ -273,12 +267,8 @@ private fun StatusPills(
 
 @Composable
 private fun StatusPill(label: String, container: Color, content: Color) {
-    Surface(shape = FullShape, color = container, contentColor = content) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMediumEmphasized,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        )
+    Badge(containerColor = container, contentColor = content) {
+        Text(text = label, style = MaterialTheme.typography.labelMediumEmphasized)
     }
 }
 
@@ -292,7 +282,7 @@ private fun CredentialsWarning() {
     ) {
         Row(modifier = Modifier.padding(12.dp)) {
             Icon(
-                imageVector = Icons.Outlined.WarningAmber,
+                imageVector = AppIcons.Outlined.WarningAmber,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
             )

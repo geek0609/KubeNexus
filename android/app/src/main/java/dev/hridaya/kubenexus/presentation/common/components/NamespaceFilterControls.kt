@@ -5,9 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.FilledTonalIconButton
@@ -27,6 +24,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 /**
@@ -87,7 +85,7 @@ fun NamespaceFilterButton(
             },
         ) {
             Icon(
-                imageVector = Icons.Outlined.FilterList,
+                imageVector = AppIcons.Outlined.FilterList,
                 contentDescription = null,
                 modifier = Modifier.size(IconButtonDefaults.mediumIconSize),
             )
@@ -143,7 +141,7 @@ private fun NamespaceChip(label: String, isSelected: Boolean, onClick: () -> Uni
         leadingIcon = if (isSelected) {
             {
                 Icon(
-                    imageVector = Icons.Filled.Check,
+                    imageVector = AppIcons.Filled.Check,
                     contentDescription = null,
                     modifier = Modifier.size(FilterChipDefaults.IconSize),
                 )

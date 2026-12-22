@@ -9,14 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.WrapText
-import androidx.compose.material.icons.outlined.Clear
-import androidx.compose.material.icons.outlined.CloudUpload
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.FileUpload
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -35,9 +27,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.ui.theme.FullShape
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 @Composable
 internal fun LogViewerHeaderBar(
@@ -63,27 +55,29 @@ internal fun LogViewerHeaderBar(
             .background(TerminalHeaderBg)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
             Box(
                 modifier = Modifier
                     .size(8.dp)
                     .background(
                         if (isStreaming) TerminalGreen else TerminalYellow,
-                        shape = FullShape,
+                        shape = MaterialTheme.shapes.full,
                     ),
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = if (isStreaming) "LIVE LOGS" else "LOGS",
-                style = MaterialTheme.typography.bodySmall.copy(
+                style = MaterialTheme.typography.bodySmallEmphasized.copy(
                     fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
                 ),
                 color = TerminalText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = "($visibleCount)",
+                maxLines = 1,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = FontFamily.Monospace,
                 ),
@@ -96,63 +90,53 @@ internal fun LogViewerHeaderBar(
                 checked = showSearch,
                 onCheckedChange = { onToggleSearch() },
                 shapes = IconButtonDefaults.toggleableShapes(),
-                modifier = Modifier.size(28.dp),
                 colors = IconButtonDefaults.iconToggleButtonColors(
                     contentColor = TerminalText,
                     checkedContentColor = TerminalCyan,
                 ),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Search,
+                    imageVector = AppIcons.Outlined.Search,
                     contentDescription = "Search",
                     modifier = Modifier.size(16.dp),
                 )
             }
 
-            Spacer(modifier = Modifier.width(2.dp))
-
             IconToggleButton(
                 checked = wrapLines,
                 onCheckedChange = { onToggleWrap() },
                 shapes = IconButtonDefaults.toggleableShapes(),
-                modifier = Modifier.size(28.dp),
                 colors = IconButtonDefaults.iconToggleButtonColors(
                     contentColor = TerminalGutter,
                     checkedContentColor = TerminalGreen,
                 ),
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.WrapText,
+                    imageVector = AppIcons.AutoMirrored.Outlined.WrapText,
                     contentDescription = "Wrap lines",
                     modifier = Modifier.size(16.dp),
                 )
             }
 
-            Spacer(modifier = Modifier.width(2.dp))
-
             IconButton(
                 onClick = onCopyAll,
-                modifier = Modifier.size(28.dp),
                 shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.ContentCopy,
+                    imageVector = AppIcons.Outlined.ContentCopy,
                     contentDescription = "Copy all",
                     tint = TerminalText,
                     modifier = Modifier.size(16.dp),
                 )
             }
 
-            Spacer(modifier = Modifier.width(2.dp))
-
             Box {
                 IconButton(
                     onClick = { showExportMenu = true },
-                    modifier = Modifier.size(28.dp),
                     shapes = IconButtonDefaults.shapes(),
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.FileUpload,
+                        imageVector = AppIcons.Outlined.FileUpload,
                         contentDescription = "Export logs",
                         tint = TerminalText,
                         modifier = Modifier.size(16.dp),
@@ -169,7 +153,7 @@ internal fun LogViewerHeaderBar(
                             text = { Text("Export as file") },
                             leadingIcon = {
                                 Icon(
-                                    imageVector = Icons.Outlined.FileDownload,
+                                    imageVector = AppIcons.Outlined.FileDownload,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )
@@ -184,7 +168,7 @@ internal fun LogViewerHeaderBar(
                             text = { Text("Upload to dpaste.org…") },
                             leadingIcon = {
                                 Icon(
-                                    imageVector = Icons.Outlined.CloudUpload,
+                                    imageVector = AppIcons.Outlined.CloudUpload,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )
@@ -198,15 +182,12 @@ internal fun LogViewerHeaderBar(
                 }
             }
 
-            Spacer(modifier = Modifier.width(2.dp))
-
             IconButton(
                 onClick = onClearLogs,
-                modifier = Modifier.size(28.dp),
                 shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Clear,
+                    imageVector = AppIcons.Outlined.Clear,
                     contentDescription = "Clear",
                     tint = TerminalText,
                     modifier = Modifier.size(16.dp),

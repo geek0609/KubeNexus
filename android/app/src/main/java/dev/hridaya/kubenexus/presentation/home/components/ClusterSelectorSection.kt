@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CloudQueue
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -41,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.presentation.common.components.StatusDot
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.LocalStatusColors
 
@@ -73,7 +71,7 @@ fun ClusterSelectorSection(
                 if (cluster == null) {
                     ClusterTile(
                         label = "Manage clusters",
-                        icon = Icons.Outlined.Tune,
+                        icon = AppIcons.Outlined.Tune,
                         selected = false,
                         onClick = onManageClustersClick,
                     )
@@ -83,7 +81,7 @@ fun ClusterSelectorSection(
                     Box {
                         ClusterTile(
                             label = cluster.name,
-                            icon = Icons.Outlined.CloudQueue,
+                            icon = AppIcons.Outlined.CloudQueue,
                             selected = isSelected,
                             onClick = { if (!isSelected) onSelectCluster(cluster.id) },
                             onLongClick = { menuExpanded = true },

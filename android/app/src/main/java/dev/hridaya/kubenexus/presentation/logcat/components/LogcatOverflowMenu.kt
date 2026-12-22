@@ -1,11 +1,6 @@
 package dev.hridaya.kubenexus.presentation.logcat.components
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -21,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 @Composable
 fun LogcatOverflowMenu(
@@ -34,7 +30,7 @@ fun LogcatOverflowMenu(
     Box(modifier = modifier) {
         IconButton(onClick = { menuExpanded = true }, shapes = IconButtonDefaults.shapes()) {
             Icon(
-                imageVector = Icons.Outlined.MoreVert,
+                imageVector = AppIcons.Outlined.MoreVert,
                 contentDescription = "More Options",
                 tint = MaterialTheme.colorScheme.onSurface,
             )
@@ -48,7 +44,7 @@ fun LogcatOverflowMenu(
                     shape = MenuDefaults.itemShape(0, 3).shape,
                     text = { Text("Copy All") },
                     leadingIcon = {
-                        Icon(Icons.Outlined.ContentCopy, contentDescription = null)
+                        Icon(AppIcons.Outlined.ContentCopy, contentDescription = null)
                     },
                     onClick = {
                         menuExpanded = false
@@ -59,7 +55,7 @@ fun LogcatOverflowMenu(
                     shape = MenuDefaults.itemShape(1, 3).shape,
                     text = { Text("Share Logs") },
                     leadingIcon = {
-                        Icon(Icons.Outlined.Share, contentDescription = null)
+                        Icon(AppIcons.Outlined.Share, contentDescription = null)
                     },
                     onClick = {
                         menuExpanded = false
@@ -70,7 +66,7 @@ fun LogcatOverflowMenu(
                     shape = MenuDefaults.itemShape(2, 3).shape,
                     text = { Text("Refresh Dump") },
                     leadingIcon = {
-                        Icon(Icons.Outlined.Refresh, contentDescription = null)
+                        Icon(AppIcons.Outlined.Refresh, contentDescription = null)
                     },
                     onClick = {
                         menuExpanded = false

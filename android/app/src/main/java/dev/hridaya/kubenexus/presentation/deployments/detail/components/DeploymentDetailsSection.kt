@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -24,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.DeploymentDetails
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 /**
  * Everything below the status/images overview cards: strategy, selector,
@@ -94,7 +93,7 @@ private fun DescribeProgressCard(
 ) {
     Card(
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
@@ -119,7 +118,7 @@ private fun DescribeErrorCard(
 ) {
     Card(
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
@@ -130,7 +129,7 @@ private fun DescribeErrorCard(
                 .padding(14.dp),
         ) {
             Icon(
-                imageVector = Icons.Outlined.ErrorOutline,
+                imageVector = AppIcons.Outlined.ErrorOutline,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(28.dp),
@@ -146,7 +145,7 @@ private fun DescribeErrorCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
                     Icon(
-                        imageVector = Icons.Outlined.ErrorOutline,
+                        imageVector = AppIcons.Outlined.ErrorOutline,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )

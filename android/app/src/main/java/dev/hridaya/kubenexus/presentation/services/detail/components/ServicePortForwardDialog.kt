@@ -28,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
@@ -37,9 +36,9 @@ import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.segmentedListItemColors
 import dev.hridaya.kubenexus.presentation.portforward.ActivePortForward
 import dev.hridaya.kubenexus.presentation.portforward.CloseWhenStarted
+import dev.hridaya.kubenexus.presentation.portforward.LocalPortField
 import dev.hridaya.kubenexus.presentation.portforward.PortForwardStatus
 import dev.hridaya.kubenexus.presentation.portforward.PortForwardUiState
-import dev.hridaya.kubenexus.presentation.portforward.LocalPortField
 import dev.hridaya.kubenexus.presentation.portforward.defaultLocalPort
 import dev.hridaya.kubenexus.presentation.portforward.validateLocalPort
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
@@ -79,8 +78,6 @@ fun ServicePortForwardDialog(
         title = {
             Text(
                 text = "Port Forward",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         },
@@ -156,7 +153,6 @@ private fun ServicePortsSection(
         Text(
             text = "Service ports",
             style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Medium,
         )
 
         if (ports.isEmpty()) {

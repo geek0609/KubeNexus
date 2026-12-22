@@ -3,7 +3,6 @@ package dev.hridaya.kubenexus.presentation.pods.create
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -98,8 +97,7 @@ internal fun CreatePodFormFields(
             onClick = { onAction(CreatePodUiAction.PreviewSubmitted) },
             enabled = uiState.fieldErrors.isEmpty(),
             modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
+                .fillMaxWidth(),
             shapes = ButtonDefaults.shapes(),
         ) {
             Text(

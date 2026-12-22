@@ -12,14 +12,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabIndicatorScope
 import androidx.compose.material3.TabRowDefaults
@@ -31,8 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -50,6 +46,7 @@ import dev.hridaya.kubenexus.presentation.pods.detail.components.DeletePodConfir
 import dev.hridaya.kubenexus.presentation.pods.detail.components.DescribeTabContent
 import dev.hridaya.kubenexus.presentation.pods.detail.components.LogsTabContent
 import dev.hridaya.kubenexus.presentation.pods.detail.components.PodDetailTopBar
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import kotlin.math.floor
 import kotlin.math.max
@@ -150,7 +147,7 @@ fun PodDetailScreen(
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding),
         ) {
-            SecondaryTabRow(
+            PrimaryTabRow(
                 selectedTabIndex = pagerState.currentPage,
                 containerColor = Color.Transparent,
                 divider = {},
@@ -165,9 +162,9 @@ fun PodDetailScreen(
                         text = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 val icon = when (tab) {
-                                    PodDetailTab.DESCRIBE -> Icons.Outlined.Info
-                                    PodDetailTab.LOGS -> Icons.Outlined.Description
-                                    PodDetailTab.TERMINAL -> Icons.Outlined.Terminal
+                                    PodDetailTab.DESCRIBE -> AppIcons.Outlined.Info
+                                    PodDetailTab.LOGS -> AppIcons.Outlined.Description
+                                    PodDetailTab.TERMINAL -> AppIcons.Outlined.Terminal
                                 }
                                 Icon(
                                     imageVector = icon,
@@ -177,8 +174,11 @@ fun PodDetailScreen(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = tab.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = if (pagerState.currentPage == tab.ordinal) FontWeight.SemiBold else FontWeight.Normal,
+                                    style = if (pagerState.currentPage == tab.ordinal) {
+                                        MaterialTheme.typography.titleSmallEmphasized
+                                    } else {
+                                        MaterialTheme.typography.titleSmall
+                                    },
                                 )
                             }
                         },
@@ -289,7 +289,8 @@ private fun PodDetailScreenPreview() {
 /** The tab indicator, sliding and resizing with the pager's drag rather than jumping on settle. */
 @Composable
 private fun TabIndicatorScope.FollowingTabIndicator(pagerState: PagerState) {
-    TabRowDefaults.SecondaryIndicator(
+    TabRowDefaults.PrimaryIndicator(
+        width = Dp.Unspecified,
         modifier = Modifier.tabIndicatorLayout { measurable, constraints, tabPositions ->
             val position = pagerState.currentPage + pagerState.currentPageOffsetFraction
             val from = floor(position).toInt().coerceIn(0, tabPositions.lastIndex)
@@ -297,8 +298,9 @@ private fun TabIndicatorScope.FollowingTabIndicator(pagerState: PagerState) {
             val fraction = (position - from).coerceIn(0f, 1f)
             val start = tabPositions[from]
             val end = tabPositions[to]
-            val width = lerp(start.width, end.width, fraction)
-            val left = lerp(start.left, end.left, fraction)
+            val width = lerp(start.contentWidth, end.contentWidth, fraction)
+            val center = lerp(start.left + start.width / 2, end.left + end.width / 2, fraction)
+            val left = center - width / 2
             val placeable = measurable.measure(
                 constraints.copy(minWidth = width.roundToPx(), maxWidth = width.roundToPx()),
             )

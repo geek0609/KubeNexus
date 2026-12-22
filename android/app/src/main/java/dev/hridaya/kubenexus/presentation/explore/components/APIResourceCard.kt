@@ -1,6 +1,5 @@
 package dev.hridaya.kubenexus.presentation.explore.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -11,14 +10,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,7 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.APIResource
-import dev.hridaya.kubenexus.ui.theme.FullShape
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 @Composable
@@ -40,12 +36,11 @@ fun APIResourceCard(
     shape: Shape = MaterialTheme.shapes.medium,
 ) {
     Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
     ) {
         Column(
@@ -58,7 +53,7 @@ fun APIResourceCard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(
-                    imageVector = if (resource.namespaced) Icons.Outlined.Folder else Icons.Outlined.Layers,
+                    imageVector = if (resource.namespaced) AppIcons.Outlined.Folder else AppIcons.Outlined.Layers,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp),
@@ -89,16 +84,11 @@ fun APIResourceCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Surface(
-                    shape = FullShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
+                Badge(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ) {
-                    Text(
-                        text = resource.kind,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                    )
+                    Text(text = resource.kind)
                 }
             }
 
@@ -130,18 +120,11 @@ fun APIResourceCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     resource.verbs.forEach { verb ->
-                        Surface(
-                            shape = FullShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant,
+                        Badge(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ) {
-                            Text(
-                                text = verb.uppercase(),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = FontFamily.Monospace,
-                                ),
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
-                            )
+                            Text(text = verb.uppercase(), fontFamily = FontFamily.Monospace)
                         }
                     }
                 }

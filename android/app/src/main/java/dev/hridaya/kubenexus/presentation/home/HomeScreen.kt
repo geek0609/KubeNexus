@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.SettingsEthernet
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -52,6 +49,7 @@ import dev.hridaya.kubenexus.presentation.home.components.HomeWorkloadsList
 import dev.hridaya.kubenexus.presentation.resources.CustomResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.appBarColors
 
@@ -254,7 +252,7 @@ fun HomeScreen(
                                 },
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.SettingsEthernet,
+                                    imageVector = AppIcons.Outlined.SettingsEthernet,
                                     contentDescription = "Active port forward sessions ($activePortForwardCount)",
                                 )
                             }
@@ -270,7 +268,7 @@ fun HomeScreen(
             if (uiState.clusters.isEmpty()) {
                 MediumFloatingActionButton(onClick = onAddCluster) {
                     Icon(
-                        imageVector = Icons.Default.Add,
+                        imageVector = AppIcons.Filled.Add,
                         contentDescription = "Add cluster",
                         modifier = Modifier.size(FloatingActionButtonDefaults.MediumIconSize),
                     )

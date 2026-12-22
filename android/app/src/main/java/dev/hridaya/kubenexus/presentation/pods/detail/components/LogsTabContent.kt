@@ -13,11 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
@@ -46,6 +41,7 @@ import dev.hridaya.kubenexus.presentation.common.components.ChoiceToggleButton
 import dev.hridaya.kubenexus.presentation.pods.components.GhosttyTerminalLogViewer
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailUiAction
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailUiState
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 @Composable
@@ -115,7 +111,7 @@ fun LogsTabContent(
                                 Text("Fetching", maxLines = 1)
                             } else {
                                 Icon(
-                                    imageVector = Icons.Outlined.Description,
+                                    imageVector = AppIcons.Outlined.Description,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )
@@ -131,7 +127,7 @@ fun LogsTabContent(
                             enabled = isFetchEnabled,
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.KeyboardArrowDown,
+                                imageVector = AppIcons.Filled.KeyboardArrowDown,
                                 contentDescription = "More fetch options",
                                 modifier = Modifier
                                     .size(SplitButtonDefaults.TrailingIconSize)
@@ -149,7 +145,7 @@ fun LogsTabContent(
                         DropdownMenuItem(
                             shape = MenuDefaults.itemShape(0, 1).shape,
                             text = { Text("Fetch all logs") },
-                            leadingIcon = { Icon(Icons.Outlined.Description, contentDescription = null) },
+                            leadingIcon = { Icon(AppIcons.Outlined.Description, contentDescription = null) },
                             onClick = {
                                 fetchMenuOpen = false
                                 onAction(PodDetailUiAction.FetchAllLogs)
@@ -178,7 +174,7 @@ fun LogsTabContent(
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Icon(
-                    imageVector = if (uiState.isStreamingLogs) Icons.Outlined.Stop else Icons.Outlined.PlayArrow,
+                    imageVector = if (uiState.isStreamingLogs) AppIcons.Outlined.Stop else AppIcons.Outlined.PlayArrow,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )

@@ -19,9 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -41,14 +39,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.hridaya.kubenexus.core.common.util.JsonFormatter
 import dev.hridaya.kubenexus.presentation.common.share.ClipboardHelper
-import dev.hridaya.kubenexus.ui.theme.FullShape
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 /**
@@ -129,7 +125,7 @@ private fun NonJsonMetadataRow(
             )
             if (overflows) {
                 Icon(
-                    imageVector = Icons.Default.KeyboardArrowDown,
+                    imageVector = AppIcons.Filled.KeyboardArrowDown,
                     contentDescription = if (isExpanded) "Collapse $key" else "Expand $key",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
@@ -194,23 +190,15 @@ private fun CollapsibleJsonMetadataRow(
                 modifier = Modifier.weight(1f),
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Surface(
-                shape = FullShape,
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+            Badge(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
-                Text(
-                    text = "JSON",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                    ),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
-                )
+                Text(text = "JSON", fontFamily = FontFamily.Monospace)
             }
             Spacer(modifier = Modifier.width(4.dp))
             Icon(
-                imageVector = Icons.Default.KeyboardArrowDown,
+                imageVector = AppIcons.Filled.KeyboardArrowDown,
                 contentDescription = if (isExpanded) "Collapse $key JSON" else "Expand $key JSON",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
@@ -243,7 +231,7 @@ private fun CollapsibleJsonMetadataRow(
         ) {
             Surface(
                 shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 12.dp, top = 4.dp),
@@ -261,11 +249,10 @@ private fun CollapsibleJsonMetadataRow(
                                 // Annotations such as last-applied-configuration can carry secrets.
                                 ClipboardHelper.copy(context, key, formattedJson, sensitive = true)
                             },
-                            modifier = Modifier.size(28.dp),
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.ContentCopy,
+                                imageVector = AppIcons.Outlined.ContentCopy,
                                 contentDescription = "Copy $key JSON",
                                 modifier = Modifier.size(16.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -277,7 +264,6 @@ private fun CollapsibleJsonMetadataRow(
                             text = formattedJson,
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = FontFamily.Monospace,
-                                lineHeight = 18.sp,
                             ),
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier

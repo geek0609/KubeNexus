@@ -12,11 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -50,6 +45,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.presentation.common.NamespaceNameValidator
 import dev.hridaya.kubenexus.presentation.common.isSystemNamespace
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import kotlinx.coroutines.launch
 
@@ -108,7 +104,6 @@ fun NamespaceFilterSheet(
     ModalBottomSheet(
         onDismissRequest = ::commit,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -139,7 +134,7 @@ fun NamespaceFilterSheet(
                     leadingIcon = if (showSystem) {
                         {
                             Icon(
-                                imageVector = Icons.Filled.Check,
+                                imageVector = AppIcons.Filled.Check,
                                 contentDescription = null,
                                 modifier = Modifier.size(FilterChipDefaults.IconSize),
                             )
@@ -195,7 +190,7 @@ fun NamespaceFilterSheet(
                             },
                             shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
                             colors = segmentedListItemColors(),
-                            leadingContent = { Icon(Icons.Filled.Add, contentDescription = null) },
+                            leadingContent = { Icon(AppIcons.Filled.Add, contentDescription = null) },
                             modifier = Modifier.animateItem(),
                         ) { Text("Use \"$typedName\"") }
                     }
@@ -322,7 +317,7 @@ private fun LazyItemScope.NamespaceRow(
                 ),
             ) {
                 Icon(
-                    imageVector = if (pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+                    imageVector = if (pinned) AppIcons.Filled.PushPin else AppIcons.Outlined.PushPin,
                     contentDescription = "Pin $name",
                 )
             }

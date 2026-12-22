@@ -4,9 +4,9 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.core.content.FileProvider
 import dev.hridaya.kubenexus.core.security.LogSanitizer
+import dev.hridaya.kubenexus.presentation.common.AppMessenger
 import dev.hridaya.kubenexus.presentation.common.share.LogExportHelper.EXPORT_MAX_AGE_MS
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -31,12 +31,13 @@ object LogExportHelper {
      */
     suspend fun shareAsFile(
         context: Context,
+        messenger: AppMessenger,
         content: String,
         filename: String = "pod.log",
         ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     ) {
         if (content.isBlank()) {
-            Toast.makeText(context, "No logs to export", Toast.LENGTH_SHORT).show()
+            messenger.show("No logs to export")
             return
         }
 
@@ -74,11 +75,10 @@ object LogExportHelper {
             context.startActivity(chooser)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            Toast.makeText(
-                context,
+            messenger.show(
                 "Failed to export log file: ${e.localizedMessage ?: e.message}",
-                Toast.LENGTH_LONG,
-            ).show()
+                long = true,
+            )
         }
     }
 

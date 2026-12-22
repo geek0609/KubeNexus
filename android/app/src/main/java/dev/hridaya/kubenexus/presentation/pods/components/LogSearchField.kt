@@ -1,8 +1,8 @@
 package dev.hridaya.kubenexus.presentation.pods.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import dev.hridaya.kubenexus.presentation.common.components.rememberSyncedTextFieldState
 
 @Composable
 internal fun LogSearchField(
@@ -19,8 +20,7 @@ internal fun LogSearchField(
     modifier: Modifier = Modifier,
 ) {
     OutlinedTextField(
-        value = query,
-        onValueChange = onQueryChange,
+        state = rememberSyncedTextFieldState(query, onQueryChange),
         placeholder = {
             Text(
                 "Filter logs",
@@ -30,7 +30,7 @@ internal fun LogSearchField(
                 color = TerminalGutter,
             )
         },
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         shape = OutlinedTextFieldDefaults.roundedShape,
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = TerminalText,
@@ -42,7 +42,6 @@ internal fun LogSearchField(
         ),
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-            .height(48.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }

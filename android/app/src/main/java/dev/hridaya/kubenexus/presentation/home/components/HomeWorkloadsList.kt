@@ -15,10 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
@@ -45,6 +41,7 @@ import dev.hridaya.kubenexus.core.common.util.TimeFormatter
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceGroup
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 /** The resource kinds of the active cluster, grouped as [ResourceCatalog.groups] lists them. */
@@ -199,7 +196,7 @@ internal fun AccordionHeader(
     onClick: () -> Unit,
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Outlined.Folder,
+    icon: ImageVector = AppIcons.Outlined.Folder,
 ) {
     ResourcePreferenceCard(
         title = title,
@@ -218,7 +215,7 @@ internal fun AccordionHeader(
                 label = "accordion_chevron",
             )
             Icon(
-                imageVector = Icons.Filled.ExpandMore,
+                imageVector = AppIcons.Filled.ExpandMore,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.rotate(rotation),
@@ -252,7 +249,7 @@ internal fun ResourceGroupHeader(
         if (lastRefreshedAt != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = Icons.Outlined.Schedule,
+                    imageVector = AppIcons.Outlined.Schedule,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(14.dp),

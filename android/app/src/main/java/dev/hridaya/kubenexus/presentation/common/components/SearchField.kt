@@ -3,9 +3,6 @@ package dev.hridaya.kubenexus.presentation.common.components
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Clear
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -19,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 /**
@@ -36,6 +34,7 @@ fun SearchField(
     val textState = rememberSyncedTextFieldState(query, onQueryChange)
     val searchBarState = rememberSearchBarState()
 
+    // Not SearchBar: with nothing to expand into, tapping it does not bring up the keyboard.
     Surface(
         shape = SearchBarDefaults.inputFieldShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -48,7 +47,7 @@ fun SearchField(
             placeholder = { Text(text = placeholder) },
             leadingIcon = {
                 Icon(
-                    imageVector = Icons.Outlined.Search,
+                    imageVector = AppIcons.Outlined.Search,
                     contentDescription = "Search",
                 )
             },
@@ -59,7 +58,7 @@ fun SearchField(
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Clear,
+                            imageVector = AppIcons.Outlined.Clear,
                             contentDescription = "Clear search",
                         )
                     }

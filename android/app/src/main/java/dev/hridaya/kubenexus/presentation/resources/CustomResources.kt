@@ -1,11 +1,10 @@
 package dev.hridaya.kubenexus.presentation.resources
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Extension
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.model.resource.ResourceType
 import dev.hridaya.kubenexus.presentation.resources.kinds.GenericPresentation
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,7 +49,7 @@ fun customResourcePresentations(apiResources: List<APIResource>): List<GenericPr
                 ),
                 title = resource.kind,
                 description = resource.name,
-                icon = Icons.Outlined.Extension,
+                icon = AppIcons.Outlined.Extension,
                 creatable = false,
             )
         }

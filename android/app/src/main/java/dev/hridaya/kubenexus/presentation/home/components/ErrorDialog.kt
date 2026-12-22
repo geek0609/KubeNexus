@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -29,11 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.presentation.common.share.ClipboardHelper
 import dev.hridaya.kubenexus.presentation.home.ErrorDialogData
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 @Suppress("DEPRECATION")
@@ -52,7 +49,7 @@ fun ErrorDialog(
         modifier = modifier.fillMaxWidth(0.95f),
         icon = {
             Icon(
-                imageVector = Icons.Outlined.ErrorOutline,
+                imageVector = AppIcons.Outlined.ErrorOutline,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(36.dp),
@@ -76,7 +73,7 @@ fun ErrorDialog(
 
                 Text(
                     text = "Diagnostic Error Log:",
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.labelMediumEmphasized,
                     color = MaterialTheme.colorScheme.error,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
@@ -86,7 +83,7 @@ fun ErrorDialog(
                         .fillMaxWidth()
                         .heightIn(min = 80.dp, max = 220.dp)
                         .background(
-                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
+                            color = MaterialTheme.colorScheme.errorContainer,
                             shape = MaterialTheme.shapes.large,
                         )
                         .padding(10.dp)
@@ -120,7 +117,7 @@ fun ErrorDialog(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = Icons.Outlined.ContentCopy,
+                        imageVector = AppIcons.Outlined.ContentCopy,
                         contentDescription = "Copy Error",
                         modifier = Modifier.size(18.dp),
                     )

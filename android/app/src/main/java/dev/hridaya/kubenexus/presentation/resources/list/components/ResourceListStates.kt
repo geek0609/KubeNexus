@@ -11,10 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Clear
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +30,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.resources.kinds.ServicesPresentation
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 @Composable
@@ -85,14 +82,14 @@ fun ResourceListNoMatch(
     onSearchAllNamespaces: (() -> Unit)? = null,
 ) {
     ListMessage(
-        icon = Icons.Outlined.SearchOff,
+        icon = AppIcons.Outlined.SearchOff,
         headline = "No Matching $title",
         message = "No ${title.lowercase()} match '$searchQuery'.",
         modifier = modifier,
     ) {
         OutlinedButton(onClick = onClearSearch, shapes = ButtonDefaults.shapes()) {
             Icon(
-                imageVector = Icons.Outlined.Clear,
+                imageVector = AppIcons.Outlined.Clear,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
             )
@@ -116,7 +113,7 @@ fun ResourceListSyncError(
     modifier: Modifier = Modifier,
 ) {
     ListMessage(
-        icon = Icons.Outlined.CloudOff,
+        icon = AppIcons.Outlined.CloudOff,
         headline = "Couldn't Load $title",
         message = "Check that the cluster is reachable and try again.",
         modifier = modifier,

@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -54,6 +51,7 @@ import dev.hridaya.kubenexus.presentation.services.detail.components.ServiceOver
 import dev.hridaya.kubenexus.presentation.services.detail.components.ServicePortForwardDialog
 import dev.hridaya.kubenexus.presentation.services.detail.components.ServicePortsCard
 import dev.hridaya.kubenexus.presentation.services.detail.components.ServiceSelectorCard
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.appBarColors
 
@@ -121,7 +119,7 @@ fun ServiceDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = AppIcons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back"
                         )
                     }
@@ -176,7 +174,6 @@ fun ServiceDetailScreen(
                                 OutlinedButton(
                                     onClick = { onAction(ServiceDetailUiAction.Refresh) },
                                     modifier = Modifier
-                                        .height(48.dp)
                                         .padding(horizontal = 16.dp),
                                     shapes = ButtonDefaults.shapes(),
                                 ) {
@@ -258,7 +255,7 @@ private fun ServiceDetailContent(
             shapes = ButtonDefaults.shapes(),
         ) {
             Icon(
-                imageVector = Icons.Outlined.SwapHoriz,
+                imageVector = AppIcons.Outlined.SwapHoriz,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
             )

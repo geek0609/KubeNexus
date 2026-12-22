@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CloudQueue
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -24,7 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.ui.theme.FullShape
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 @Composable
@@ -43,15 +40,15 @@ fun EmptyClustersView(modifier: Modifier = Modifier, onAddClusterClick: (() -> U
                 modifier = Modifier
                     .size(88.dp)
                     .background(
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                        shape = FullShape,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = MaterialTheme.shapes.full,
                     ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.CloudQueue,
+                    imageVector = AppIcons.Outlined.CloudQueue,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(44.dp),
                 )
             }
@@ -72,7 +69,6 @@ fun EmptyClustersView(modifier: Modifier = Modifier, onAddClusterClick: (() -> U
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                lineHeight = MaterialTheme.typography.bodyMedium.lineHeight,
             )
 
             if (onAddClusterClick != null) {
@@ -82,7 +78,7 @@ fun EmptyClustersView(modifier: Modifier = Modifier, onAddClusterClick: (() -> U
                     shapes = ButtonDefaults.shapes(),
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Add,
+                        imageVector = AppIcons.Outlined.Add,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )

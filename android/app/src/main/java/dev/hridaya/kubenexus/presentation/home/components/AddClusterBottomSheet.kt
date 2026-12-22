@@ -20,9 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FileUpload
-import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -48,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.AppTextField
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -99,7 +96,6 @@ fun AddClusterBottomSheet(
             }
         },
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier,
     ) {
         Column(
@@ -130,7 +126,7 @@ fun AddClusterBottomSheet(
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.FileUpload,
+                    imageVector = AppIcons.Outlined.FileUpload,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                 )
@@ -194,8 +190,7 @@ fun AddClusterBottomSheet(
                 onClick = onConnectAndSave,
                 enabled = !isConnecting && kubeconfigInput.isNotBlank(),
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
+                    .fillMaxWidth(),
                 shapes = ButtonDefaults.shapes(),
             ) {
                 if (isConnecting) {
@@ -211,14 +206,14 @@ fun AddClusterBottomSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Link,
+                            imageVector = AppIcons.Outlined.Link,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Connect & Save",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.titleMediumEmphasized,
                         )
                     }
                 }
@@ -272,7 +267,7 @@ private fun AddClusterBottomSheetPreview() {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .padding(24.dp),
         ) {
             Column {
@@ -299,8 +294,7 @@ private fun AddClusterBottomSheetPreview() {
                 Button(
                     onClick = {},
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
+                        .fillMaxWidth(),
                     shapes = ButtonDefaults.shapes(),
                 ) {
                     Text("Connect & Save")

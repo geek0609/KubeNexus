@@ -4,9 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
@@ -20,6 +17,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.presentation.common.components.segmentedListItemColors
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 @Composable
@@ -30,7 +28,7 @@ fun ResourcePreferenceCard(
     onClick: () -> Unit,
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
-    trailingIcon: ImageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+    trailingIcon: ImageVector = AppIcons.AutoMirrored.Filled.KeyboardArrowRight,
     onLongClick: (() -> Unit)? = null,
     onLongClickLabel: String? = null,
     trailing: (@Composable () -> Unit)? = null,
@@ -76,7 +74,7 @@ private fun ResourcePreferenceCardPreview() {
             ResourcePreferenceCard(
                 title = "Deployments",
                 subtitle = "Manage replica sets and rollout status",
-                icon = Icons.Outlined.Layers,
+                icon = AppIcons.Outlined.Layers,
                 onClick = {},
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             )

@@ -7,7 +7,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
@@ -28,8 +27,6 @@ fun DeletePodConfirmDialog(
         title = {
             Text(
                 text = "Delete Pod",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         },

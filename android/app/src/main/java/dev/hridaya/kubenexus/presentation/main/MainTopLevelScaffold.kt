@@ -1,8 +1,10 @@
 package dev.hridaya.kubenexus.presentation.main
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Badge
+import androidx.compose.material3.FadeThroughNavigationTransitions
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -17,7 +19,6 @@ import dev.hridaya.kubenexus.presentation.home.HomeRoute
 import dev.hridaya.kubenexus.presentation.home.HomeUiAction
 import dev.hridaya.kubenexus.presentation.home.HomeViewModel
 import dev.hridaya.kubenexus.presentation.home.ResourcesRoute
-import dev.hridaya.kubenexus.presentation.navigation.AnimatedNavigationIcon
 import dev.hridaya.kubenexus.presentation.navigation.Destination
 import dev.hridaya.kubenexus.presentation.navigation.Screen
 import dev.hridaya.kubenexus.presentation.settings.SettingsScreen
@@ -47,9 +48,9 @@ internal fun MainTopLevelScaffold(
                         onSelectDestination(destination)
                     },
                     icon = {
-                        AnimatedNavigationIcon(
-                            destination = destination,
-                            selected = selected
+                        Icon(
+                            imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
+                            contentDescription = null,
                         )
                     },
                     label = { Text(text = destination.title) },
@@ -59,11 +60,14 @@ internal fun MainTopLevelScaffold(
         },
         modifier = modifier.fillMaxSize(),
     ) {
-        Box(
+        AnimatedContent(
+            targetState = currentDestination,
             modifier = Modifier.fillMaxSize(),
-        ) {
-            tabStateHolder.SaveableStateProvider(currentDestination.name) {
-                when (currentDestination) {
+            transitionSpec = { FadeThroughNavigationTransitions.transform() },
+            label = "destination",
+        ) { destination ->
+            tabStateHolder.SaveableStateProvider(destination.name) {
+                when (destination) {
                     Destination.Home -> {
                         HomeRoute(
                             homeViewModel = homeViewModel,

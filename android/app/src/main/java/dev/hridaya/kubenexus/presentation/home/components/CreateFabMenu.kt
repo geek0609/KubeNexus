@@ -6,10 +6,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.CloudQueue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonMenu
@@ -36,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.presentation.common.HandleBack
 import dev.hridaya.kubenexus.presentation.common.components.segmentedListItemColors
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 @Composable
 fun CreateFabMenu(
@@ -55,7 +52,7 @@ fun CreateFabMenu(
                 presentation
             )
         }
-    } + MenuEntry("Add Cluster", Icons.Outlined.CloudQueue, onAddClusterClick)
+    } + MenuEntry("Add Cluster", AppIcons.Outlined.CloudQueue, onAddClusterClick)
 
     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     if (MENU_ITEM_HEIGHT * items.size + MENU_RESERVED_HEIGHT > windowHeight) {
@@ -88,7 +85,7 @@ fun CreateFabMenu(
                     ),
             ) {
                 Icon(
-                    imageVector = if (checkedProgress > 0.5f) Icons.Filled.Close else Icons.Filled.Add,
+                    imageVector = if (checkedProgress > 0.5f) AppIcons.Filled.Close else AppIcons.Filled.Add,
                     contentDescription = null,
                     modifier = Modifier.animateIcon({ checkedProgress }),
                 )
@@ -130,7 +127,7 @@ private fun CreateFabSheet(
                 alignment = Alignment.BottomEnd,
             ),
     ) {
-        Icon(imageVector = Icons.Filled.Add, contentDescription = "Create")
+        Icon(imageVector = AppIcons.Filled.Add, contentDescription = "Create")
     }
 
     if (expanded) {

@@ -1,16 +1,21 @@
 package dev.hridaya.kubenexus.presentation.main
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.HorizontalSharedAxisNavigationTransitions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -23,10 +28,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -116,7 +123,6 @@ fun MainScreen(
 
     CompositionLocalProvider(LocalAppMessenger provides messenger) {
         Box(modifier = modifier.fillMaxSize()) {
-            val backMotion = remember { BackMotion() }
             NavDisplay(
                 backStack = backStack,
                 modifier = Modifier.fillMaxSize(),
@@ -125,11 +131,10 @@ fun MainScreen(
                 entryDecorators = listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator(),
-                    backMotionDecorator(backMotion),
+                    pageBackgroundDecorator,
                 ),
-                transitionSpec = { pushTransition(backMotion) },
-                popTransitionSpec = { popTransition(backMotion) },
-                predictivePopTransitionSpec = { predictivePopTransition(backMotion, it) },
+                transitionSpec = { HorizontalSharedAxisNavigationTransitions.forwardTransform() },
+                popTransitionSpec = { HorizontalSharedAxisNavigationTransitions.backwardTransform() },
                 entryProvider = entryProvider {
                     entry<Screen.TopLevel> {
                         MainTopLevelScaffold(
@@ -252,7 +257,7 @@ fun MainScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(bottom = if (backStack.lastOrNull() == Screen.TopLevel) NAVIGATION_BAR_HEIGHT else 0.dp),
+                    .padding(bottom = if (backStack.lastOrNull() == Screen.TopLevel) navigationBarHeight() else 0.dp),
             )
         }
 
@@ -263,6 +268,11 @@ fun MainScreen(
         }
     }
 }
+
+/** Backs every page, so a transparent one does not show the page under it while they move. */
+private val pageBackgroundDecorator = NavEntryDecorator<NavKey>(decorate = { entry ->
+    Box(Modifier.background(MaterialTheme.colorScheme.background)) { entry.Content() }
+})
 
 /** What the detail pane shows beside a resource list until an item is opened. */
 @Composable
@@ -282,4 +292,11 @@ private fun ClustersLoadedGate(loaded: Boolean, content: @Composable () -> Unit)
     if (loaded) content() else LoadingContent(modifier = Modifier.fillMaxSize())
 }
 
-private val NAVIGATION_BAR_HEIGHT = 80.dp
+/** The height of the bar under the top-level screens: none when the navigation is a side rail. */
+@Composable
+private fun navigationBarHeight(): Dp =
+    when (NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfoV2())) {
+        NavigationSuiteType.ShortNavigationBarCompact,
+        NavigationSuiteType.ShortNavigationBarMedium -> 64.dp
+        else -> 0.dp
+    }

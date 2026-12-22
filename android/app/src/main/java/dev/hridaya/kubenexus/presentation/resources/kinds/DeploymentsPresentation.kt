@@ -1,7 +1,5 @@
 package dev.hridaya.kubenexus.presentation.resources.kinds
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.hridaya.kubenexus.domain.model.DeploymentSummary
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
@@ -10,13 +8,14 @@ import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
 import dev.hridaya.kubenexus.presentation.resources.ResourceRow
 import dev.hridaya.kubenexus.presentation.resources.RowDetail
 import dev.hridaya.kubenexus.presentation.resources.StatusTone
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 object DeploymentsPresentation : ResourcePresentation<DeploymentSummary> {
 
     override val kind: ResourceKind<DeploymentSummary, *> = ResourceKinds.Deployments
     override val title = "Deployments"
     override val description = "Declarative updates for Pods and ReplicaSets"
-    override val icon: ImageVector = Icons.Outlined.Apps
+    override val icon: ImageVector = AppIcons.Outlined.Apps
     override val searchHint = "Search"
 
     override fun row(item: DeploymentSummary): ResourceRow {
