@@ -1,14 +1,17 @@
 package dev.hridaya.kubenexus
 
+import android.graphics.Color
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,9 +32,10 @@ import dev.hridaya.kubenexus.ui.theme.LocalOnAmoledDarkChange
 import dev.hridaya.kubenexus.ui.theme.LocalOnThemeModeChange
 import dev.hridaya.kubenexus.ui.theme.LocalThemeMode
 import dev.hridaya.kubenexus.ui.theme.applyToSystem
+import dev.hridaya.kubenexus.ui.theme.isDark
+import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -70,6 +74,15 @@ class MainActivity : ComponentActivity() {
             // waiting for the preferences write to finish before the screen changes.
             var themeMode by rememberSaveable(stored.mode) { mutableStateOf(stored.mode) }
             var amoledDark by rememberSaveable(stored.amoledDark) { mutableStateOf(stored.amoledDark) }
+
+            // The activity is not recreated on uiMode changes, so the bar icons follow the
+            // app theme from here.
+            val isDark = themeMode.isDark()
+            LaunchedEffect(isDark) {
+                val barStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { isDark }
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+                window.isNavigationBarContrastEnforced = false
+            }
 
             CompositionLocalProvider(
                 LocalThemeMode provides themeMode,
