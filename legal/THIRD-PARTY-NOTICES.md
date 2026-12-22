@@ -226,8 +226,8 @@ safety answers below.
 
 **No advertising, analytics, or crash-reporting SDKs are present.** This is worth keeping true:
 it is what keeps the submitted Data safety answers narrow — a single declared type, App activity
-→ Other user-generated content, for pod logs the user chooses to upload to dpaste.org. Adding
-one SDK will invalidate them, as would removing the dpaste.org upload, adding any SDK that phones
+→ Other user-generated content, for pod or app logs the user chooses to upload to a paste service. Adding
+one SDK will invalidate them, as would removing the log upload, adding any SDK that phones
 home, or adding a hosted sync feature.
 
 ### 4.6 Generating a compliance export

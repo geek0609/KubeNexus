@@ -74,7 +74,7 @@ internal fun LogToolbar(
                 OverflowItem("Fetch all logs", AppIcons.Outlined.Description, onFetchAll, canFetch),
                 OverflowItem("Copy all", AppIcons.Outlined.ContentCopy, onCopyAll),
                 OverflowItem("Export as file", AppIcons.Outlined.FileDownload, onExportFile),
-                OverflowItem("Upload to dpaste.org…", AppIcons.Outlined.CloudUpload, onExportPastebin),
+                OverflowItem("Share as link", AppIcons.Outlined.CloudUpload, onExportPastebin),
                 OverflowItem("Clear", AppIcons.Outlined.Clear, onClearLogs),
             ),
         )

@@ -8,7 +8,8 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
 import dev.hridaya.kubenexus.domain.model.ContainerDetail
-import dev.hridaya.kubenexus.domain.model.LogPasteDestination
+import dev.hridaya.kubenexus.domain.model.LogPasteProvider
+import dev.hridaya.kubenexus.domain.model.LogPasteSettings
 import dev.hridaya.kubenexus.domain.model.PodConditionDetail
 import dev.hridaya.kubenexus.domain.model.PodDetails
 import dev.hridaya.kubenexus.domain.model.PodEventDetail
@@ -37,6 +38,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -654,7 +656,9 @@ private fun podDetails(podName: String, namespace: String) = PodDetails(
 )
 
 private class FakeLogPasteRepository : LogPasteRepository {
-    override val destination = LogPasteDestination(name = "paste.test", retention = "1 day")
-    override suspend fun upload(content: String): Result<String> =
+    override val settings = flowOf(LogPasteSettings.DEFAULT)
+    override suspend fun save(settings: LogPasteSettings) = Unit
+    override suspend fun detect(host: String): Result<LogPasteProvider> = error("Not used")
+    override suspend fun upload(provider: LogPasteProvider, content: String): Result<String> =
         Result.Success("https://paste.test/1")
 }

@@ -10,6 +10,7 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
+import dev.hridaya.kubenexus.domain.model.LogPasteProvider
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.usecase.CheckClusterHealthUseCase
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
@@ -77,7 +78,6 @@ class PodDetailViewModel @AssistedInject constructor(
         PodDetailUiState(
             podName = podName,
             namespace = namespace,
-            logPasteDestination = uploadLogsUseCase.destination,
         ),
     )
     val uiState: StateFlow<PodDetailUiState> = _uiState.asStateFlow()
@@ -106,6 +106,11 @@ class PodDetailViewModel @AssistedInject constructor(
     )
 
     init {
+        viewModelScope.launch(dispatcherProvider.main) {
+            uploadLogsUseCase.provider.collect { provider ->
+                _uiState.update { it.copy(logPasteProvider = provider) }
+            }
+        }
         terminalEngine.initialize()
         observeNetwork()
         loadClusterAndDescribe()
@@ -322,7 +327,7 @@ class PodDetailViewModel @AssistedInject constructor(
                 _uiState.update { it.copy(logs = emptyList(), firstLogLineNumber = 1) }
             }
 
-            is PodDetailUiAction.UploadLogs -> uploadLogs()
+            is PodDetailUiAction.UploadLogs -> uploadLogs(action.provider, action.text)
 
             is PodDetailUiAction.StartInteractiveTerminal -> {
                 terminal.start(activeClusterId, action.shell)
@@ -497,10 +502,10 @@ class PodDetailViewModel @AssistedInject constructor(
         _uiState.update { it.copy(isStreamingLogs = false) }
     }
 
-    private fun uploadLogs() {
-        val logs = _uiState.value.logs.joinToString("\n")
+    /** Sends what the confirmation showed, not whatever has streamed in since. */
+    private fun uploadLogs(provider: LogPasteProvider, text: String) {
         viewModelScope.launch(dispatcherProvider.main) {
-            when (val result = uploadLogsUseCase(logs)) {
+            when (val result = uploadLogsUseCase(provider, text)) {
                 is Result.Success -> _effects.send(PodDetailUiEffect.LogsUploaded(result.data))
                 is Result.Error -> _effects.send(PodDetailUiEffect.ShowMessage("Export failed: ${result.error.message}"))
             }

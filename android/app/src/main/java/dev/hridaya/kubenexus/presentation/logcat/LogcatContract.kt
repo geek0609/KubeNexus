@@ -1,6 +1,7 @@
 package dev.hridaya.kubenexus.presentation.logcat
 
 import dev.hridaya.kubenexus.domain.model.LogLevel
+import dev.hridaya.kubenexus.domain.model.LogPasteProvider
 import dev.hridaya.kubenexus.domain.model.LogcatEntry
 
 data class LogcatUiState(
@@ -13,6 +14,9 @@ data class LogcatUiState(
     val isLoading: Boolean = true,
     val isSearchExpanded: Boolean = false,
     val levelCounts: Map<LogLevel, Int> = emptyMap(),
+    val pasteProvider: LogPasteProvider = LogPasteProvider.DEFAULT,
+    /** What is awaiting confirmation to be uploaded, or null. */
+    val pendingUpload: String? = null,
 )
 
 sealed interface LogcatUiAction {
@@ -25,6 +29,9 @@ sealed interface LogcatUiAction {
     data object RefreshLogs : LogcatUiAction
     data object ShareLogs : LogcatUiAction
     data object CopyLogs : LogcatUiAction
+    data object PrepareUpload : LogcatUiAction
+    data object DismissUpload : LogcatUiAction
+    data object ConfirmUpload : LogcatUiAction
     data class CopyLogEntry(val entry: LogcatEntry) : LogcatUiAction
 }
 

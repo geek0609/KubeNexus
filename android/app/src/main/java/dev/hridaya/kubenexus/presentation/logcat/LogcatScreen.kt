@@ -29,6 +29,7 @@ import dev.hridaya.kubenexus.domain.model.LogLevel
 import dev.hridaya.kubenexus.domain.model.LogcatEntry
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
+import dev.hridaya.kubenexus.presentation.common.components.LogUploadConfirmDialog
 import dev.hridaya.kubenexus.presentation.common.share.ClipboardHelper
 import dev.hridaya.kubenexus.presentation.common.share.LogExportHelper
 import dev.hridaya.kubenexus.presentation.logcat.components.LogcatEmptyState
@@ -117,6 +118,15 @@ fun LogcatScreen(
         if (autoScrollEnabled && uiState.filteredLogs.isNotEmpty()) {
             listState.scrollToItem(uiState.filteredLogs.size - 1)
         }
+    }
+
+    uiState.pendingUpload?.let { text ->
+        LogUploadConfirmDialog(
+            provider = uiState.pasteProvider,
+            text = text,
+            onDismiss = { onAction(LogcatUiAction.DismissUpload) },
+            onConfirm = { onAction(LogcatUiAction.ConfirmUpload) },
+        )
     }
 
     Scaffold(

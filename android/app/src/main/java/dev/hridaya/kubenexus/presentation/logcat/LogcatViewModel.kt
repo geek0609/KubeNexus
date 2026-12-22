@@ -5,11 +5,15 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.core.security.LogSanitizer
 import dev.hridaya.kubenexus.domain.model.LogLevel
 import dev.hridaya.kubenexus.domain.model.LogcatEntry
 import dev.hridaya.kubenexus.domain.usecase.ClearLogcatUseCase
 import dev.hridaya.kubenexus.domain.usecase.DumpLogcatUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetLogcatStreamUseCase
+import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
+import java.util.Date
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -20,14 +24,13 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Date
-import javax.inject.Inject
 
 @HiltViewModel
 class LogcatViewModel @Inject constructor(
     private val getLogcatStreamUseCase: GetLogcatStreamUseCase,
     private val dumpLogcatUseCase: DumpLogcatUseCase,
     private val clearLogcatUseCase: ClearLogcatUseCase,
+    private val uploadLogsUseCase: UploadLogsUseCase,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
@@ -41,6 +44,11 @@ class LogcatViewModel @Inject constructor(
 
     init {
         startLogStream()
+        viewModelScope.launch {
+            uploadLogsUseCase.provider.collect { provider ->
+                _uiState.update { it.copy(pasteProvider = provider) }
+            }
+        }
     }
 
     fun onAction(action: LogcatUiAction) {
@@ -145,16 +153,50 @@ class LogcatViewModel @Inject constructor(
                 viewModelScope.launch {
                     val textToCopy = buildFormattedLogText(_uiState.value.filteredLogs)
                     if (textToCopy.isNotBlank()) {
-                        _events.send(LogcatUiEvent.CopyToClipboard(textToCopy, "KubeNexus Logcat"))
+                        _events.send(LogcatUiEvent.CopyToClipboard(
+                            withContext(dispatcherProvider.default) { LogSanitizer.sanitize(textToCopy) },
+                            "KubeNexus Logcat",
+                        ))
                     } else {
                         _events.send(LogcatUiEvent.ShowMessage("No logs to copy"))
                     }
                 }
             }
 
+            is LogcatUiAction.PrepareUpload -> {
+                val logs = _uiState.value.filteredLogs
+                if (logs.isEmpty()) {
+                    viewModelScope.launch { _events.send(LogcatUiEvent.ShowMessage("No logs to upload")) }
+                } else {
+                    _uiState.update { it.copy(pendingUpload = buildFormattedLogText(logs)) }
+                }
+            }
+
+            is LogcatUiAction.DismissUpload -> _uiState.update { it.copy(pendingUpload = null) }
+
+            is LogcatUiAction.ConfirmUpload -> {
+                val state = _uiState.value
+                val text = state.pendingUpload ?: return
+                _uiState.update { it.copy(pendingUpload = null) }
+                viewModelScope.launch {
+                    when (val result = uploadLogsUseCase(state.pasteProvider, text)) {
+                        is Result.Success -> {
+                            _events.send(LogcatUiEvent.CopyToClipboard(result.data, "Log link"))
+                            _events.send(
+                                LogcatUiEvent.ShowMessage("Uploaded. Link copied: ${result.data}"),
+                            )
+                        }
+
+                        is Result.Error -> _events.send(
+                            LogcatUiEvent.ShowMessage("Upload failed: ${result.error.message}"),
+                        )
+                    }
+                }
+            }
+
             is LogcatUiAction.CopyLogEntry -> {
                 viewModelScope.launch {
-                    _events.send(LogcatUiEvent.CopyToClipboard(action.entry.raw, "Log Entry"))
+                    _events.send(LogcatUiEvent.CopyToClipboard(LogSanitizer.sanitize(action.entry.raw), "Log Entry"))
                 }
             }
         }

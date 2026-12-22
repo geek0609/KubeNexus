@@ -4,17 +4,22 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.LogLevel
+import dev.hridaya.kubenexus.domain.model.LogPasteProvider
+import dev.hridaya.kubenexus.domain.model.LogPasteSettings
 import dev.hridaya.kubenexus.domain.model.LogcatEntry
+import dev.hridaya.kubenexus.domain.repository.LogPasteRepository
 import dev.hridaya.kubenexus.domain.repository.LogcatRepository
 import dev.hridaya.kubenexus.domain.usecase.ClearLogcatUseCase
 import dev.hridaya.kubenexus.domain.usecase.DumpLogcatUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetLogcatStreamUseCase
+import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -102,6 +107,14 @@ class LogcatViewModelTest {
         }
     }
 
+    private val fakePasteRepository = object : LogPasteRepository {
+        override val settings = flowOf(LogPasteSettings.DEFAULT)
+        override suspend fun save(settings: LogPasteSettings) = Unit
+        override suspend fun detect(host: String): Result<LogPasteProvider> = error("Not used")
+        override suspend fun upload(provider: LogPasteProvider, content: String): Result<String> =
+            Result.Success("https://paste.test/1")
+    }
+
     private lateinit var viewModel: LogcatViewModel
 
     @Before
@@ -111,6 +124,7 @@ class LogcatViewModelTest {
             getLogcatStreamUseCase = GetLogcatStreamUseCase(fakeRepository),
             dumpLogcatUseCase = DumpLogcatUseCase(fakeRepository),
             clearLogcatUseCase = ClearLogcatUseCase(fakeRepository),
+            uploadLogsUseCase = UploadLogsUseCase(fakePasteRepository, testDispatcherProvider),
             dispatcherProvider = testDispatcherProvider,
         )
     }

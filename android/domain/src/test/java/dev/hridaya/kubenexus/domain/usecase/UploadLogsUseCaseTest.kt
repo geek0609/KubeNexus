@@ -3,9 +3,11 @@ package dev.hridaya.kubenexus.domain.usecase
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.model.LogPasteDestination
+import dev.hridaya.kubenexus.domain.model.LogPasteProvider
+import dev.hridaya.kubenexus.domain.model.LogPasteSettings
 import dev.hridaya.kubenexus.domain.repository.LogPasteRepository
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -30,7 +32,7 @@ class UploadLogsUseCaseTest {
 
     @Test
     fun `blank logs are refused without contacting the service`() = runTest(dispatcher) {
-        val result = useCase("   ")
+        val result = useCase(LogPasteProvider.DEFAULT, "   ")
 
         assertTrue((result as Result.Error).error is AppError.Validation)
         assertNull(repository.uploaded)
@@ -38,7 +40,7 @@ class UploadLogsUseCaseTest {
 
     @Test
     fun `credentials are redacted before they leave the device`() = runTest(dispatcher) {
-        val result = useCase("2026-08-27 connecting with password=hunter2 as Bearer abc.def")
+        val result = useCase(LogPasteProvider.DEFAULT, "2026-08-27 connecting with password=hunter2 as Bearer abc.def")
 
         assertEquals("https://paste.test/12345", (result as Result.Success).data)
         val sent = repository.uploaded.orEmpty()
@@ -47,10 +49,13 @@ class UploadLogsUseCaseTest {
     }
 
     private class RecordingRepository : LogPasteRepository {
-        override val destination = LogPasteDestination(name = "paste.test", retention = "1 day")
+        override val settings = flowOf(LogPasteSettings.DEFAULT)
         var uploaded: String? = null
 
-        override suspend fun upload(content: String): Result<String> {
+        override suspend fun save(settings: LogPasteSettings) = Unit
+
+        override suspend fun detect(host: String): Result<LogPasteProvider> = error("Not used")
+        override suspend fun upload(provider: LogPasteProvider, content: String): Result<String> {
             uploaded = content
             return Result.Success("https://paste.test/12345")
         }

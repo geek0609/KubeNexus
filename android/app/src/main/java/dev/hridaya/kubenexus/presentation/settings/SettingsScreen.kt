@@ -32,11 +32,16 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import dev.hridaya.kubenexus.BuildConfig
 import dev.hridaya.kubenexus.R
+import dev.hridaya.kubenexus.core.common.result.AppError
+import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.model.LogPasteProvider
+import dev.hridaya.kubenexus.domain.model.LogPasteSettings
 import dev.hridaya.kubenexus.presentation.common.AppMessenger
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
 import dev.hridaya.kubenexus.presentation.settings.components.AboutItem
 import dev.hridaya.kubenexus.presentation.settings.components.AppThemeModePreferenceWidget
+import dev.hridaya.kubenexus.presentation.settings.components.LogPasteProviderDialog
 import dev.hridaya.kubenexus.presentation.settings.components.ModuleInfo
 import dev.hridaya.kubenexus.presentation.settings.components.ModuleItem
 import dev.hridaya.kubenexus.presentation.settings.components.PreferenceNavigationItem
@@ -56,6 +61,11 @@ fun SettingsScreen(
     onNavigateToLogcat: () -> Unit = {},
     onNavigateToOpenSourceLicenses: () -> Unit = {},
     onClearCachedData: () -> Unit = {},
+    logPasteSettings: LogPasteSettings = LogPasteSettings.DEFAULT,
+    onLogPasteSettingsChange: (LogPasteSettings) -> Unit = {},
+    onDetectLogPasteServer: suspend (host: String) -> Result<LogPasteProvider> = {
+        Result.Error(AppError.Validation("Unavailable"))
+    },
 ) {
     val context = LocalContext.current
     val messenger = LocalAppMessenger.current
@@ -88,6 +98,18 @@ fun SettingsScreen(
                     shapes = ButtonDefaults.shapes()
                 ) { Text("Cancel") }
             },
+        )
+    }
+    var chooseProvider by rememberSaveable { mutableStateOf(false) }
+    if (chooseProvider) {
+        LogPasteProviderDialog(
+            settings = logPasteSettings,
+            onDetect = onDetectLogPasteServer,
+            onSave = {
+                onLogPasteSettingsChange(it)
+                chooseProvider = false
+            },
+            onDismiss = { chooseProvider = false },
         )
     }
     val currentThemeMode = LocalThemeMode.current
@@ -148,7 +170,14 @@ fun SettingsScreen(
                         title = "Logcat",
                         subtitle = "Inspect, filter, and share runtime application logs",
                         onClick = onNavigateToLogcat,
-                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+                    )
+                    PreferenceNavigationItem(
+                        icon = AppIcons.Outlined.CloudUpload,
+                        title = "Log upload service",
+                        subtitle = logPasteSettings.selected.host,
+                        onClick = { chooseProvider = true },
+                        shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
                     )
                 }
             }

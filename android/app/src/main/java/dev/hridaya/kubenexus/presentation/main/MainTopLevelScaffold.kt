@@ -9,9 +9,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.presentation.explore.ExploreRoute
 import dev.hridaya.kubenexus.presentation.explore.ExploreViewModel
 import dev.hridaya.kubenexus.presentation.favourites.FavouritesViewModel
@@ -22,6 +24,7 @@ import dev.hridaya.kubenexus.presentation.home.ResourcesRoute
 import dev.hridaya.kubenexus.presentation.navigation.Destination
 import dev.hridaya.kubenexus.presentation.navigation.Screen
 import dev.hridaya.kubenexus.presentation.settings.SettingsScreen
+import dev.hridaya.kubenexus.presentation.settings.SettingsViewModel
 
 @Composable
 internal fun MainTopLevelScaffold(
@@ -100,7 +103,12 @@ internal fun MainTopLevelScaffold(
                     }
 
                     Destination.Settings -> {
+                        val settingsViewModel: SettingsViewModel = hiltViewModel()
+                        val logPasteSettings by settingsViewModel.logPasteSettings.collectAsStateWithLifecycle()
                         SettingsScreen(
+                            logPasteSettings = logPasteSettings,
+                            onLogPasteSettingsChange = settingsViewModel::saveLogPasteSettings,
+                            onDetectLogPasteServer = settingsViewModel::detectLogPasteServer,
                             onNavigateToLogcat = { onOpen(Screen.Logcat) },
                             onNavigateToOpenSourceLicenses = { onOpen(Screen.OpenSourceLicenses) },
                             onClearCachedData = { homeViewModel.onAction(HomeUiAction.ClearCachedData) },

@@ -38,8 +38,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.domain.model.LogPasteDestination
+import dev.hridaya.kubenexus.domain.model.LogPasteProvider
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
+import dev.hridaya.kubenexus.presentation.common.components.LogUploadConfirmDialog
 import dev.hridaya.kubenexus.presentation.common.share.LogExportHelper
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
@@ -57,8 +58,8 @@ fun GhosttyTerminalLogViewer(
     modifier: Modifier = Modifier,
     title: String? = null,
     firstLineNumber: Int = 1,
-    pasteDestination: LogPasteDestination? = null,
-    onUploadLogs: () -> Unit = {},
+    pasteProvider: LogPasteProvider? = null,
+    onUploadLogs: (LogPasteProvider, String) -> Unit = { _, _ -> },
     isFetching: Boolean = false,
     isConnected: Boolean = true,
     onFetch: () -> Unit = {},
@@ -69,7 +70,8 @@ fun GhosttyTerminalLogViewer(
     var showSearch by remember { mutableStateOf(false) }
     var wrapLines by remember { mutableStateOf(true) }
     var autoScrollEnabled by remember { mutableStateOf(true) }
-    var confirmUpload by remember { mutableStateOf(false) }
+    // What is being confirmed, frozen so that later lines are not sent unseen.
+    var pendingUpload by remember { mutableStateOf<Pair<LogPasteProvider, String>?>(null) }
 
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -141,15 +143,14 @@ fun GhosttyTerminalLogViewer(
         }
     }
 
-    if (confirmUpload && pasteDestination != null) {
+    pendingUpload?.let { (provider, text) ->
         LogUploadConfirmDialog(
-            lineCount = logs.size,
-            serviceName = pasteDestination.name,
-            retention = pasteDestination.retention,
-            onDismiss = { confirmUpload = false },
+            provider = provider,
+            text = text,
+            onDismiss = { pendingUpload = null },
             onConfirm = {
-                confirmUpload = false
-                onUploadLogs()
+                pendingUpload = null
+                onUploadLogs(provider, text)
             },
         )
     }
@@ -234,7 +235,7 @@ fun GhosttyTerminalLogViewer(
                         if (logs.isEmpty()) {
                             messenger.show("No logs to export")
                         } else {
-                            confirmUpload = true
+                            pendingUpload = pasteProvider?.let { it to logs.joinToString("\n") }
                         }
                     },
                     onClearLogs = onClearLogs,

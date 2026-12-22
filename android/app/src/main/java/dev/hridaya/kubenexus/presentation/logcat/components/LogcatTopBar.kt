@@ -92,6 +92,7 @@ fun LogcatTopBar(
                 LogcatOverflowMenu(
                     onCopyLogs = { onAction(LogcatUiAction.CopyLogs) },
                     onShareLogs = { onAction(LogcatUiAction.ShareLogs) },
+                    onUploadLogs = { onAction(LogcatUiAction.PrepareUpload) },
                     onRefreshLogs = { onAction(LogcatUiAction.RefreshLogs) },
                     onClearLogs = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)

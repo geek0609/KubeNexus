@@ -1,6 +1,6 @@
 # Privacy Policy — KubeNexus
 
-**Last updated: 9 October 2026**
+**Last updated: 23 December 2026**
 
 ---
 
@@ -27,7 +27,7 @@ Your data is never routed through us, because we do not exist as a service.
 | | |
 |---|---|
 | Do we receive your data? | **No.** We operate no server, so there is nowhere for it to reach us. |
-| Does anything leave your device? | **Only if you choose to**, when you upload pod logs to dpaste.org (section 6). Everything else stays on your device. |
+| Does anything leave your device? | **Only if you choose to**, when you upload pod logs or app logs to a paste service (section 6). Everything else stays on your device. |
 | Is anything sent to a third party? | **Only that same upload**, and only after you confirm it. |
 | Do we run a server? | **No.** |
 | Do we show ads? | **No.** |
@@ -38,7 +38,7 @@ The distinction between the first two rows matters, because it is the distinctio
 draws too. Play counts data as "collected" whenever it is transmitted off a device, including
 to a third party — not only to the developer. So the one upload above is declared in our Play
 Data safety listing as **App activity → Other user-generated content**: collected, not shared,
-optional, used for app functionality, and not processed ephemerally because dpaste.org keeps the
+optional, used for app functionality, and not processed ephemerally because the paste service keeps the
 paste for 7 days. Nothing else is declared.
 
 ## 3. What the app stores on your device
@@ -130,19 +130,23 @@ Nothing leaves the device unless you ask for it.
   file through the standard Android share sheet, so you choose the destination.
   Files you share are then governed by whichever app or service you send them
   to.
-- **Upload to dpaste.org.** From a pod's Logs tab you can choose "Upload to
-  dpaste.org…". Before anything is sent, the app asks you to confirm and tells
-  you that the logs shown will be sent to **dpaste.org**, a public paste service
-  that we do not operate, and that **anyone with the link can read them for
-  7 days**. Tokens, passwords and keys that KubeNexus recognises are redacted
-  before upload, but redaction cannot catch every secret, and logs can contain
-  personal or confidential data from your workload. Once uploaded, the paste is
-  kept and deleted by dpaste.org under its own terms; the app cannot delete it
-  sooner. We never receive the logs or the link.
+- **Upload to a paste service.** From a pod's Logs tab or the app's Logcat
+  screen you can upload logs to the service chosen in Settings: **dpaste.org**
+  (the default) or a dpaste, pinnwand, rustbin or wastebin server whose address you add. When
+  you save an address of your own, the app contacts that server to see which of
+  these it runs; no logs are sent then. We operate none of them. Before
+  anything is sent, the app asks you to confirm, names the service and tells you
+  that **anyone with the link can read it**. Links can be guessable. The service
+  is asked to delete the paste after 7 days. Tokens, passwords and keys that
+  KubeNexus recognises are redacted before upload, but redaction cannot catch
+  every secret, and logs can contain server addresses and personal or
+  confidential data, so only upload logs you are allowed to share. Once
+  uploaded, the paste is kept and deleted by that service under its own terms;
+  the app cannot delete it sooner. We never receive the logs or the link.
 
   This is the only user data KubeNexus declares in its Google Play Data safety
-  section (see section 2). We cannot delete a paste on request: dpaste.org expires
-  it after 7 days, and the app has no way to reach it sooner.
+  section (see section 2). We cannot delete a paste on request: it expires after
+  7 days, and the app has no way to reach it sooner.
 
 ## 7. Purchases, if we add them
 
@@ -168,7 +172,7 @@ reality at the moment you add them.*
 ## 8. Data security
 
 - **Encryption in transit:** cluster connections use TLS, as described in
-  section 4; the optional dpaste.org upload uses HTTPS.
+  section 4; the optional log upload uses HTTPS.
 - **Encryption at rest:** stored kubeconfigs are encrypted with a key kept in the
   Android Keystore (hardware-backed where the device supports it). The rest of
   the database is protected by the Android application sandbox, which the
@@ -185,7 +189,7 @@ reality at the moment you add them.*
   credentials on screen, tell us and we will consider enabling it.
 - **No processors on our side.** We have no servers, sub-processors or vendors
   that receive your data. The only third party the app can send data to is
-  dpaste.org, and only when you choose to upload logs there (section 6).
+  the paste service you chose, and only when you upload logs there (section 6).
 
 ## 9. Data retention and deletion
 
@@ -206,7 +210,7 @@ time:
 
 Because the backup exclusions above keep the database out of Android backup,
 uninstalling also leaves nothing behind in a backup. Logs you uploaded to
-dpaste.org are deleted by dpaste.org after 7 days (section 6).
+a paste service are deleted by it after 7 days (section 6).
 
 ## 10. Account deletion
 
@@ -235,7 +239,7 @@ delete, or export your personal data, or to object to its processing.
 In practice, because your data stays on your device unless you choose to share
 it, **you already hold complete control**: it is in an app sandbox only you can
 read, and you can erase it at any time using the controls in section 9. For logs
-you uploaded to dpaste.org, contact dpaste.org.
+you uploaded to a paste service, contact that service.
 
 If you still have a question or a formal request, email
 `info.hridayaprajapati@gmail.com`. We will respond within 30 days.
@@ -248,7 +252,7 @@ Because we do not operate a server and hold no records, we cannot retrieve data
 We do not transfer personal data internationally, because we receive none of it — there is no
 server here for data to reach. Your device talks to your own cluster, wherever that cluster
 happens to be. The one exception is the upload you choose in section 6: those logs are stored
-wherever dpaste.org operates, under dpaste.org's terms, not ours.
+wherever the paste service operates, under its terms, not ours.
 
 If you are in the EEA, UK, or Switzerland, note that the app's handling of data
 on your device remains under your control and is not a transfer by us.

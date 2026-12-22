@@ -9,7 +9,7 @@ import dev.hridaya.kubenexus.core.security.KubeconfigEncryptor
 import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridge
 import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridgeImpl
 import dev.hridaya.kubenexus.data.network.ConnectivityNetworkMonitor
-import dev.hridaya.kubenexus.data.paste.DpasteLogPasteRepository
+import dev.hridaya.kubenexus.data.paste.LogPasteRepositoryImpl
 import dev.hridaya.kubenexus.data.portforward.AndroidPortForwardKeepAlive
 import dev.hridaya.kubenexus.data.portforward.PortForwardKeepAlive
 import dev.hridaya.kubenexus.data.portforward.PortForwardRepository
@@ -122,7 +122,7 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindLogPasteRepository(
-        impl: DpasteLogPasteRepository
+        impl: LogPasteRepositoryImpl
     ): LogPasteRepository
 
     @Binds

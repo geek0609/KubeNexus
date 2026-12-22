@@ -43,8 +43,8 @@ fun LogsTabContent(
         GhosttyTerminalLogViewer(
             logs = uiState.logs,
             firstLineNumber = uiState.firstLogLineNumber,
-            pasteDestination = uiState.logPasteDestination,
-            onUploadLogs = { onAction(PodDetailUiAction.UploadLogs) },
+            pasteProvider = uiState.logPasteProvider,
+            onUploadLogs = { provider, text -> onAction(PodDetailUiAction.UploadLogs(provider, text)) },
             isStreaming = uiState.isStreamingLogs,
             onClearLogs = { onAction(PodDetailUiAction.ClearLogs) },
             title = uiState.podName,
