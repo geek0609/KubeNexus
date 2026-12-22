@@ -10,6 +10,8 @@ import dev.hridaya.kubenexus.presentation.resources.kinds.PodsPresentation
 import dev.hridaya.kubenexus.presentation.resources.kinds.ServicesPresentation
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 
+internal const val NETWORKING = "Networking"
+
 /** A titled group of kinds, as Home lists them. */
 data class ResourceGroup(
     val title: String,
@@ -61,7 +63,7 @@ object ResourceCatalog {
             ),
         ),
         ResourceGroup(
-            title = "Networking",
+            title = NETWORKING,
             resources = listOf(
                 ServicesPresentation,
                 readOnly(

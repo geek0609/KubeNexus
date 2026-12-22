@@ -1,6 +1,7 @@
 package dev.hridaya.kubenexus.presentation.resources
 
 import dev.hridaya.kubenexus.domain.model.APIResource
+import dev.hridaya.kubenexus.ui.icons.AppIcons
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -85,5 +86,24 @@ class CustomResourcesTest {
         )
 
         assertEquals(listOf("Apple", "Zebra"), presentations.map { it.kind.type.kind })
+    }
+
+    @Test
+    fun `gateway api kinds join Networking with their own icons`() {
+        val discovered = customResourcePresentations(
+            listOf(
+                api("httproutes", "HTTPRoute", "gateway.networking.k8s.io/v1"),
+                api("gateways", "Gateway", "gateway.networking.k8s.io/v1"),
+                api("widgets", "Widget", "example.com/v1"),
+            ),
+        )
+
+        val networking = ResourceCatalog.groupsWith(discovered).single { it.title == "Networking" }
+
+        assertEquals(
+            listOf("Gateway", "HTTPRoute"),
+            networking.resources.takeLast(2).map { it.kind.type.kind },
+        )
+        assertTrue(discovered.filter { it.isGatewayApi }.none { it.icon == AppIcons.Outlined.Extension })
     }
 }

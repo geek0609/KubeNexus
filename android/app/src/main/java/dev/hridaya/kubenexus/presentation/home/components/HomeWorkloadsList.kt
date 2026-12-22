@@ -1,5 +1,6 @@
 package dev.hridaya.kubenexus.presentation.home.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,21 +44,23 @@ import dev.hridaya.kubenexus.presentation.common.components.itemMotion
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceGroup
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
+import dev.hridaya.kubenexus.presentation.resources.groupsWith
+import dev.hridaya.kubenexus.presentation.resources.isGatewayApi
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
-/** The resource kinds of the active cluster, grouped as [ResourceCatalog.groups] lists them. */
+/** The resource kinds of the active cluster, grouped as [groupsWith] lists them. */
 @Composable
 fun HomeWorkloadsList(
     lastRefreshedAt: Long?,
     onOpenResources: (ResourcePresentation<*>) -> Unit,
     modifier: Modifier = Modifier,
-    groups: List<ResourceGroup> = ResourceCatalog.groups,
     customResources: List<ResourcePresentation<*>> = emptyList(),
     listState: LazyListState = rememberLazyListState(),
 ) {
+    val groups = remember(customResources) { ResourceCatalog.groupsWith(customResources) }
     val customGroups = remember(customResources) {
-        customResources.groupBy { it.kind.type.group }.toSortedMap()
+        customResources.filterNot { it.isGatewayApi }.groupBy { it.kind.type.group }.toSortedMap()
     }
     var expandedGroups by rememberSaveable { mutableStateOf(emptyList<String>()) }
 
@@ -270,7 +273,10 @@ private fun GroupEntries(
     onOpenResources: (ResourcePresentation<*>) -> Unit,
 ) {
     val count = group.resources.size + group.upcoming.size
-    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+    Column(
+        modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+    ) {
         group.resources.forEachIndexed { index, presentation ->
             ResourcePreferenceCard(
                 title = presentation.title,

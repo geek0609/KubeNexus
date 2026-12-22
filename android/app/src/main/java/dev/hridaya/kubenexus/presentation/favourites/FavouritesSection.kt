@@ -67,11 +67,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.presentation.home.components.ResourceGroupHeader
 import dev.hridaya.kubenexus.presentation.home.components.ResourcePreferenceCard
+import dev.hridaya.kubenexus.presentation.resources.CustomResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceGroup
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
+import dev.hridaya.kubenexus.presentation.resources.groupsWith
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import kotlinx.coroutines.launch
@@ -405,6 +408,7 @@ private fun EditFavouritesSheet(
     )
     val scope = rememberCoroutineScope()
     val favouriteKeys = favourites.mapTo(HashSet()) { it.key }
+    val discovered by CustomResourceCatalog.presentations.collectAsStateWithLifecycle()
 
     ModalBottomSheet(
         onDismissRequest = {
@@ -427,7 +431,7 @@ private fun EditFavouritesSheet(
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
             SheetMessage("${favourites.size} selected")
-            ResourceCatalog.groups.forEach { group ->
+            ResourceCatalog.groupsWith(discovered).forEach { group ->
                 EditableGroup(
                     group = group,
                     favouriteKeys = favouriteKeys,

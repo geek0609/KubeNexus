@@ -13,9 +13,11 @@ import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.usecase.ObserveResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.SyncResourcesUseCase
 import dev.hridaya.kubenexus.presentation.common.whileSubscribed
+import dev.hridaya.kubenexus.presentation.resources.CustomResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
 import dev.hridaya.kubenexus.presentation.resources.ResourceRow
+import dev.hridaya.kubenexus.presentation.resources.allWith
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -50,7 +52,9 @@ class NamespaceResourcesViewModel @AssistedInject constructor(
         ): NamespaceResourcesViewModel
     }
 
-    private val presentations = ResourceCatalog.all.filter { it.namespaced }
+    private val presentations = ResourceCatalog
+        .allWith(CustomResourceCatalog.presentations.value)
+        .filter { it.namespaced }
     private val scope = NamespaceScope.Only(namespace)
 
     private val _uiState = MutableStateFlow(NamespaceResourcesUiState(namespace))
