@@ -2,6 +2,7 @@ package dev.hridaya.kubenexus.presentation.home.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -38,6 +39,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.core.common.util.TimeFormatter
+import dev.hridaya.kubenexus.presentation.common.components.itemMotion
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceGroup
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
@@ -72,28 +74,34 @@ fun HomeWorkloadsList(
     ) {
         groups.forEachIndexed { groupIndex, group ->
             item(key = "header/${group.title}", contentType = "header") {
-                // The refresh time belongs to the whole list, so it is shown once.
-                ResourceGroupHeader(
-                    title = group.title,
-                    lastRefreshedAt = lastRefreshedAt.takeIf { groupIndex == 0 },
-                    modifier = Modifier.padding(top = GROUP_SPACING),
-                )
+                Box(itemMotion()) {
+                    // The refresh time belongs to the whole list, so it is shown once.
+                    ResourceGroupHeader(
+                        title = group.title,
+                        lastRefreshedAt = lastRefreshedAt.takeIf { groupIndex == 0 },
+                        modifier = Modifier.padding(top = GROUP_SPACING),
+                    )
+                }
             }
             item(key = "group/${group.title}", contentType = "group") {
-                GroupEntries(
-                    group = group,
-                    onOpenResources = onOpenResources,
-                )
+                Box(itemMotion()) {
+                    GroupEntries(
+                        group = group,
+                        onOpenResources = onOpenResources,
+                    )
+                }
             }
         }
 
         if (customGroups.isNotEmpty()) {
             item(key = "header/custom", contentType = "header") {
-                ResourceGroupHeader(
-                    title = "Custom resources",
-                    lastRefreshedAt = null,
-                    modifier = Modifier.padding(top = GROUP_SPACING),
-                )
+                Box(itemMotion()) {
+                    ResourceGroupHeader(
+                        title = "Custom resources",
+                        lastRefreshedAt = null,
+                        modifier = Modifier.padding(top = GROUP_SPACING),
+                    )
+                }
             }
             val segments = accordionSegments(
                 groups = customGroups.map { (apiGroup, resources) -> apiGroup to resources.size },
@@ -112,12 +120,7 @@ fun HomeWorkloadsList(
                                 if (expanded) expandedGroups - apiGroup else expandedGroups + apiGroup
                         },
                         shapes = segment.shapes(),
-                        modifier = Modifier
-                            .animateItem(
-                                fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                                placementSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-                                fadeOutSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                            )
+                        modifier = itemMotion()
                             .padding(top = if (segment.index == 0) ACCORDION_SPACING else 0.dp),
                     )
                 }
@@ -133,11 +136,7 @@ fun HomeWorkloadsList(
                             icon = null,
                             onClick = { onOpenResources(presentation) },
                             shapes = segment.shapes(child = index),
-                            modifier = Modifier.animateItem(
-                                fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                                placementSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-                                fadeOutSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                            ),
+                            modifier = itemMotion(),
                         )
                     }
                 }

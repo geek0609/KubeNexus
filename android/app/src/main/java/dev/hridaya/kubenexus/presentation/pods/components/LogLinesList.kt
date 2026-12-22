@@ -1,6 +1,7 @@
 package dev.hridaya.kubenexus.presentation.pods.components
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +26,7 @@ internal fun LogLinesList(
     highlightQuery: String,
     listState: LazyListState,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val horizontalScrollState = rememberScrollState()
     val lineModifier =
@@ -37,6 +39,7 @@ internal fun LogLinesList(
     SelectionContainer(modifier = lineModifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
+            contentPadding = contentPadding,
             modifier = modifier.fillMaxSize(),
         ) {
             items(count = lines.size, key = lines::numberAt, contentType = { "line" }) { position ->

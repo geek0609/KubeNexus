@@ -65,7 +65,7 @@ private fun DeploymentKeyValueCard(
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(16.dp),
         ) {
             Text(
                 text = title,

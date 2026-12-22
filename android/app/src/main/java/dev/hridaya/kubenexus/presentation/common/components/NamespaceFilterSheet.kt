@@ -121,7 +121,7 @@ fun NamespaceFilterSheet(
             ) {
                 Text(
                     text = "Namespaces",
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .weight(1f)

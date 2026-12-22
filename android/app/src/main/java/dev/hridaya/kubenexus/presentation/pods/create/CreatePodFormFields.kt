@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.AppTextField
 import dev.hridaya.kubenexus.presentation.common.components.ErrorBanner
 import dev.hridaya.kubenexus.presentation.common.components.NamespacePicker
@@ -29,7 +30,7 @@ internal fun CreatePodFormFields(
     ) {
         StepHeader(stepLabel = "Step 1 of 2", description = "Configure the workload")
 
-        uiState.errorMessage?.let { message ->
+        AnimatedPresence(uiState.errorMessage) { message ->
             ErrorBanner(
                 message = message,
                 onDismiss = { onAction(CreatePodUiAction.DismissError) },

@@ -18,6 +18,8 @@ internal fun TerminalKeysBar(
     focusRequester: FocusRequester,
     modifiers: TerminalModifiers,
     onModifiersChange: (TerminalModifiers) -> Unit,
+    onCopy: (() -> Unit)?,
+    onPaste: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     // Sends a key with the armed CTRL/ALT modifiers, then releases them.
@@ -34,6 +36,12 @@ internal fun TerminalKeysBar(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (onCopy != null) {
+            TerminalKeyButton(label = "COPY", onClick = onCopy)
+        }
+        if (onPaste != null) {
+            TerminalKeyButton(label = "PASTE", onClick = onPaste)
+        }
         TerminalKeyButton(
             label = "ESC",
             onClick = {

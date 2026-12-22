@@ -19,6 +19,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -38,11 +40,15 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.NavigationEventTransitionState
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import dev.hridaya.kubenexus.presentation.common.AppMessenger
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.components.AppSnackbarHost
 import dev.hridaya.kubenexus.presentation.common.components.LoadingContent
+import dev.hridaya.kubenexus.presentation.common.components.roundedWhileMoving
 import dev.hridaya.kubenexus.presentation.home.AddClusterHost
 import dev.hridaya.kubenexus.presentation.home.AddClusterUiAction
 import dev.hridaya.kubenexus.presentation.home.AddClusterViewModel
@@ -121,8 +127,12 @@ fun MainScreen(
     val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
     val goBack: () -> Unit = { if (backStack.size > 1) backStack.removeLastOrNull() }
 
+    val density = LocalDensity.current
+    val scrimColor = HorizontalSharedAxisNavigationTransitions.scrimColor
+
     CompositionLocalProvider(LocalAppMessenger provides messenger) {
-        Box(modifier = modifier.fillMaxSize()) {
+        // The darker backdrop shows around pages while they move.
+        Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
             NavDisplay(
                 backStack = backStack,
                 modifier = Modifier.fillMaxSize(),
@@ -131,10 +141,17 @@ fun MainScreen(
                 entryDecorators = listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator(),
-                    pageBackgroundDecorator,
+                    remember(backStack) { pageDecorator(backStack) },
                 ),
                 transitionSpec = { HorizontalSharedAxisNavigationTransitions.forwardTransform() },
                 popTransitionSpec = { HorizontalSharedAxisNavigationTransitions.backwardTransform() },
+                predictivePopTransformSpec = { backEvent ->
+                    HorizontalSharedAxisNavigationTransitions.predictiveBackTransform(
+                        backEvent = backEvent,
+                        density = density,
+                        scrimColor = scrimColor,
+                    )
+                },
                 entryProvider = entryProvider {
                     entry<Screen.TopLevel> {
                         MainTopLevelScaffold(
@@ -257,7 +274,8 @@ fun MainScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(bottom = if (backStack.lastOrNull() == Screen.TopLevel) navigationBarHeight() else 0.dp),
+                    .padding(bottom = if (backStack.lastOrNull() == Screen.TopLevel) navigationBarHeight() else 0.dp)
+                    .padding(bottom = fabClearance(backStack.lastOrNull(), currentDestination)),
             )
         }
 
@@ -269,9 +287,19 @@ fun MainScreen(
     }
 }
 
-/** Backs every page, so a transparent one does not show the page under it while they move. */
-private val pageBackgroundDecorator = NavEntryDecorator<NavKey>(decorate = { entry ->
-    Box(Modifier.background(MaterialTheme.colorScheme.background)) { entry.Content() }
+/** Backs every page, so a transparent one does not show the page under it, and rounds it in motion. */
+private fun pageDecorator(backStack: List<NavKey>) = NavEntryDecorator<NavKey>(decorate = { entry ->
+    val transition = LocalNavAnimatedContentScope.current.transition
+    val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
+    val gesture = dispatcher?.transitionState?.collectAsState()?.value
+    // With nothing to go back to, a gesture belongs to a handler inside the page.
+    val dragged = gesture is NavigationEventTransitionState.InProgress && backStack.size > 1
+    val moving = dragged || transition.currentState != transition.targetState
+    Box(
+        Modifier
+            .roundedWhileMoving(moving)
+            .background(MaterialTheme.colorScheme.background),
+    ) { entry.Content() }
 })
 
 /** What the detail pane shows beside a resource list until an item is opened. */
@@ -293,6 +321,12 @@ private fun ClustersLoadedGate(loaded: Boolean, content: @Composable () -> Unit)
 }
 
 /** The height of the bar under the top-level screens: none when the navigation is a side rail. */
+private fun fabClearance(screen: NavKey?, destination: Destination): Dp = when {
+    screen == Screen.TopLevel && (destination == Destination.Home || destination == Destination.Resources) -> 80.dp
+    screen is Screen.ResourceList || screen == Screen.ManageClusters -> 96.dp
+    else -> 0.dp
+}
+
 @Composable
 private fun navigationBarHeight(): Dp =
     when (NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfoV2())) {

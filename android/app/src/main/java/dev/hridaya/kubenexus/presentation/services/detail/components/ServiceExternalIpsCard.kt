@@ -27,7 +27,7 @@ internal fun ServiceExternalIpsCard(
             verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(16.dp),
         ) {
             Text(
                 text = "External IPs",

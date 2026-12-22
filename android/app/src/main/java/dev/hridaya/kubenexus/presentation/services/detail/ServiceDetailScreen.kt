@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.domain.model.K8sEventSummary
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
+import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.ObjectMetadataCard
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
@@ -236,7 +237,7 @@ private fun ServiceDetailContent(
             .padding(bottom = 24.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        staleNotice?.let { notice ->
+        AnimatedPresence(staleNotice) { notice ->
             Text(
                 text = notice,
                 style = MaterialTheme.typography.bodySmall,
@@ -266,9 +267,9 @@ private fun ServiceDetailContent(
             )
         }
 
-        if (forwards.isNotEmpty()) {
+        AnimatedPresence(forwards.takeIf { it.isNotEmpty() }) { active ->
             ForwardedPortsSection(
-                forwards = forwards,
+                forwards = active,
                 onStopClick = onPortForwardStop,
                 modifier = Modifier.fillMaxWidth(),
             )

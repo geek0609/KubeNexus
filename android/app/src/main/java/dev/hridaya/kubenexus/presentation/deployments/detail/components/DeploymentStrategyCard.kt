@@ -31,7 +31,7 @@ internal fun DeploymentStrategyCard(
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(16.dp),
         ) {
             strategyType?.let { strategy ->
                 StrategyInfoRow(label = "Strategy", value = strategy)

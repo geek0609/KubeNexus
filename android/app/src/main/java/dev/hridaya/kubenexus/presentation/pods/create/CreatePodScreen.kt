@@ -73,8 +73,8 @@ fun CreatePodScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
                         Icon(
-                            imageVector = AppIcons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            imageVector = AppIcons.Filled.Close,
+                            contentDescription = "Close",
                         )
                     }
                 },

@@ -32,7 +32,7 @@ fun ExplainOverviewCard(
                 .padding(16.dp),
         ) {
             Text(
-                text = "KIND",
+                text = "Kind",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -46,7 +46,7 @@ fun ExplainOverviewCard(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "VERSION",
+                text = "Version",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -60,7 +60,7 @@ fun ExplainOverviewCard(
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "DESCRIPTION",
+                text = "Description",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
             )

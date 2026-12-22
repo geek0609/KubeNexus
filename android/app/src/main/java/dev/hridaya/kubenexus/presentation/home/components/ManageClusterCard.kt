@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Badge
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -36,7 +35,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,6 +42,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
+import dev.hridaya.kubenexus.presentation.common.components.Tag
 import dev.hridaya.kubenexus.presentation.home.ClusterTestStatus
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
@@ -161,12 +160,10 @@ private fun ClusterOverflowMenu(onEdit: () -> Unit, onDelete: () -> Unit) {
         IconButton(
             onClick = { expanded = true },
             shapes = IconButtonDefaults.shapes(),
-            modifier = Modifier.size(IconButtonDefaults.extraSmallContainerSize()),
         ) {
             Icon(
                 imageVector = AppIcons.Outlined.MoreVert,
                 contentDescription = "More options",
-                modifier = Modifier.size(IconButtonDefaults.extraSmallIconSize),
             )
         }
         ClusterActionsMenu(
@@ -241,34 +238,27 @@ private fun StatusPills(
 ) {
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (active) {
-            StatusPill(
-                label = "Active",
-                container = MaterialTheme.colorScheme.primary,
-                content = MaterialTheme.colorScheme.onPrimary,
+            Tag(
+                text = "Active",
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
             )
         }
         when (testStatus) {
-            ClusterTestStatus.HEALTHY -> StatusPill(
-                label = "Reachable",
-                container = statusColors.successContainer,
-                content = statusColors.onSuccessContainer,
+            ClusterTestStatus.HEALTHY -> Tag(
+                text = "Reachable",
+                containerColor = statusColors.successContainer,
+                contentColor = statusColors.onSuccessContainer,
             )
 
-            ClusterTestStatus.UNHEALTHY -> StatusPill(
-                label = "Unreachable",
-                container = MaterialTheme.colorScheme.errorContainer,
-                content = MaterialTheme.colorScheme.onErrorContainer,
+            ClusterTestStatus.UNHEALTHY -> Tag(
+                text = "Unreachable",
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
             )
 
             ClusterTestStatus.IDLE, ClusterTestStatus.TESTING -> Unit
         }
-    }
-}
-
-@Composable
-private fun StatusPill(label: String, container: Color, content: Color) {
-    Badge(containerColor = container, contentColor = content) {
-        Text(text = label, style = MaterialTheme.typography.labelMediumEmphasized)
     }
 }
 

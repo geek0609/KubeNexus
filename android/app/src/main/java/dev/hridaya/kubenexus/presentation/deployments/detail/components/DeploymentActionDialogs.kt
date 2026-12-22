@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -135,7 +134,7 @@ internal fun ScaleDeploymentDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onConfirm, shapes = ButtonDefaults.shapes()) {
+            TextButton(onClick = onConfirm, shapes = ButtonDefaults.shapes()) {
                 Text("Scale")
             }
         },
@@ -174,7 +173,7 @@ internal fun RestartDeploymentDialog(
             )
         },
         confirmButton = {
-            Button(onClick = onConfirm, shapes = ButtonDefaults.shapes()) {
+            TextButton(onClick = onConfirm, shapes = ButtonDefaults.shapes()) {
                 Text("Restart")
             }
         },
@@ -214,12 +213,9 @@ internal fun DeleteDeploymentDialog(
             )
         },
         confirmButton = {
-            Button(
+            TextButton(
                 onClick = onConfirm,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError,
-                ),
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Text("Delete")

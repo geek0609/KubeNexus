@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.AppTextField
 import dev.hridaya.kubenexus.presentation.common.components.ChangeReviewSheet
@@ -102,8 +103,8 @@ fun DataObjectEditorScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
                         Icon(
-                            imageVector = AppIcons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            imageVector = AppIcons.Filled.Close,
+                            contentDescription = "Close"
                         )
                     }
                 },
@@ -179,7 +180,7 @@ private fun EditorForm(
             .padding(bottom = 24.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        uiState.errorMessage?.let {
+        AnimatedPresence(uiState.errorMessage) {
             ErrorBanner(
                 message = it,
                 onDismiss = { onAction(DataObjectEditorUiAction.DismissError) })
@@ -229,8 +230,8 @@ private fun EditorForm(
 
         Text(
             text = "Data",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
         )
         uiState.fieldErrors["entries"]?.let {
             Text(
@@ -283,7 +284,7 @@ private fun EntryCard(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {

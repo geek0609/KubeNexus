@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -32,6 +33,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
@@ -57,6 +59,11 @@ fun GhosttyTerminalLogViewer(
     firstLineNumber: Int = 1,
     pasteDestination: LogPasteDestination? = null,
     onUploadLogs: () -> Unit = {},
+    isFetching: Boolean = false,
+    isConnected: Boolean = true,
+    onFetch: () -> Unit = {},
+    onFetchAll: () -> Unit = {},
+    onToggleStream: () -> Unit = {},
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var showSearch by remember { mutableStateOf(false) }
@@ -152,6 +159,8 @@ fun GhosttyTerminalLogViewer(
         shape = MaterialTheme.shapes.large,
         modifier = modifier
             .fillMaxSize()
+            // Someone watching a live stream is not touching the screen.
+            .then(if (isStreaming) Modifier.keepScreenOn() else Modifier)
             .border(1.dp, TerminalBorder, MaterialTheme.shapes.large)
             .clip(MaterialTheme.shapes.large),
     ) {
@@ -159,29 +168,7 @@ fun GhosttyTerminalLogViewer(
             LogViewerHeaderBar(
                 isStreaming = isStreaming,
                 visibleCount = filteredLogs.size,
-                showSearch = showSearch,
-                wrapLines = wrapLines,
-                onToggleSearch = { showSearch = !showSearch },
-                onToggleWrap = { wrapLines = !wrapLines },
-                onCopyAll = {
-                    val textToCopy = logs.joinToString("\n")
-                    LogExportHelper.copyToClipboard(context, textToCopy, "Pod Logs")
-                },
-                onExportFile = {
-                    val snapshot = logs
-                    scope.launch {
-                        val text = withContext(Dispatchers.Default) { snapshot.joinToString("\n") }
-                        LogExportHelper.shareAsFile(context, messenger, text, "${title ?: "pod"}.log")
-                    }
-                },
-                onExportPastebin = {
-                    if (logs.isEmpty()) {
-                        messenger.show("No logs to export")
-                    } else {
-                        confirmUpload = true
-                    }
-                },
-                onClearLogs = onClearLogs,
+                isConnected = isConnected,
             )
 
             if (showSearch) {
@@ -217,8 +204,44 @@ fun GhosttyTerminalLogViewer(
                         highlightQuery = appliedQuery,
                         listState = listState,
                         modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = TOOLBAR_CLEARANCE),
                     )
                 }
+
+                LogToolbar(
+                    isStreaming = isStreaming,
+                    isFetching = isFetching,
+                    isConnected = isConnected,
+                    showSearch = showSearch,
+                    wrapLines = wrapLines,
+                    onToggleStream = onToggleStream,
+                    onFetch = onFetch,
+                    onFetchAll = onFetchAll,
+                    onToggleSearch = { showSearch = !showSearch },
+                    onToggleWrap = { wrapLines = !wrapLines },
+                    onCopyAll = {
+                        val textToCopy = logs.joinToString("\n")
+                        LogExportHelper.copyToClipboard(context, textToCopy, "Pod Logs")
+                    },
+                    onExportFile = {
+                        val snapshot = logs
+                        scope.launch {
+                            val text = withContext(Dispatchers.Default) { snapshot.joinToString("\n") }
+                            LogExportHelper.shareAsFile(context, messenger, text, "${title ?: "pod"}.log")
+                        }
+                    },
+                    onExportPastebin = {
+                        if (logs.isEmpty()) {
+                            messenger.show("No logs to export")
+                        } else {
+                            confirmUpload = true
+                        }
+                    },
+                    onClearLogs = onClearLogs,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 8.dp),
+                )
 
                 // Down arrow button to jump straight to latest log line
                 ScrollToBottomFab(
@@ -257,7 +280,7 @@ private fun BoxScope.ScrollToBottomFab(
                 scaleOut(MaterialTheme.motionScheme.fastSpatialSpec()),
         modifier = modifier
             .align(Alignment.BottomEnd)
-            .padding(12.dp),
+            .padding(end = 12.dp, bottom = TOOLBAR_CLEARANCE),
     ) {
         SmallFloatingActionButton(
             onClick = onClick,
@@ -292,3 +315,4 @@ private fun GhosttyTerminalLogViewerPreview() {
 }
 
 private const val SEARCH_DEBOUNCE_MS = 150L
+private val TOOLBAR_CLEARANCE = 80.dp

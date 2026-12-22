@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -25,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.APIResource
+import dev.hridaya.kubenexus.presentation.common.components.Tag
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
@@ -46,7 +46,7 @@ fun APIResourceCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(16.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -84,12 +84,11 @@ fun APIResourceCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Badge(
+                Tag(
+                    text = resource.kind,
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ) {
-                    Text(text = resource.kind)
-                }
+                )
             }
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -120,12 +119,12 @@ fun APIResourceCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     resource.verbs.forEach { verb ->
-                        Badge(
+                        Tag(
+                            text = verb.uppercase(),
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ) {
-                            Text(text = verb.uppercase(), fontFamily = FontFamily.Monospace)
-                        }
+                            fontFamily = FontFamily.Monospace,
+                        )
                     }
                 }
             }

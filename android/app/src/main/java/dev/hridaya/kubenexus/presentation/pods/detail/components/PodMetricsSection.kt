@@ -1,5 +1,6 @@
 package dev.hridaya.kubenexus.presentation.pods.detail.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,7 +52,11 @@ fun PodMetricsSection(
         ),
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(
+            modifier = Modifier
+                .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
+                .padding(16.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = AppIcons.Outlined.Speed,
@@ -141,9 +146,9 @@ private fun IntervalDropdown(
         }
         DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
-                MetricsRange.entries.forEach { range ->
+                MetricsRange.entries.forEachIndexed { index, range ->
                     DropdownMenuItem(
-                        shape = MenuDefaults.itemShape(0, 1).shape,
+                        shape = MenuDefaults.itemShape(index, MetricsRange.entries.size).shape,
                         text = {
                             Text(
                                 text = range.label,

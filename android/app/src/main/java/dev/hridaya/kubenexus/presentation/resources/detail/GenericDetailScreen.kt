@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.domain.model.resource.DataEntry
 import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
+import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.JsonTree
 import dev.hridaya.kubenexus.presentation.common.components.ObjectMetadataCard
@@ -175,7 +176,7 @@ private fun GenericDetailContent(
             .padding(bottom = 24.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        staleNotice?.let {
+        AnimatedPresence(staleNotice) {
             Text(
                 text = it,
                 style = MaterialTheme.typography.bodySmall,
@@ -219,7 +220,7 @@ private fun FieldsCard(fields: String) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(16.dp),
         ) {
             Text(
                 text = "Fields",
@@ -243,7 +244,7 @@ private fun DataCard(entries: List<DataEntry>, sensitive: Boolean) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(16.dp),
         ) {
             Text(
                 text = "Data (${entries.size})",

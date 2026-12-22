@@ -1,5 +1,6 @@
 package dev.hridaya.kubenexus.presentation.deployments.detail.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,7 +32,9 @@ internal fun DeploymentPodsSection(
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -40,7 +43,7 @@ internal fun DeploymentPodsSection(
         ) {
             Text(
                 text = "Associated Pods",
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
             Badge(
@@ -62,7 +65,7 @@ internal fun DeploymentPodsSection(
                 ) {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier.padding(16.dp),
                     ) {
                         Text(
                             text = "Discovering associated pods...",
@@ -86,7 +89,7 @@ internal fun DeploymentPodsSection(
                         text = errorMessage ?: "No pods found matching this deployment's selector.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier.padding(16.dp),
                     )
                 }
             }

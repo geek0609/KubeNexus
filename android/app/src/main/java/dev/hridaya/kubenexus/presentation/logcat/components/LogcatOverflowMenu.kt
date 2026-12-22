@@ -23,6 +23,7 @@ fun LogcatOverflowMenu(
     onCopyLogs: () -> Unit,
     onShareLogs: () -> Unit,
     onRefreshLogs: () -> Unit,
+    onClearLogs: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -41,7 +42,7 @@ fun LogcatOverflowMenu(
         ) {
             DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
                 DropdownMenuItem(
-                    shape = MenuDefaults.itemShape(0, 3).shape,
+                    shape = MenuDefaults.itemShape(0, 4).shape,
                     text = { Text("Copy All") },
                     leadingIcon = {
                         Icon(AppIcons.Outlined.ContentCopy, contentDescription = null)
@@ -52,7 +53,7 @@ fun LogcatOverflowMenu(
                     },
                 )
                 DropdownMenuItem(
-                    shape = MenuDefaults.itemShape(1, 3).shape,
+                    shape = MenuDefaults.itemShape(1, 4).shape,
                     text = { Text("Share Logs") },
                     leadingIcon = {
                         Icon(AppIcons.Outlined.Share, contentDescription = null)
@@ -63,7 +64,7 @@ fun LogcatOverflowMenu(
                     },
                 )
                 DropdownMenuItem(
-                    shape = MenuDefaults.itemShape(2, 3).shape,
+                    shape = MenuDefaults.itemShape(2, 4).shape,
                     text = { Text("Refresh Dump") },
                     leadingIcon = {
                         Icon(AppIcons.Outlined.Refresh, contentDescription = null)
@@ -71,6 +72,17 @@ fun LogcatOverflowMenu(
                     onClick = {
                         menuExpanded = false
                         onRefreshLogs()
+                    },
+                )
+                DropdownMenuItem(
+                    shape = MenuDefaults.itemShape(3, 4).shape,
+                    text = { Text("Clear Logs") },
+                    leadingIcon = {
+                        Icon(AppIcons.Outlined.DeleteOutline, contentDescription = null)
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        onClearLogs()
                     },
                 )
             }

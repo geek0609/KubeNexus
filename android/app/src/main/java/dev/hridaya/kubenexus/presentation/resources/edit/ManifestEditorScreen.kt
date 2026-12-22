@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.ChangeReviewSheet
 import dev.hridaya.kubenexus.presentation.common.components.ErrorBanner
@@ -83,8 +84,8 @@ fun ManifestEditorScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
                         Icon(
-                            imageVector = AppIcons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            imageVector = AppIcons.Filled.Close,
+                            contentDescription = "Close",
                         )
                     }
                 },
@@ -145,7 +146,7 @@ fun ManifestEditorScreen(
                         .padding(bottom = 24.dp + innerPadding.calculateBottomPadding()),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    uiState.errorMessage?.let {
+                    AnimatedPresence(uiState.errorMessage) {
                         ErrorBanner(
                             message = it,
                             onDismiss = { onAction(ManifestEditorUiAction.DismissError) },

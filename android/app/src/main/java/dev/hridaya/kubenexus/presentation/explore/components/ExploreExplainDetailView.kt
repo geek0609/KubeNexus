@@ -29,6 +29,7 @@ import dev.hridaya.kubenexus.domain.model.ResourceExplain
 import dev.hridaya.kubenexus.domain.model.ResourceField
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.SearchField
+import dev.hridaya.kubenexus.presentation.common.components.itemMotion
 import dev.hridaya.kubenexus.presentation.explore.ExploreUiAction
 import dev.hridaya.kubenexus.presentation.explore.ExploreUiState
 import dev.hridaya.kubenexus.ui.icons.AppIcons
@@ -55,6 +56,7 @@ fun ExploreExplainDetailView(
         RefreshableBox(
             isRefreshing = uiState.isLoadingExplain,
             onRefresh = { onAction(ExploreUiAction.RetryExplain(resource)) },
+            showIndicatorWhileRefreshing = uiState.explainDetails != null,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
@@ -89,77 +91,87 @@ fun ExploreExplainDetailView(
                             modifier = Modifier.fillMaxSize(),
                         ) {
                             // Last Refreshed Above the Card
-                            item {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.End,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 4.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = AppIcons.Outlined.Schedule,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(14.dp),
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = TimeFormatter.formatLastRefreshed(explainDetails.lastUpdated),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                            item(key = "static/0") {
+                                Box(itemMotion()) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.End,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 4.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = AppIcons.Outlined.Schedule,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = TimeFormatter.formatLastRefreshed(explainDetails.lastUpdated),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
                             }
 
                             // Resource Overview Card with VERSION beneath KIND
-                            item {
-                                ExplainOverviewCard(explainDetails = explainDetails)
+                            item(key = "static/1") {
+                                Box(itemMotion()) {
+                                    ExplainOverviewCard(explainDetails = explainDetails)
+                                }
                             }
 
                             // Fields Header and Search
-                            item {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(
-                                        text = "FIELDS (${explainDetails.fields.size})",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
+                            item(key = "static/2") {
+                                Box(itemMotion()) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text(
+                                            text = "Fields (${explainDetails.fields.size})",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
                                 }
                             }
 
                             // Field Search Bar
-                            item {
-                                SearchField(
-                                    query = uiState.fieldSearchQuery,
-                                    onQueryChange = { newFieldQuery ->
-                                        onAction(
-                                            ExploreUiAction.UpdateFieldSearchQuery(
-                                                newFieldQuery
+                            item(key = "static/3") {
+                                Box(itemMotion()) {
+                                    SearchField(
+                                        query = uiState.fieldSearchQuery,
+                                        onQueryChange = { newFieldQuery ->
+                                            onAction(
+                                                ExploreUiAction.UpdateFieldSearchQuery(
+                                                    newFieldQuery
+                                                )
                                             )
-                                        )
-                                    },
-                                    placeholder = "Filter fields",
-                                )
+                                        },
+                                        placeholder = "Filter fields",
+                                    )
+                                }
                             }
 
                             if (uiState.filteredFields.isEmpty()) {
-                                item {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(24.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            text = "No fields match '${uiState.fieldSearchQuery}'",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
+                                item(key = "static/4") {
+                                    Box(itemMotion()) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(24.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(
+                                                text = "No fields match '${uiState.fieldSearchQuery}'",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
                                     }
                                 }
                             } else {
@@ -167,18 +179,20 @@ fun ExploreExplainDetailView(
                                     uiState.filteredFields,
                                     key = { it.name },
                                     contentType = { "field" }) { field ->
-                                    ResourceFieldCard(
-                                        field = field,
-                                        resourceKind = resource.kind,
-                                        onCopy = {
-                                            onAction(
-                                                ExploreUiAction.CopyText(
-                                                    "${resource.kind}.${field.name}",
-                                                    "Field"
+                                    Box(itemMotion()) {
+                                        ResourceFieldCard(
+                                            field = field,
+                                            resourceKind = resource.kind,
+                                            onCopy = {
+                                                onAction(
+                                                    ExploreUiAction.CopyText(
+                                                        "${resource.kind}.${field.name}",
+                                                        "Field"
+                                                    )
                                                 )
-                                            )
-                                        },
-                                    )
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }

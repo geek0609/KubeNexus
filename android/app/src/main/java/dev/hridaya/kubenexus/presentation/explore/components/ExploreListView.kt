@@ -40,7 +40,9 @@ import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.ChoiceToggleButton
+import dev.hridaya.kubenexus.presentation.common.components.LoadingContent
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
+import dev.hridaya.kubenexus.presentation.common.components.itemMotion
 import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
 import dev.hridaya.kubenexus.presentation.explore.ExploreCategory
 import dev.hridaya.kubenexus.presentation.explore.ExploreUiAction
@@ -98,6 +100,7 @@ fun ExploreListView(
         RefreshableBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = { onAction(ExploreUiAction.Refresh) },
+            showIndicatorWhileRefreshing = uiState.filteredResources.isNotEmpty(),
             appBarScrollConnection = scrollBehavior.nestedScrollConnection,
             modifier = Modifier
                 .fillMaxSize()
@@ -159,18 +162,7 @@ fun ExploreListView(
 
                 when {
                     uiState.resources.isEmpty() && uiState.isLoading -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(32.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = "Discovering API resources",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        LoadingContent(message = "Discovering API resources")
                     }
 
                     uiState.filteredResources.isEmpty() -> {
@@ -223,22 +215,26 @@ fun ExploreListView(
                                 key = { _, it -> "${it.groupVersion}/${it.name}" },
                                 contentType = { _, _ -> "resource" },
                             ) { index, resource ->
-                                APIResourceCard(
-                                    shape = segmentedShape(index, uiState.pagedResources.size),
-                                    resource = resource,
-                                    onClick = { onAction(ExploreUiAction.SelectResource(resource)) },
-                                )
+                                Box(itemMotion()) {
+                                    APIResourceCard(
+                                        shape = segmentedShape(index, uiState.pagedResources.size),
+                                        resource = resource,
+                                        onClick = { onAction(ExploreUiAction.SelectResource(resource)) },
+                                    )
+                                }
                             }
 
                             if (uiState.hasMorePages) {
                                 item(key = "loading_more_indicator") {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 12.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        AppLoadingIndicator()
+                                    Box(itemMotion()) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 12.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            AppLoadingIndicator()
+                                        }
                                     }
                                 }
                             }

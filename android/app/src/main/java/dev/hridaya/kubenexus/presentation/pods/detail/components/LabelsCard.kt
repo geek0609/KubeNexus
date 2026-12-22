@@ -23,7 +23,7 @@ internal fun LabelsCard(
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             labels.forEach { (labelKey, labelValue) ->

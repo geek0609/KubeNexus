@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 
 /** The review step shared by the create flows: an editable manifest to Apply or go back from. */
 @Composable
@@ -37,7 +38,7 @@ fun CreateReviewFields(
     ) {
         StepHeader(stepLabel = "Step 2 of 2", description = "Review the manifest before applying")
 
-        errorMessage?.let { message ->
+        AnimatedPresence(errorMessage) { message ->
             ErrorBanner(message = message, onDismiss = onDismissError)
         }
 

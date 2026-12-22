@@ -118,6 +118,9 @@ internal fun Modifier.terminalGestures(
                     change.consume()
                 } else {
                     if (!isDrag && dragDistance.getDistance() > touchSlopPx) {
+                        // The terminal only scrolls up and down. A sideways swipe is left
+                        // unconsumed so the tab pager gets it.
+                        if (abs(dragDistance.x) > abs(dragDistance.y)) break
                         isDrag = true
                     }
                     if (isDrag) {

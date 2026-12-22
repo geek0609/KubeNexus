@@ -28,6 +28,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
+import dev.hridaya.kubenexus.presentation.common.components.roundedWhileMoving
 import dev.hridaya.kubenexus.presentation.common.share.ClipboardHelper
 import dev.hridaya.kubenexus.presentation.explore.components.ExploreExplainDetailView
 import dev.hridaya.kubenexus.presentation.explore.components.ExploreListView
@@ -103,7 +104,7 @@ fun ExploreScreen(
     val pages = rememberSaveableStateHolder()
 
     transition.DeferredAnimatedContent(
-        modifier = modifier,
+        modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainer),
         transitionSpec = {
             if (targetState > initialState) {
                 HorizontalSharedAxisNavigationTransitions.forwardTransform()
@@ -124,7 +125,13 @@ fun ExploreScreen(
         },
     ) { shown ->
         pages.SaveableStateProvider(shown.name) {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            val moving = gesture != null || transition.currentState != transition.targetState
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .roundedWhileMoving(moving)
+                    .background(MaterialTheme.colorScheme.background),
+            ) {
                 when (shown) {
                     ExplorePage.List -> ExploreListView(
                         uiState = uiState,

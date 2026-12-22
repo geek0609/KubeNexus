@@ -28,7 +28,7 @@ internal fun ServiceSelectorCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(16.dp),
         ) {
             Text(
                 text = "Selector",

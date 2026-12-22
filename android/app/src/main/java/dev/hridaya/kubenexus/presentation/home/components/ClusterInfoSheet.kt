@@ -1,5 +1,6 @@
 package dev.hridaya.kubenexus.presentation.home.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -22,7 +22,6 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -31,6 +30,8 @@ import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterInfo
 import dev.hridaya.kubenexus.domain.model.NodeInfo
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
+import dev.hridaya.kubenexus.presentation.common.components.Tag
+import dev.hridaya.kubenexus.presentation.common.components.itemMotion
 import dev.hridaya.kubenexus.presentation.home.ClusterInfoUiState
 import dev.hridaya.kubenexus.presentation.pods.detail.components.formatBytes
 import dev.hridaya.kubenexus.presentation.pods.detail.components.formatCores
@@ -60,7 +61,9 @@ internal fun ClusterInfoSheet(
 @Composable
 internal fun ClusterInfoContent(state: ClusterInfoUiState, modifier: Modifier = Modifier) {
     Column(
+        // The sheet grows to fit what loaded instead of jumping to its new height.
         modifier = modifier
+            .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
             .navigationBarsPadding()
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -97,18 +100,28 @@ internal fun ClusterInfoContent(state: ClusterInfoUiState, modifier: Modifier = 
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(bottom = 16.dp),
             ) {
-                item(key = "summary") { ClusterSummary(info) }
-                if (!info.metricsAvailable) {
-                    item(key = "no-metrics") {
-                        Text(
-                            text = "Usage is unavailable: the cluster has no metrics server, " +
-                                "or it cannot be read.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                item(key = "summary") {
+                    Box(itemMotion()) {
+                        ClusterSummary(info)
                     }
                 }
-                items(info.nodes, key = { it.name }) { NodeCard(it) }
+                if (!info.metricsAvailable) {
+                    item(key = "no-metrics") {
+                        Box(itemMotion()) {
+                            Text(
+                                text = "Usage is unavailable: the cluster has no metrics server, " +
+                                    "or it cannot be read.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                items(info.nodes, key = { it.name }) {
+                    Box(itemMotion()) {
+                        NodeCard(it)
+                    }
+                }
             }
         }
     }
@@ -193,22 +206,22 @@ private fun NodeCard(node: NodeInfo) {
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (node.ready) {
-                    Pill("Ready", statusColors.successContainer, statusColors.onSuccessContainer)
+                    Tag("Ready", statusColors.successContainer, statusColors.onSuccessContainer)
                 } else {
-                    Pill(
+                    Tag(
                         "Not ready",
                         MaterialTheme.colorScheme.errorContainer,
                         MaterialTheme.colorScheme.onErrorContainer,
                     )
                 }
                 if (!node.schedulable) {
-                    Pill("Cordoned", statusColors.warningContainer, statusColors.onWarningContainer)
+                    Tag("Cordoned", statusColors.warningContainer, statusColors.onWarningContainer)
                 }
                 node.pressures.forEach {
-                    Pill(it, statusColors.warningContainer, statusColors.onWarningContainer)
+                    Tag(it, statusColors.warningContainer, statusColors.onWarningContainer)
                 }
                 node.roles.forEach {
-                    Pill(
+                    Tag(
                         it,
                         MaterialTheme.colorScheme.surfaceContainerHighest,
                         MaterialTheme.colorScheme.onSurfaceVariant,
@@ -266,13 +279,6 @@ private fun UsageBar(label: String, fraction: Float, detail: String) {
             )
         }
         LinearProgressIndicator(progress = { clamped }, modifier = Modifier.fillMaxWidth())
-    }
-}
-
-@Composable
-private fun Pill(label: String, container: Color, content: Color) {
-    Badge(containerColor = container, contentColor = content) {
-        Text(text = label, maxLines = 1)
     }
 }
 

@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -190,12 +189,12 @@ private fun CollapsibleJsonMetadataRow(
                 modifier = Modifier.weight(1f),
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Badge(
+            Tag(
+                text = "JSON",
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ) {
-                Text(text = "JSON", fontFamily = FontFamily.Monospace)
-            }
+                fontFamily = FontFamily.Monospace,
+            )
             Spacer(modifier = Modifier.width(4.dp))
             Icon(
                 imageVector = AppIcons.Filled.KeyboardArrowDown,

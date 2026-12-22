@@ -35,7 +35,7 @@ fun EventCard(
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(
-            modifier = Modifier.padding(10.dp),
+            modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.Top,
         ) {
             Icon(

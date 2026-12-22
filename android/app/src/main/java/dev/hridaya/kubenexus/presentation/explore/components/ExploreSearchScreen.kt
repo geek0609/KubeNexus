@@ -11,21 +11,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -35,13 +40,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.core.common.util.TimeFormatter
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.ChoiceToggleButton
-import dev.hridaya.kubenexus.presentation.common.components.SearchField
+import dev.hridaya.kubenexus.presentation.common.components.itemMotion
+import dev.hridaya.kubenexus.presentation.common.components.rememberSyncedTextFieldState
 import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
 import dev.hridaya.kubenexus.presentation.explore.ExploreCategory
 import dev.hridaya.kubenexus.presentation.explore.ExploreUiAction
@@ -80,29 +87,11 @@ fun ExploreSearchScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    IconButton(
-                        onClick = { onAction(ExploreUiAction.CloseSearch) },
-                        shapes = IconButtonDefaults.shapes()
-                    ) {
-                        Icon(
-                            imageVector = AppIcons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Close search",
-                        )
-                    }
-                },
-                title = {
-                    SearchField(
-                        query = uiState.searchQuery,
-                        onQueryChange = { onAction(ExploreUiAction.UpdateSearchQuery(it)) },
-                        placeholder = "Search resources",
-                        modifier = Modifier
-                            .padding(end = 16.dp)
-                            .focusRequester(focusRequester),
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+            SearchViewHeader(
+                query = uiState.searchQuery,
+                onQueryChange = { onAction(ExploreUiAction.UpdateSearchQuery(it)) },
+                onClose = { onAction(ExploreUiAction.CloseSearch) },
+                focusRequester = focusRequester,
             )
         },
     ) { innerPadding ->
@@ -219,22 +208,26 @@ fun ExploreSearchScreen(
                             key = { _, it -> "${it.groupVersion}/${it.name}" },
                             contentType = { _, _ -> "resource" },
                         ) { index, resource ->
-                            APIResourceCard(
-                                shape = segmentedShape(index, uiState.pagedResources.size),
-                                resource = resource,
-                                onClick = { onAction(ExploreUiAction.SelectResource(resource)) },
-                            )
+                            Box(itemMotion()) {
+                                APIResourceCard(
+                                    shape = segmentedShape(index, uiState.pagedResources.size),
+                                    resource = resource,
+                                    onClick = { onAction(ExploreUiAction.SelectResource(resource)) },
+                                )
+                            }
                         }
 
                         if (uiState.hasMorePages) {
                             item(key = "loading_more_search_indicator") {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 12.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    AppLoadingIndicator()
+                                Box(itemMotion()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 12.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        AppLoadingIndicator()
+                                    }
                                 }
                             }
                         }
@@ -242,6 +235,45 @@ fun ExploreSearchScreen(
                 }
             }
         }
+    }
+}
+
+/** Material's full-screen search view: a full-width input over a divider, with results below. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SearchViewHeader(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClose: () -> Unit,
+    focusRequester: FocusRequester,
+) {
+    val focusManager = LocalFocusManager.current
+    val textState = rememberSyncedTextFieldState(query, onQueryChange)
+    val searchBarState = rememberSearchBarState(initialValue = SearchBarValue.Expanded)
+
+    Column(modifier = Modifier.statusBarsPadding()) {
+        SearchBarDefaults.InputField(
+            textFieldState = textState,
+            searchBarState = searchBarState,
+            onSearch = { focusManager.clearFocus() },
+            placeholder = { Text("Search resources") },
+            leadingIcon = {
+                IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
+                    Icon(AppIcons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close search")
+                }
+            },
+            trailingIcon = {
+                if (textState.text.isNotEmpty()) {
+                    IconButton(onClick = { textState.clearText() }, shapes = IconButtonDefaults.shapes()) {
+                        Icon(AppIcons.Outlined.Clear, contentDescription = "Clear search")
+                    }
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester),
+        )
+        HorizontalDivider()
     }
 }
 

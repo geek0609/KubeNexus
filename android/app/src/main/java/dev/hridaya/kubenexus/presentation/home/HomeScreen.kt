@@ -4,20 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.MediumFloatingActionButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -264,17 +260,6 @@ fun HomeScreen(
             )
         },
 
-        floatingActionButton = {
-            if (uiState.clusters.isEmpty()) {
-                MediumFloatingActionButton(onClick = onAddCluster) {
-                    Icon(
-                        imageVector = AppIcons.Filled.Add,
-                        contentDescription = "Add cluster",
-                        modifier = Modifier.size(FloatingActionButtonDefaults.MediumIconSize),
-                    )
-                }
-            }
-        },
     ) { innerPadding ->
         RefreshableBox(
             isRefreshing = uiState.isRefreshing,

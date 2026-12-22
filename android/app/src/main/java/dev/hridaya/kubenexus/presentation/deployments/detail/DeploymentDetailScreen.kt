@@ -41,7 +41,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.domain.model.DeploymentSummary
 import dev.hridaya.kubenexus.domain.model.Pod
+import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
+import dev.hridaya.kubenexus.presentation.common.components.DeleteResourceButton
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.DeleteDeploymentDialog
@@ -185,8 +187,10 @@ fun DeploymentDetailScreen(
                             .padding(bottom = 24.dp + innerPadding.calculateBottomPadding()),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        if (uiState.isMutating) {
-                            AppLoadingIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+                        AnimatedPresence(Unit.takeIf { uiState.isMutating }) {
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                AppLoadingIndicator()
+                            }
                         }
 
                         DeploymentStatusCard(
@@ -220,11 +224,11 @@ fun DeploymentDetailScreen(
                                         Text("Scale")
                                     }
                                 },
-                                menuContent = { state ->
+                                menuContent = { uiState ->
                                     DropdownMenuItem(
                                         text = { Text("Scale") },
                                         onClick = {
-                                            state.dismiss()
+                                            uiState.dismiss()
                                             onAction(DeploymentDetailUiAction.OpenScaleDialog)
                                         },
                                     )
@@ -251,11 +255,11 @@ fun DeploymentDetailScreen(
                                         Text("Restart")
                                     }
                                 },
-                                menuContent = { state ->
+                                menuContent = { uiState ->
                                     DropdownMenuItem(
                                         text = { Text("Restart") },
                                         onClick = {
-                                            state.dismiss()
+                                            uiState.dismiss()
                                             onAction(DeploymentDetailUiAction.OpenRestartDialog)
                                         },
                                     )
@@ -284,6 +288,12 @@ fun DeploymentDetailScreen(
                             detailsErrorMessage = uiState.detailsErrorMessage,
                             onRetry = { onAction(DeploymentDetailUiAction.Refresh) },
                             modifier = Modifier.fillMaxWidth(),
+                        )
+
+                        DeleteResourceButton(
+                            text = "Delete Deployment",
+                            onClick = { onAction(DeploymentDetailUiAction.OpenDeleteDialog) },
+                            enabled = !uiState.isMutating,
                         )
                     }
                 }

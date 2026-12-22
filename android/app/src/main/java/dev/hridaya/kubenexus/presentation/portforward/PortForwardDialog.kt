@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
@@ -34,7 +33,6 @@ import dev.hridaya.kubenexus.domain.model.ContainerDetail
 import dev.hridaya.kubenexus.domain.model.PodDetails
 import dev.hridaya.kubenexus.domain.model.PodStatus
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
-import dev.hridaya.kubenexus.presentation.common.components.segmentedListItemColors
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 /**
@@ -97,10 +95,10 @@ fun PortForwardDialog(
             }
         },
         confirmButton = {
-            Button(
+            TextButton(
                 onClick = {
-                    val remote = selectedRemote ?: return@Button
-                    val local = localPortInput.trim().toIntOrNull() ?: return@Button
+                    val remote = selectedRemote ?: return@TextButton
+                    val local = localPortInput.trim().toIntOrNull() ?: return@TextButton
                     onAction(
                         PortForwardUiAction.StartForward(
                             localPort = local,
@@ -162,7 +160,9 @@ private fun RemotePortSection(
                     selected = selected,
                     onClick = { onSelect(target.remotePort) },
                     shapes = ListItemDefaults.segmentedShapes(index = index, count = targets.size),
-                    colors = segmentedListItemColors(),
+                    colors = ListItemDefaults.segmentedColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    ),
                     leadingContent = { RadioButton(selected = selected, onClick = null) },
                     supportingContent = target.hostHint?.let { hint -> { Text(hint) } },
                 ) {

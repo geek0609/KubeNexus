@@ -10,12 +10,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.ContainerDetail
+import dev.hridaya.kubenexus.presentation.common.components.Tag
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
@@ -43,11 +44,12 @@ fun ContainerCard(
     val isAttachable =
         isOnline && (container.ready || container.state.equals("Running", ignoreCase = true))
 
-    ElevatedCard(
+    Card(
         shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -61,21 +63,19 @@ fun ContainerCard(
                     )
                     if (isInitContainer) {
                         Spacer(modifier = Modifier.width(6.dp))
-                        Badge(
+                        Tag(
+                            text = "Init",
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        ) {
-                            Text(text = "Init")
-                        }
+                        )
                     }
                 }
 
-                Badge(
+                Tag(
+                    text = if (container.ready) "Ready" else "Not Ready",
                     containerColor = if (container.ready) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
                     contentColor = if (container.ready) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
-                ) {
-                    Text(text = if (container.ready) "Ready" else "Not Ready")
-                }
+                )
             }
 
             Spacer(modifier = Modifier.height(4.dp))

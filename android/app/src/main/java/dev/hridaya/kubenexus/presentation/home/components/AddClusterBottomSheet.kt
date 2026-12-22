@@ -101,13 +101,13 @@ fun AddClusterBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 16.dp)
                 .navigationBarsPadding()
                 .verticalScroll(scrollState),
         ) {
             Text(
                 text = "Add Kubernetes Cluster",
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -273,7 +273,7 @@ private fun AddClusterBottomSheetPreview() {
             Column {
                 Text(
                     text = "Add Kubernetes Cluster",
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleLarge,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 AppTextField(

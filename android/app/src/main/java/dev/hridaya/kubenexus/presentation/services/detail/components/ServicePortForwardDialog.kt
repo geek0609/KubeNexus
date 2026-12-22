@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
@@ -33,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
-import dev.hridaya.kubenexus.presentation.common.components.segmentedListItemColors
 import dev.hridaya.kubenexus.presentation.portforward.ActivePortForward
 import dev.hridaya.kubenexus.presentation.portforward.CloseWhenStarted
 import dev.hridaya.kubenexus.presentation.portforward.LocalPortField
@@ -113,10 +111,10 @@ fun ServicePortForwardDialog(
             }
         },
         confirmButton = {
-            Button(
+            TextButton(
                 onClick = {
-                    val port = selectedPort ?: return@Button
-                    val local = localPortInput.trim().toIntOrNull() ?: return@Button
+                    val port = selectedPort ?: return@TextButton
+                    val local = localPortInput.trim().toIntOrNull() ?: return@TextButton
                     onStart(local, port)
                 },
                 enabled = selectedPort != null && localPortError == null && !uiState.isStarting,
@@ -178,7 +176,9 @@ private fun ServicePortsSection(
                     selected = selected,
                     onClick = { onSelect(port.port) },
                     shapes = ListItemDefaults.segmentedShapes(index = index, count = ports.size),
-                    colors = segmentedListItemColors(),
+                    colors = ListItemDefaults.segmentedColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    ),
                     leadingContent = { RadioButton(selected = selected, onClick = null) },
                     supportingContent = port.name?.let { name -> { Text(name) } },
                 ) {

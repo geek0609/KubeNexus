@@ -1,6 +1,8 @@
 package dev.hridaya.kubenexus.presentation.deployments.detail.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,50 +40,51 @@ internal fun DeploymentDetailsSection(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val describe = details ?: run {
+    Box(
+        modifier = modifier
+            .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+    ) {
         when {
-            isDetailsLoading -> DescribeProgressCard(modifier = modifier)
+            details != null -> Column(
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (details.strategyType != null || details.minReadySeconds != null) {
+                    DeploymentStrategyCard(
+                        strategyType = details.strategyType,
+                        minReadySeconds = details.minReadySeconds,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                if (details.selectorMatchLabels.isNotEmpty()) {
+                    DescribeSectionTitle(text = "Selector")
+                    DeploymentSelectorCard(selectorMatchLabels = details.selectorMatchLabels)
+                }
+
+                if (details.conditions.isNotEmpty()) {
+                    DescribeSectionTitle(text = "Conditions")
+                    DeploymentConditionsCard(conditions = details.conditions)
+                }
+
+                if (details.labels.isNotEmpty()) {
+                    DeploymentLabelsCard(labels = details.labels)
+                }
+
+                if (details.annotations.isNotEmpty()) {
+                    DeploymentAnnotationsCard(annotations = details.annotations)
+                }
+
+                if (details.events.isNotEmpty()) {
+                    DeploymentEventsSection(events = details.events)
+                }
+            }
+
+            isDetailsLoading -> DescribeProgressCard()
             else -> DescribeErrorCard(
                 errorMessage = detailsErrorMessage,
                 onRetry = onRetry,
-                modifier = modifier,
             )
-        }
-        return
-    }
-
-    Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        if (describe.strategyType != null || describe.minReadySeconds != null) {
-            DeploymentStrategyCard(
-                strategyType = describe.strategyType,
-                minReadySeconds = describe.minReadySeconds,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-
-        if (describe.selectorMatchLabels.isNotEmpty()) {
-            DescribeSectionTitle(text = "Selector")
-            DeploymentSelectorCard(selectorMatchLabels = describe.selectorMatchLabels)
-        }
-
-        if (describe.conditions.isNotEmpty()) {
-            DescribeSectionTitle(text = "Conditions")
-            DeploymentConditionsCard(conditions = describe.conditions)
-        }
-
-        if (describe.labels.isNotEmpty()) {
-            DeploymentLabelsCard(labels = describe.labels)
-        }
-
-        if (describe.annotations.isNotEmpty()) {
-            DeploymentAnnotationsCard(annotations = describe.annotations)
-        }
-
-        if (describe.events.isNotEmpty()) {
-            DeploymentEventsSection(events = describe.events)
         }
     }
 }
@@ -98,7 +101,7 @@ private fun DescribeProgressCard(
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(16.dp),
         ) {
             Text(
                 text = "Loading describe details",
@@ -126,7 +129,7 @@ private fun DescribeErrorCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(16.dp),
         ) {
             Icon(
                 imageVector = AppIcons.Outlined.ErrorOutline,

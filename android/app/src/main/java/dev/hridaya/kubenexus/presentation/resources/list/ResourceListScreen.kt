@@ -1,6 +1,7 @@
 package dev.hridaya.kubenexus.presentation.resources.list
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -40,6 +41,7 @@ import dev.hridaya.kubenexus.presentation.common.components.NamespaceFilterSheet
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.SearchField
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
+import dev.hridaya.kubenexus.presentation.common.components.itemMotion
 import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
 import dev.hridaya.kubenexus.presentation.common.rememberFabVisible
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
@@ -111,8 +113,6 @@ fun ResourceListScreen(
     }
 
     val namespaced = presentation.namespaced
-    val showsList = !uiState.isLoading && !uiState.showsSyncError &&
-            uiState.rows.isNotEmpty() && visibleRows.isNotEmpty()
     val subtitle = buildString {
         if (uiState.isOffline) append("Offline \u00b7 ")
         append("${visibleRows.size} ${presentation.title.lowercase()}")
@@ -192,13 +192,14 @@ fun ResourceListScreen(
                     }
                 }
 
-                if (!showsList && namespaced) {
+                // Above the list and not inside it, so the chips stay put while the content below changes.
+                if (namespaced) {
                     NamespaceChipRow(
                         selected = uiState.selectedNamespaces,
                         pinned = uiState.pinnedNamespaces,
                         onToggleNamespace = { onAction(ResourceListUiAction.ToggleNamespace(it)) },
                         onClearSelection = { onAction(ResourceListUiAction.SetNamespaces(emptySet())) },
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
 
@@ -233,39 +234,20 @@ fun ResourceListScreen(
                             start = 16.dp,
                             end = 16.dp,
                             top = 8.dp,
-                            bottom = 32.dp + innerPadding.calculateBottomPadding(),
+                            bottom = 96.dp + innerPadding.calculateBottomPadding(),
                         ),
                         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        if (namespaced) item(key = "namespace-chips", contentType = "chips") {
-                            NamespaceChipRow(
-                                selected = uiState.selectedNamespaces,
-                                pinned = uiState.pinnedNamespaces,
-                                onToggleNamespace = {
-                                    onAction(
-                                        ResourceListUiAction.ToggleNamespace(
-                                            it
-                                        )
-                                    )
-                                },
-                                onClearSelection = {
-                                    onAction(
-                                        ResourceListUiAction.SetNamespaces(
-                                            emptySet()
-                                        )
-                                    )
-                                },
-                                modifier = Modifier.padding(bottom = 8.dp),
-                            )
-                        }
                         uiState.banner?.let { issue ->
                             item(key = "sync-issue", contentType = "issue") {
-                                ResourceListSyncIssue(
-                                    message = issue,
-                                    onRetry = { onAction(ResourceListUiAction.Refresh) },
-                                    modifier = Modifier.padding(bottom = 8.dp),
-                                )
+                                Box(itemMotion()) {
+                                    ResourceListSyncIssue(
+                                        message = issue,
+                                        onRetry = { onAction(ResourceListUiAction.Refresh) },
+                                        modifier = Modifier.padding(bottom = 8.dp),
+                                    )
+                                }
                             }
                         }
                         itemsIndexed(
@@ -273,12 +255,14 @@ fun ResourceListScreen(
                             key = { _, row -> row.id },
                             contentType = { _, _ -> "resource" },
                         ) { index, row ->
-                            ResourceCard(
-                                row = row,
-                                showNamespace = uiState.showsNamespaces,
-                                onClick = { onOpenResource(row) },
-                                shape = segmentedShape(index, visibleRows.size),
-                            )
+                            Box(itemMotion()) {
+                                ResourceCard(
+                                    row = row,
+                                    showNamespace = uiState.showsNamespaces,
+                                    onClick = { onOpenResource(row) },
+                                    shape = segmentedShape(index, visibleRows.size),
+                                )
+                            }
                         }
                     }
                 }

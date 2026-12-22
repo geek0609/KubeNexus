@@ -1,6 +1,7 @@
 package dev.hridaya.kubenexus.presentation.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -27,6 +28,7 @@ import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
+import dev.hridaya.kubenexus.presentation.common.components.itemMotion
 import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
 import dev.hridaya.kubenexus.presentation.common.rememberFabVisible
 import dev.hridaya.kubenexus.presentation.home.components.DeleteClusterDialog
@@ -113,22 +115,24 @@ fun ManageClustersScreen(
                     key = { _, cluster -> cluster.id },
                     contentType = { _, _ -> "cluster" },
                 ) { index, cluster ->
-                    ManageClusterCard(
-                        shape = segmentedShape(index, uiState.clusters.size),
-                        cluster = cluster,
-                        testStatus = uiState.clusterTestStatuses[cluster.id]
-                            ?: ClusterTestStatus.IDLE,
-                        onSelectActive = { onAction(HomeUiAction.SelectClusterClicked(cluster.id)) },
-                        onTestConnection = {
-                            onAction(
-                                HomeUiAction.TestClusterConnectionClicked(
-                                    cluster.id,
-                                ),
-                            )
-                        },
-                        onEdit = { onAction(HomeUiAction.RequestEditCluster(cluster)) },
-                        onDelete = { onAction(HomeUiAction.RequestDeleteCluster(cluster)) },
-                    )
+                    Box(itemMotion()) {
+                        ManageClusterCard(
+                            shape = segmentedShape(index, uiState.clusters.size),
+                            cluster = cluster,
+                            testStatus = uiState.clusterTestStatuses[cluster.id]
+                                ?: ClusterTestStatus.IDLE,
+                            onSelectActive = { onAction(HomeUiAction.SelectClusterClicked(cluster.id)) },
+                            onTestConnection = {
+                                onAction(
+                                    HomeUiAction.TestClusterConnectionClicked(
+                                        cluster.id,
+                                    ),
+                                )
+                            },
+                            onEdit = { onAction(HomeUiAction.RequestEditCluster(cluster)) },
+                            onDelete = { onAction(HomeUiAction.RequestDeleteCluster(cluster)) },
+                        )
+                    }
                 }
             }
         }

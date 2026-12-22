@@ -50,7 +50,7 @@ internal fun TerminalDetachedPlaceholder(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = if (isOnline) {
-                    "Container '${selectedContainer ?: "default"}' is ready.\nTap 'Attach' to connect terminal."
+                    "Container '${selectedContainer ?: "default"}' is ready.\nTap play to attach."
                 } else {
                     "Network offline. Connect to network to attach terminal."
                 },

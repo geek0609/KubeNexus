@@ -89,23 +89,14 @@ fun LogcatTopBar(
                         contentDescription = if (uiState.isPaused) "Resume" else "Pause",
                     )
                 }
-                IconButton(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onAction(LogcatUiAction.ClearLogs)
-                    },
-                    shapes = IconButtonDefaults.shapes(),
-                ) {
-                    Icon(
-                        imageVector = AppIcons.Outlined.DeleteOutline,
-                        contentDescription = "Clear Logs",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
                 LogcatOverflowMenu(
                     onCopyLogs = { onAction(LogcatUiAction.CopyLogs) },
                     onShareLogs = { onAction(LogcatUiAction.ShareLogs) },
                     onRefreshLogs = { onAction(LogcatUiAction.RefreshLogs) },
+                    onClearLogs = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onAction(LogcatUiAction.ClearLogs)
+                    },
                 )
             },
             colors = TopAppBarDefaults.topAppBarColors(

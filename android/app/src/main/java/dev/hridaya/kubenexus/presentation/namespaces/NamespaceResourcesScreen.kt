@@ -29,6 +29,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
+import dev.hridaya.kubenexus.presentation.common.components.itemMotion
 import dev.hridaya.kubenexus.presentation.home.components.AccordionHeader
 import dev.hridaya.kubenexus.presentation.home.components.ResourcePreferenceCard
 import dev.hridaya.kubenexus.presentation.home.components.accordionSegments
@@ -158,17 +159,19 @@ fun NamespaceResourcesScreen(
                         val isOpen = key in expanded
                         val segment = segments.getValue(key)
                         item(key = "section/$key", contentType = "section") {
-                            AccordionHeader(
-                                title = section.presentation.title,
-                                subtitle = if (section.rows.size == 1) "1 object" else "${section.rows.size} objects",
-                                expanded = isOpen,
-                                onClick = {
-                                    expanded = if (isOpen) expanded - key else expanded + key
-                                },
-                                shapes = segment.shapes(),
-                                icon = section.presentation.icon,
-                                modifier = Modifier.padding(top = if (segment.index == 0) 6.dp else 0.dp),
-                            )
+                            Box(itemMotion()) {
+                                AccordionHeader(
+                                    title = section.presentation.title,
+                                    subtitle = if (section.rows.size == 1) "1 object" else "${section.rows.size} objects",
+                                    expanded = isOpen,
+                                    onClick = {
+                                        expanded = if (isOpen) expanded - key else expanded + key
+                                    },
+                                    shapes = segment.shapes(),
+                                    icon = section.presentation.icon,
+                                    modifier = Modifier.padding(top = if (segment.index == 0) 6.dp else 0.dp),
+                                )
+                            }
                         }
                         if (isOpen) {
                             itemsIndexed(
@@ -176,13 +179,15 @@ fun NamespaceResourcesScreen(
                                 key = { _, row -> "$key/${row.id}" },
                                 contentType = { _, _ -> "object" },
                             ) { index, row ->
-                                ResourcePreferenceCard(
-                                    title = row.name,
-                                    subtitle = row.summaryLine(),
-                                    icon = null,
-                                    onClick = { onOpenObject(section, row) },
-                                    shapes = segment.shapes(child = index),
-                                )
+                                Box(itemMotion()) {
+                                    ResourcePreferenceCard(
+                                        title = row.name,
+                                        subtitle = row.summaryLine(),
+                                        icon = null,
+                                        onClick = { onOpenObject(section, row) },
+                                        shapes = segment.shapes(child = index),
+                                    )
+                                }
                             }
                         }
                     }

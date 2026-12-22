@@ -65,7 +65,7 @@ fun EmptyClustersView(modifier: Modifier = Modifier, onAddClusterClick: (() -> U
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "There are no kubeconfigs or clusters configured.\nTap the + button to add your Kubernetes cluster.",
+                text = "There are no kubeconfigs or clusters configured.\nAdd your Kubernetes cluster to get started.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

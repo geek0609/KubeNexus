@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.pods.detail.components
+package dev.hridaya.kubenexus.presentation.common.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Spacer
@@ -16,12 +16,15 @@ import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 @Composable
-internal fun DeletePodButton(
+internal fun DeleteResourceButton(
+    text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     OutlinedButton(
         onClick = onClick,
+        enabled = enabled,
         colors = ButtonDefaults.outlinedButtonColors(
             contentColor = MaterialTheme.colorScheme.error,
         ),
@@ -40,7 +43,7 @@ internal fun DeletePodButton(
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = "Delete Pod",
+            text = text,
             style = MaterialTheme.typography.labelLargeEmphasized,
         )
     }

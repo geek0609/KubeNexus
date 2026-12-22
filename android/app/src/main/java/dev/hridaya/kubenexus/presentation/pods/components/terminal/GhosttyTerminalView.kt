@@ -2,6 +2,11 @@ package dev.hridaya.kubenexus.presentation.pods.components.terminal
 
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -24,10 +29,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -36,6 +43,7 @@ import dev.hridaya.kubenexus.presentation.common.HandleBack
 import dev.hridaya.kubenexus.presentation.common.share.ClipboardHelper
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailUiAction
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailUiState
+import dev.hridaya.kubenexus.presentation.pods.detail.components.ContainerPicker
 
 @Composable
 fun GhosttyTerminalView(
@@ -83,10 +91,54 @@ fun GhosttyTerminalView(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
             .imePadding(),
     ) {
-        TerminalTargetBar(uiState = uiState, onAction = onAction)
+        val containers = (uiState.podDetails?.initContainers.orEmpty() +
+                uiState.podDetails?.containers.orEmpty()).distinctBy { it.name }
+        if (containers.size > 1) {
+            ContainerPicker(
+                containers = containers,
+                selected = uiState.selectedContainer,
+                onSelect = { onAction(PodDetailUiAction.SelectContainer(it)) },
+            )
+        }
+
+        val pasteClipboard = {
+            val clipboard =
+                context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            val clip = clipboard.primaryClip
+            if (clip != null && clip.itemCount > 0) {
+                val pasteText = clip.getItemAt(0).text?.toString().orEmpty()
+                if (pasteText.isNotEmpty()) {
+                    engine.sendPaste(pasteText)
+                }
+            }
+        }
+
+        val copyTerminal = {
+        val snap = snapshot
+        if (snap != null) {
+            val selectionRange =
+                terminalSelection?.normalized(snap.cols * snap.rows)
+            val copiedText = if (selectionRange != null) {
+                extractSelectionText(snap, selectionRange)
+            } else {
+                extractSelectionText(
+                    snap,
+                    0 until (snap.cols * snap.rows)
+                )
+            }
+            if (!copiedText.isNullOrBlank()) {
+                ClipboardHelper.copy(
+                    context,
+                    "Terminal Output",
+                    copiedText,
+                    sensitive = true
+                )
+            }
+        }
+        }
 
         // Pure pitch black terminal box
         Surface(
@@ -95,69 +147,12 @@ fun GhosttyTerminalView(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .then(if (uiState.isTerminalActive) Modifier.keepScreenOn() else Modifier)
                 .border(1.dp, GhosttyBorder, MaterialTheme.shapes.large)
                 .clip(MaterialTheme.shapes.large),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                TerminalHeaderBar(
-                    uiState = uiState,
-                    snapshot = snapshot,
-                    isImeVisible = isImeVisible,
-                    onToggleKeyboard = {
-                        if (isImeVisible) {
-                            focusManager.clearFocus(force = true)
-                            keyboardController?.hide()
-                        } else {
-                            focusRequester.requestFocus()
-                            keyboardController?.show()
-                        }
-                    },
-                    onSelectAll = {
-                        val snap = snapshot
-                        if (snap != null && snap.cols > 0 && snap.rows > 0) {
-                            terminalSelection =
-                                TerminalSelection(0, (snap.cols * snap.rows) - 1)
-                        }
-                    },
-                    onCopy = {
-                        val snap = snapshot
-                        if (snap != null) {
-                            val selectionRange =
-                                terminalSelection?.normalized(snap.cols * snap.rows)
-                            val copiedText = if (selectionRange != null) {
-                                extractSelectionText(snap, selectionRange)
-                            } else {
-                                extractSelectionText(
-                                    snap,
-                                    0 until (snap.cols * snap.rows)
-                                )
-                            }
-                            if (!copiedText.isNullOrBlank()) {
-                                ClipboardHelper.copy(
-                                    context,
-                                    "Terminal Output",
-                                    copiedText,
-                                    sensitive = true
-                                )
-                            }
-                        }
-                    },
-                    onPaste = {
-                        val clipboard =
-                            context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        val clip = clipboard.primaryClip
-                        if (clip != null && clip.itemCount > 0) {
-                            val pasteText = clip.getItemAt(0).text?.toString().orEmpty()
-                            if (pasteText.isNotEmpty()) {
-                                engine.sendPaste(pasteText)
-                            }
-                        }
-                    },
-                    onClear = {
-                        onAction(PodDetailUiAction.ClearTerminal)
-                        terminalSelection = null
-                    },
-                )
+                TerminalHeaderBar(uiState = uiState)
 
                 // Render TerminalCanvas & selection controls
                 Box(
@@ -220,7 +215,45 @@ fun GhosttyTerminalView(
                                     keyboardController?.show()
                                 }
                             },
-                            modifier = Modifier.fillMaxSize(),
+                            // The grid ends above the toolbar, so it never hides the prompt.
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(bottom = if (isImeVisible) 0.dp else TOOLBAR_CLEARANCE),
+                        )
+                    }
+
+                    this@Column.AnimatedVisibility(
+                        visible = !isImeVisible,
+                        enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                                slideInVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { it },
+                        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                                slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { it },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 8.dp),
+                    ) {
+                        TerminalToolbar(
+                            isActive = uiState.isTerminalActive,
+                            canAttach = uiState.isContainerAttachable,
+                            onAttach = { onAction(PodDetailUiAction.StartInteractiveTerminal()) },
+                            onDisconnect = { onAction(PodDetailUiAction.StopInteractiveTerminal) },
+                            onShowKeyboard = {
+                                focusRequester.requestFocus()
+                                keyboardController?.show()
+                            },
+                            onCopy = copyTerminal,
+                            onPaste = pasteClipboard,
+                            onSelectAll = {
+                                val snap = snapshot
+                                if (snap != null && snap.cols > 0 && snap.rows > 0) {
+                                    terminalSelection =
+                                        TerminalSelection(0, (snap.cols * snap.rows) - 1)
+                                }
+                            },
+                            onClear = {
+                                onAction(PodDetailUiAction.ClearTerminal)
+                                terminalSelection = null
+                            },
                         )
                     }
                 }
@@ -234,6 +267,12 @@ fun GhosttyTerminalView(
             focusRequester = focusRequester,
             modifiers = modifiers,
             onModifiersChange = { modifiers = it },
+            // The toolbar is hidden while the keyboard is up, and closing it would resize the grid
+            // under the selection.
+            onCopy = if (isImeVisible && terminalSelection != null) copyTerminal else null,
+            onPaste = if (isImeVisible) pasteClipboard else null,
         )
     }
 }
+
+private val TOOLBAR_CLEARANCE = 80.dp

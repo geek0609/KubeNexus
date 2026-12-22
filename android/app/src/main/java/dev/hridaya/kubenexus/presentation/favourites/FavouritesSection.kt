@@ -422,7 +422,7 @@ private fun EditFavouritesSheet(
         ) {
             Text(
                 text = "Edit favourites",
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 8.dp),
             )

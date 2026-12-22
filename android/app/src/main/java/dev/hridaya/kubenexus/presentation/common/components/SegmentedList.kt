@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun segmentedListItemColors(): ListItemColors = ListItemDefaults.segmentedColors(
-    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
 )
 
 @Composable
@@ -33,7 +33,7 @@ fun segmentedShape(index: Int, count: Int): Shape =
 fun <T> SegmentedColumn(
     items: List<T>,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     row: @Composable (T) -> Unit,
 ) {
     Column(

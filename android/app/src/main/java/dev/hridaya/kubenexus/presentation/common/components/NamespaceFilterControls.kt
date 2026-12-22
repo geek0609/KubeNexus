@@ -1,6 +1,7 @@
 package dev.hridaya.kubenexus.presentation.common.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -24,6 +25,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.hridaya.kubenexus.presentation.common.components.itemMotion
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
@@ -113,18 +115,22 @@ fun NamespaceChipRow(
         modifier = modifier.fillMaxWidth(),
     ) {
         item(key = ALL_CHIP_KEY, contentType = "all") {
-            NamespaceChip(
-                label = "All",
-                isSelected = selected.isEmpty(),
-                onClick = onClearSelection
-            )
+            Box(itemMotion()) {
+                NamespaceChip(
+                    label = "All",
+                    isSelected = selected.isEmpty(),
+                    onClick = onClearSelection
+                )
+            }
         }
         items(chips, key = { it }, contentType = { "namespace" }) { namespace ->
-            NamespaceChip(
-                label = namespace,
-                isSelected = namespace in selected,
-                onClick = { onToggleNamespace(namespace) },
-            )
+            Box(itemMotion()) {
+                NamespaceChip(
+                    label = namespace,
+                    isSelected = namespace in selected,
+                    onClick = { onToggleNamespace(namespace) },
+                )
+            }
         }
     }
 }

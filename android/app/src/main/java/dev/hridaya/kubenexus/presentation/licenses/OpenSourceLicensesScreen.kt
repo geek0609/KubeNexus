@@ -103,31 +103,30 @@ fun OpenSourceLicensesScreen(
         val libraries = libraries
         if (libraries == null) {
             BoxedLoading(Modifier.padding(innerPadding))
-            return@Scaffold
+        } else {
+            LibrariesContainer(
+                libraries = libraries,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding.excludingBottom()),
+                contentPadding = PaddingValues(bottom = 24.dp + innerPadding.calculateBottomPadding()),
+                variant = LibrariesVariant.Refined,
+                density = LibrariesDensity.Compact,
+                detailMode = LibraryDetailMode.Sheet,
+                actionMode = LibraryActionMode.Links,
+                licenseDialogConfirmText = "Close",
+                header = {
+                    item {
+                        KubeNexusOwnLicenseHeader()
+                    }
+                },
+                footer = {
+                    item {
+                        AttributionFooter()
+                    }
+                },
+            )
         }
-
-        LibrariesContainer(
-            libraries = libraries,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding.excludingBottom()),
-            contentPadding = PaddingValues(bottom = 24.dp + innerPadding.calculateBottomPadding()),
-            variant = LibrariesVariant.Refined,
-            density = LibrariesDensity.Compact,
-            detailMode = LibraryDetailMode.Sheet,
-            actionMode = LibraryActionMode.Links,
-            licenseDialogConfirmText = "Close",
-            header = {
-                item {
-                    KubeNexusOwnLicenseHeader()
-                }
-            },
-            footer = {
-                item {
-                    AttributionFooter()
-                }
-            },
-        )
     }
 }
 

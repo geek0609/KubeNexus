@@ -196,10 +196,10 @@ private fun Section(
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
-            verticalAlignment = Alignment.Top,
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 32.dp)
+                .heightIn(min = 48.dp)
                 .clip(MaterialTheme.shapes.small)
                 .clickable(role = Role.Button) { expanded = !expanded },
         ) {
@@ -208,7 +208,7 @@ private fun Section(
                 contentDescription = if (expanded) "Collapse $label" else "Expand $label",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
-                    .offset(x = (-3).dp, y = 6.dp)
+                    .offset(x = (-3).dp)
                     .size(20.dp)
                     .graphicsLayer { rotationZ = rotation.value },
             )
