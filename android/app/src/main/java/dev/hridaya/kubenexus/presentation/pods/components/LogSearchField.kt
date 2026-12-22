@@ -31,6 +31,7 @@ internal fun LogSearchField(
             )
         },
         singleLine = true,
+        shape = OutlinedTextFieldDefaults.roundedShape,
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = TerminalText,
             unfocusedTextColor = TerminalText,

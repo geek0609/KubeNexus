@@ -32,9 +32,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,11 +53,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
+import dev.hridaya.kubenexus.presentation.common.components.AppTextField
 import dev.hridaya.kubenexus.presentation.common.components.ChangeReviewSheet
 import dev.hridaya.kubenexus.presentation.common.components.ErrorBanner
 import dev.hridaya.kubenexus.presentation.common.components.NamespacePicker
-import dev.hridaya.kubenexus.presentation.common.components.rememberSyncedTextFieldState
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
+import dev.hridaya.kubenexus.presentation.common.components.rememberSyncedTextFieldState
 import dev.hridaya.kubenexus.ui.theme.appBarColors
 
 @Composable
@@ -188,7 +191,7 @@ private fun EditorForm(
         }
 
         val nameError = uiState.fieldErrors["name"]
-        OutlinedTextField(
+        AppTextField(
             value = uiState.name,
             onValueChange = { onAction(DataObjectEditorUiAction.NameChanged(it)) },
             label = { Text("Name") },
@@ -200,7 +203,7 @@ private fun EditorForm(
         )
 
         if (uiState.isEdit) {
-            OutlinedTextField(
+            AppTextField(
                 value = uiState.namespace,
                 onValueChange = {},
                 label = { Text("Namespace") },
@@ -219,7 +222,7 @@ private fun EditorForm(
         }
 
         if (uiState.sensitive) {
-            OutlinedTextField(
+            AppTextField(
                 value = uiState.type,
                 onValueChange = { onAction(DataObjectEditorUiAction.TypeChanged(it)) },
                 label = { Text("Type") },
@@ -296,7 +299,7 @@ private fun EntryCard(
                     Icon(Icons.Outlined.DeleteOutline, contentDescription = "Remove ${entry.key}")
                 }
             }
-            OutlinedTextField(
+            AppTextField(
                 value = entry.key,
                 onValueChange = { onAction(DataObjectEditorUiAction.KeyChanged(entry.id, it)) },
                 label = { Text("Key") },
@@ -324,6 +327,9 @@ private fun EntryCard(
             if (sensitive && !revealed) {
                 OutlinedSecureTextField(
                     state = valueState,
+                    labelPosition = TextFieldLabelPosition.Inside(),
+                    shape = OutlinedTextFieldDefaults.roundedShape,
+                    colors = OutlinedTextFieldDefaults.tonalColors(),
                     label = { Text("Value") },
                     textStyle = valueStyle,
                     trailingIcon = revealToggle,
@@ -332,6 +338,9 @@ private fun EntryCard(
             } else {
                 OutlinedTextField(
                     state = valueState,
+                    labelPosition = TextFieldLabelPosition.Inside(),
+                    shape = OutlinedTextFieldDefaults.roundedShape,
+                    colors = OutlinedTextFieldDefaults.tonalColors(),
                     label = { Text("Value") },
                     textStyle = valueStyle,
                     lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2),

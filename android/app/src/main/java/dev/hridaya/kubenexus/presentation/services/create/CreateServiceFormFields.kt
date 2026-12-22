@@ -9,13 +9,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.ServiceDraft
+import dev.hridaya.kubenexus.presentation.common.components.AppTextField
 import dev.hridaya.kubenexus.presentation.common.components.ErrorBanner
 import dev.hridaya.kubenexus.presentation.common.components.NamespacePicker
 import dev.hridaya.kubenexus.presentation.common.components.SingleChoiceButtonGroup
@@ -41,7 +41,7 @@ internal fun CreateServiceFormFields(
         }
 
         val nameError = uiState.fieldErrors["name"]
-        OutlinedTextField(
+        AppTextField(
             value = uiState.name,
             onValueChange = { onAction(CreateServiceUiAction.NameChanged(it)) },
             label = { Text(text = "Name") },
@@ -63,7 +63,7 @@ internal fun CreateServiceFormFields(
         )
 
         val selectorAppError = uiState.fieldErrors["selectorApp"]
-        OutlinedTextField(
+        AppTextField(
             value = uiState.selectorApp,
             onValueChange = { onAction(CreateServiceUiAction.SelectorAppChanged(it)) },
             label = { Text(text = "Selector (app label)") },
@@ -93,7 +93,7 @@ internal fun CreateServiceFormFields(
             modifier = Modifier.fillMaxWidth(),
         ) {
             val portError = uiState.fieldErrors["port"]
-            OutlinedTextField(
+            AppTextField(
                 value = uiState.port,
                 onValueChange = { onAction(CreateServiceUiAction.PortChanged(it)) },
                 label = { Text(text = "Port") },
@@ -107,7 +107,7 @@ internal fun CreateServiceFormFields(
             )
 
             val targetPortError = uiState.fieldErrors["targetPort"]
-            OutlinedTextField(
+            AppTextField(
                 value = uiState.targetPort,
                 onValueChange = { onAction(CreateServiceUiAction.TargetPortChanged(it)) },
                 label = { Text(text = "Target port") },

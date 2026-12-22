@@ -31,7 +31,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
@@ -48,6 +47,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
+import dev.hridaya.kubenexus.presentation.common.components.AppTextField
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -140,20 +140,19 @@ fun AddClusterBottomSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            OutlinedTextField(
+            AppTextField(
                 value = customClusterName,
                 onValueChange = onClusterNameChanged,
                 label = { Text("Cluster Alias / Name (Optional)") },
                 placeholder = { Text("e.g. Production US-East") },
                 singleLine = true,
                 enabled = !isConnecting,
-                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            OutlinedTextField(
+            AppTextField(
                 value = kubeconfigInput,
                 onValueChange = onKubeconfigChanged,
                 label = { Text("Kubeconfig (YAML)") },
@@ -186,7 +185,6 @@ fun AddClusterBottomSheet(
                 minLines = 7,
                 maxLines = 14,
                 enabled = !isConnecting,
-                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -283,14 +281,14 @@ private fun AddClusterBottomSheetPreview() {
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                OutlinedTextField(
+                AppTextField(
                     value = "Production US-East",
                     onValueChange = {},
                     label = { Text("Cluster Alias / Name (Optional)") },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
+                AppTextField(
                     value = "apiVersion: v1\nkind: Config\nclusters: []",
                     onValueChange = {},
                     label = { Text("Kubeconfig (YAML)") },

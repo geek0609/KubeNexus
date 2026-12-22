@@ -22,7 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -73,7 +72,7 @@ fun NamespacePicker(
         onExpandedChange = { expanded = it },
         modifier = modifier.fillMaxWidth(),
     ) {
-        OutlinedTextField(
+        AppTextField(
             value = query,
             onValueChange = {
                 query = it
@@ -90,7 +89,6 @@ fun NamespacePicker(
                     modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.SecondaryEditable),
                 )
             },
-            colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
             modifier = Modifier
                 .fillMaxWidth()
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
@@ -197,7 +195,7 @@ fun CreateNamespaceDialog(
             )
         },
         text = {
-            OutlinedTextField(
+            AppTextField(
                 value = namespaceName,
                 onValueChange = onNameChanged,
                 label = { Text(text = "Namespace name") },

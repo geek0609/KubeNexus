@@ -8,12 +8,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.hridaya.kubenexus.presentation.common.components.AppTextField
 import dev.hridaya.kubenexus.presentation.common.components.ErrorBanner
 import dev.hridaya.kubenexus.presentation.common.components.NamespacePicker
 import dev.hridaya.kubenexus.presentation.common.components.StepHeader
@@ -38,7 +38,7 @@ internal fun CreatePodFormFields(
         }
 
         val nameError = uiState.fieldErrors["name"]
-        OutlinedTextField(
+        AppTextField(
             value = uiState.name,
             onValueChange = { onAction(CreatePodUiAction.NameChanged(it)) },
             label = { Text(text = "Name") },
@@ -60,7 +60,7 @@ internal fun CreatePodFormFields(
         )
 
         val imageError = uiState.fieldErrors["image"]
-        OutlinedTextField(
+        AppTextField(
             value = uiState.image,
             onValueChange = { onAction(CreatePodUiAction.ImageChanged(it)) },
             label = { Text(text = "Image") },
@@ -74,7 +74,7 @@ internal fun CreatePodFormFields(
         )
 
         val portError = uiState.fieldErrors["containerPort"]
-        OutlinedTextField(
+        AppTextField(
             value = uiState.containerPort,
             onValueChange = { onAction(CreatePodUiAction.ContainerPortChanged(it)) },
             label = { Text(text = "Container port (optional)") },

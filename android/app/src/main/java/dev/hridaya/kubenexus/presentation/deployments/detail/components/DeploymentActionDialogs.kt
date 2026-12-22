@@ -20,7 +20,6 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.hridaya.kubenexus.presentation.common.components.AppTextField
 
 /** Upper bound for the scale dialog, matching the Create Deployment form's limit. */
 private const val MAX_SCALE_REPLICAS = 500
@@ -87,7 +87,7 @@ internal fun ScaleDeploymentDialog(
 
                     Spacer(modifier = Modifier.width(16.dp))
 
-                    OutlinedTextField(
+                    AppTextField(
                         value = currentReplicas.toString(),
                         onValueChange = { input ->
                             val parsed = input.filter { it.isDigit() }.take(4).toIntOrNull()

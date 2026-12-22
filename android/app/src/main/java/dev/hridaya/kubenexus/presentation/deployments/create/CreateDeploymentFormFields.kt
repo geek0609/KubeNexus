@@ -9,13 +9,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.DeploymentDraft
+import dev.hridaya.kubenexus.presentation.common.components.AppTextField
 import dev.hridaya.kubenexus.presentation.common.components.ErrorBanner
 import dev.hridaya.kubenexus.presentation.common.components.NamespacePicker
 import dev.hridaya.kubenexus.presentation.common.components.SingleChoiceButtonGroup
@@ -41,7 +41,7 @@ internal fun CreateDeploymentFormFields(
         }
 
         val nameError = uiState.fieldErrors["name"]
-        OutlinedTextField(
+        AppTextField(
             value = uiState.name,
             onValueChange = { onAction(CreateDeploymentUiAction.NameChanged(it)) },
             label = { Text(text = "Name") },
@@ -63,7 +63,7 @@ internal fun CreateDeploymentFormFields(
         )
 
         val imageError = uiState.fieldErrors["image"]
-        OutlinedTextField(
+        AppTextField(
             value = uiState.image,
             onValueChange = { onAction(CreateDeploymentUiAction.ImageChanged(it)) },
             label = { Text(text = "Image") },
@@ -81,7 +81,7 @@ internal fun CreateDeploymentFormFields(
             modifier = Modifier.fillMaxWidth(),
         ) {
             val replicasError = uiState.fieldErrors["replicas"]
-            OutlinedTextField(
+            AppTextField(
                 value = uiState.replicas,
                 onValueChange = { onAction(CreateDeploymentUiAction.ReplicasChanged(it)) },
                 label = { Text(text = "Replicas") },
@@ -95,7 +95,7 @@ internal fun CreateDeploymentFormFields(
             )
 
             val portError = uiState.fieldErrors["containerPort"]
-            OutlinedTextField(
+            AppTextField(
                 value = uiState.containerPort,
                 onValueChange = { onAction(CreateDeploymentUiAction.ContainerPortChanged(it)) },
                 label = { Text(text = "Container port") },
@@ -124,7 +124,7 @@ internal fun CreateDeploymentFormFields(
 
         if (uiState.serviceType != DeploymentDraft.SERVICE_TYPE_NONE) {
             val servicePortError = uiState.fieldErrors["servicePort"]
-            OutlinedTextField(
+            AppTextField(
                 value = uiState.servicePort,
                 onValueChange = { onAction(CreateDeploymentUiAction.ServicePortChanged(it)) },
                 label = { Text(text = "Service port") },
