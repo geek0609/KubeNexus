@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -183,7 +184,7 @@ class DataObjectEditorViewModelTest {
             advanceUntilIdle()
 
             assertEquals(
-                listOf(FieldChange("data.level", "\"debug\"", "\"info\"")),
+                listOf(FieldChange(listOf("Data", "level"), JsonPrimitive("debug"), JsonPrimitive("info"), "level")),
                 viewModel.uiState.value.review,
             )
             assertTrue(resources.patchCalls.isEmpty())

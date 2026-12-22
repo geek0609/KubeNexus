@@ -6,38 +6,44 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -47,21 +53,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import dev.hridaya.kubenexus.presentation.common.JsonPath
+import dev.hridaya.kubenexus.presentation.common.displayText
+import dev.hridaya.kubenexus.presentation.common.fieldLabel
 import dev.hridaya.kubenexus.presentation.common.modify
+import dev.hridaya.kubenexus.presentation.common.summary
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -70,129 +76,136 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 
+/** What the server will not let change. They stay in the document; only their rows are left out. */
+private val FIXED_PATHS = setOf(
+    listOf("apiVersion"), listOf("kind"), listOf("metadata", "name"), listOf("metadata", "namespace"),
+)
+
+/** Levels that are inset from their parent; deeper ones keep the width. */
+private const val MAX_INSETS = 3
+
+/** A node of the document, with the readable names leading to it. */
+private data class Node(val path: JsonPath, val names: List<String>, val value: JsonElement) {
+    val label: String get() = names.lastOrNull().orEmpty()
+}
+
+private fun Node.children(): List<Node> = when (value) {
+    is JsonObject -> value.map { (childKey, child) ->
+        Node(path + childKey, names + fieldLabel(path.lastOrNull().orEmpty(), childKey), child)
+    }
+
+    is JsonArray -> value.mapIndexed { index, child ->
+        val name = ((child as? JsonObject)?.get("name") as? JsonPrimitive)?.content
+        Node(path + index.toString(), names + (name ?: "$label #${index + 1}"), child)
+    }
+
+    else -> emptyList()
+}.filter { it.path !in FIXED_PATHS }
+
+private class TreeActions(
+    val open: (Node) -> Unit,
+    val add: (Node) -> Unit,
+    val set: (JsonPath, JsonElement?) -> Unit,
+)
+
 /**
- * A JSON object as an accordion of boxed sections: every object or list opens to its own box,
- * and every other value is a key/value row. With [onChange] set each value can be edited and
- * each field removed or added, and the whole new document is handed back; without it the tree
- * is read-only.
+ * A JSON object to edit, read the way the detail screen reads it: a card for every object or
+ * list, and a row for every value that opens to be changed on its own. [onChange] is handed
+ * the whole new document.
  */
 @Composable
 fun JsonTree(
     root: JsonObject,
+    onChange: (JsonObject) -> Unit,
     modifier: Modifier = Modifier,
-    onChange: ((JsonObject) -> Unit)? = null,
 ) {
-    // One edit function for the life of the tree, so a keystroke does not hand every node a new
-    // lambda and force the whole tree to recompose; only the nodes on the changed path do.
     val latestRoot by rememberUpdatedState(root)
     val latestOnChange by rememberUpdatedState(onChange)
-    val edit: JsonEdit? = if (onChange == null) {
-        null
-    } else {
-        remember<JsonEdit> {
-            { path, change -> (latestRoot.modify(path, change) as? JsonObject)?.let { latestOnChange?.invoke(it) } }
+    // Kept only while composed: the text being edited must never reach saved state.
+    var editing by remember { mutableStateOf<Node?>(null) }
+    var addingTo by remember { mutableStateOf<Node?>(null) }
+    val actions = remember {
+        TreeActions(
+            open = { editing = it },
+            add = { addingTo = it },
+            set = { path, new ->
+                (latestRoot.modify(path) { new } as? JsonObject)?.let { latestOnChange(it) }
+            },
+        )
+    }
+
+    val top = Node(emptyList(), emptyList(), root)
+    val (sections, plain) = top.children().partition { it.value is JsonObject || it.value is JsonArray }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier.fillMaxWidth()) {
+        if (plain.isNotEmpty()) {
+            TreeCard { plain.forEach { key(it.label) { ValueRow(it, actions) } } }
+        }
+        sections.forEach { section ->
+            key(section.path) { TreeCard { Section(section, actions) } }
+        }
+        TextButton(onClick = { addingTo = top }, shapes = ButtonDefaults.shapes()) {
+            Icon(AppIcons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text("Add section or field", modifier = Modifier.padding(start = 6.dp))
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.fillMaxWidth()) {
-        Children(value = root, path = NodePath(emptyList()), edit = edit)
+
+    editing?.let { node ->
+        EditValueDialog(
+            node = node,
+            onDismiss = { editing = null },
+            onDone = { new ->
+                editing = null
+                if (new != node.value) actions.set(node.path, new)
+            },
+            onRemove = {
+                editing = null
+                actions.set(node.path, null)
+            },
+        )
     }
-}
-
-/** A node's place in the tree, compared by value so an unchanged node can be skipped on recomposition. */
-@Immutable
-private data class NodePath(val steps: JsonPath) {
-    operator fun plus(step: String) = NodePath(steps + step)
-}
-
-private typealias JsonEdit = (path: JsonPath, change: (JsonElement) -> JsonElement?) -> Unit
-
-@Composable
-private fun Children(value: JsonElement, path: NodePath, edit: JsonEdit?) {
-    val entries = when (value) {
-        is JsonObject -> value.entries.map { it.key to it.value }
-        is JsonArray -> value.mapIndexed { index, item -> index.toString() to item }
-        else -> emptyList()
-    }
-    entries.forEach { (key, child) ->
-        key(key) {
-            val label = if (value is JsonArray) "[$key]" else key
-            JsonNode(
-                label = label,
-                value = child,
-                path = path + key,
-                edit = edit,
-                onRemove = edit?.let { { it((path + key).steps) { null } } },
-            )
-        }
-    }
-    if (edit != null) AddEntry(container = value, onAdd = { key, added ->
-        edit(path.steps) { container ->
-            when (container) {
-                is JsonObject -> JsonObject(container + (key to added))
-                is JsonArray -> JsonArray(container + added)
-                else -> container
-            }
-        }
-    })
-}
-
-@Composable
-private fun JsonNode(
-    label: String,
-    value: JsonElement,
-    path: NodePath,
-    edit: JsonEdit?,
-    onRemove: (() -> Unit)?,
-) {
-    when (value) {
-        is JsonObject, is JsonArray -> Section(label, value, path, edit, onRemove)
-        is JsonPrimitive -> if (edit == null) {
-            MetadataKeyValueRow(key = label, value = if (value is JsonNull) "null" else value.content)
-        } else {
-            PrimitiveEditor(label, value, onValue = { new -> edit(path.steps) { new } }, onRemove = onRemove)
-        }
+    addingTo?.let { node ->
+        AddEntryDialog(
+            existingKeys = (node.value as? JsonObject)?.keys,
+            onDismiss = { addingTo = null },
+            onAdd = { name, added ->
+                addingTo = null
+                val new = when (val container = node.value) {
+                    is JsonObject -> JsonObject(container + (name to added))
+                    is JsonArray -> JsonArray(container + added)
+                    else -> container
+                }
+                if (node.path.isEmpty()) latestOnChange(new as JsonObject) else actions.set(node.path, new)
+            },
+        )
     }
 }
 
 @Composable
-private fun Section(
-    label: String,
-    value: JsonElement,
-    path: NodePath,
-    edit: JsonEdit?,
-    onRemove: (() -> Unit)?,
-) {
-    var expanded by rememberSaveable(path.steps.joinToString("/")) { mutableStateOf(path.steps.size <= 1) }
-    val rotation = animateFloatAsState(
+private fun TreeCard(content: @Composable () -> Unit) {
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(vertical = 8.dp)) { content() }
+    }
+}
+
+@Composable
+private fun Section(node: Node, actions: TreeActions) {
+    // Inside a container the inset already supplies the rest, so text and buttons line up
+    // with the rows around it.
+    val nested = node.path.size > 1
+    var expanded by rememberSaveable(node.path.joinToString("/")) {
+        mutableStateOf(node.path.size <= 1)
+    }
+    var menuOpen by remember { mutableStateOf(false) }
+    val rotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "jsonSectionChevron",
     )
-    val count = if (value is JsonObject) value.size else (value as JsonArray).size
-    val brackets = if (value is JsonObject) "{$count}" else "[$count]"
-
-    val title = buildAnnotatedString {
-        append(label)
-        withStyle(
-            SpanStyle(
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Normal,
-                fontSize = MaterialTheme.typography.labelSmall.fontSize,
-            ),
-        ) { append("  $brackets") }
-    }
-    val body: @Composable () -> Unit = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (count == 0 && edit == null) {
-                Text(
-                    text = "Empty",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Children(value = value, path = path, edit = edit)
-        }
-    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -200,29 +213,88 @@ private fun Section(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .clip(MaterialTheme.shapes.small)
-                .clickable(role = Role.Button) { expanded = !expanded },
+                .clickable(role = Role.Button) { expanded = !expanded }
+                .padding(start = if (nested) 8.dp else 16.dp, end = if (nested) 4.dp else 12.dp),
         ) {
-            Icon(
-                imageVector = AppIcons.Filled.KeyboardArrowDown,
-                contentDescription = if (expanded) "Collapse $label" else "Expand $label",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .offset(x = (-3).dp)
-                    .size(20.dp)
-                    .graphicsLayer { rotationZ = rotation.value },
-            )
-            Spacer(Modifier.width(1.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMediumEmphasized,
-                fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.primary,
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(vertical = 6.dp),
+                    .padding(vertical = 8.dp),
+            ) {
+                Text(
+                    text = node.label,
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.semantics { heading() },
+                )
+                // Says what is inside, so a section need not be opened to find out.
+                if (!expanded) {
+                    Text(
+                        text = node.value.summary(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            val leading = ButtonGroupDefaults.connectedLeadingButtonShapes()
+            val trailing = ButtonGroupDefaults.connectedTrailingButtonShapes()
+            // Wide enough that no touch-target padding splits the pair.
+            val segment = Modifier.size(width = 48.dp, height = 32.dp)
+            val segmentColors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (onRemove != null) RemoveButton(label, onRemove)
+            Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+                FilledTonalIconButton(
+                    onClick = { expanded = !expanded },
+                    shapes = IconButtonShapes(leading.shape, leading.pressedShape),
+                    modifier = segment,
+                    colors = segmentColors,
+                ) {
+                    Icon(
+                        imageVector = AppIcons.Filled.KeyboardArrowDown,
+                        contentDescription = if (expanded) "Collapse ${node.label}" else "Expand ${node.label}",
+                        modifier = Modifier
+                            .size(20.dp)
+                            .rotate(rotation),
+                    )
+                }
+                Box {
+                    FilledTonalIconButton(
+                        onClick = { menuOpen = true },
+                        shapes = IconButtonShapes(trailing.shape, trailing.pressedShape),
+                        modifier = segment,
+                        colors = segmentColors,
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.Outlined.MoreVert,
+                            contentDescription = "Options for ${node.label}",
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(if (node.value is JsonObject) "Add field" else "Add item") },
+                            onClick = {
+                                menuOpen = false
+                                expanded = true
+                                actions.add(node)
+                            },
+                        )
+                        // The server puts metadata back, so offering to remove it would mislead.
+                        if (node.path != listOf("metadata")) {
+                            DropdownMenuItem(
+                                text = { Text("Remove") },
+                                onClick = {
+                                    menuOpen = false
+                                    actions.set(node.path, null)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
         }
         AnimatedVisibility(
             visible = expanded,
@@ -231,118 +303,172 @@ private fun Section(
             exit = shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
                     fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
         ) {
-            if (path.steps.size == 1) {
-                Surface(
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) { body() }
-                }
-            } else {
-                // Drawn behind the content instead of measured: an intrinsic-height row would
-                // measure its children twice per level, which is exponential in the depth.
-                val guide = MaterialTheme.colorScheme.outlineVariant
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 9.dp, top = 4.dp)
-                        .drawBehind {
-                            drawRoundRect(
-                                color = guide,
-                                size = Size(2.dp.toPx(), size.height),
-                                cornerRadius = CornerRadius(1.dp.toPx()),
-                            )
+            Column {
+                val children = node.children()
+                children.forEachIndexed { index, child ->
+                    key(child.path.last()) {
+                        if (child.isContainer) {
+                            // Neighbouring entries sit together as one segmented group.
+                            val before = children.take(index).takeLastWhile { it.isContainer }.size
+                            val after = children.drop(index + 1).takeWhile { it.isContainer }.size
+                            NestedSection(child, actions, position = before, count = before + 1 + after)
+                        } else {
+                            ValueRow(child, actions)
                         }
-                        .padding(start = 10.dp),
-                ) { body() }
+                    }
+                }
             }
         }
     }
 }
 
+private val Node.isContainer: Boolean
+    get() = value is JsonObject || value is JsonArray
+
+/** A section inside another, in its own accordion container. */
 @Composable
-private fun RemoveButton(label: String, onRemove: () -> Unit) {
-    IconButton(onClick = onRemove, shapes = IconButtonDefaults.shapes()) {
-        Icon(
-            imageVector = AppIcons.Outlined.DeleteOutline,
-            contentDescription = "Remove $label",
-            modifier = Modifier.size(18.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun NestedSection(node: Node, actions: TreeActions, position: Int, count: Int) {
+    val inset = if (node.path.size <= MAX_INSETS + 1) 8.dp else 0.dp
+    Surface(
+        shape = ListItemDefaults.segmentedShapes(index = position, count = count).shape,
+        // Alternates, so a container stands out from the one holding it.
+        color = if (node.path.size % 2 == 0) {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = inset)
+            .padding(top = if (position == 0) 4.dp else ListItemDefaults.SegmentedGap)
+            .padding(bottom = if (position == count - 1) 4.dp else 0.dp),
+    ) {
+        Section(node, actions)
     }
 }
 
 @Composable
-private fun PrimitiveEditor(
-    label: String,
-    value: JsonPrimitive,
-    onValue: (JsonElement) -> Unit,
-    onRemove: (() -> Unit)?,
+private fun ValueRow(node: Node, actions: TreeActions) {
+    val value = node.value as JsonPrimitive
+    val checked = value.booleanOrNull.takeUnless { value.isString }
+    ListItem(
+        // A yes/no value is shown by its buttons, so the name is all the text it needs.
+        overlineContent = if (checked == null) {
+            { Text(node.label) }
+        } else {
+            null
+        },
+        trailingContent = checked?.let {
+            {
+                SingleChoiceButtonGroup(
+                    options = listOf(true, false),
+                    selected = it,
+                    label = Boolean::toString,
+                    onSelect = { new -> actions.set(node.path, JsonPrimitive(new)) },
+                    buttonSize = ToggleButtonSize.ExtraSmall,
+                    modifier = Modifier.width(144.dp),
+                )
+            }
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.clickable(role = Role.Button) { actions.open(node) },
+    ) {
+        Text(
+            text = if (checked == null) value.displayText() else node.label,
+            style = MaterialTheme.typography.bodyMedium,
+            fontFamily = if (checked == null) FontFamily.Monospace else null,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Changes one value. Nothing reaches the document until Done. */
+@Composable
+private fun EditValueDialog(
+    node: Node,
+    onDismiss: () -> Unit,
+    onDone: (JsonElement) -> Unit,
+    onRemove: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Column(modifier = Modifier.weight(1f)) {
-            when {
-                value is JsonNull -> FieldBox(label) {
+    val value = node.value as JsonPrimitive
+    val initial = if (value is JsonNull) "" else value.content
+    var text by remember(node.path) { mutableStateOf(initial) }
+    val isNumber = !value.isString && value !is JsonNull && value.booleanOrNull == null
+    val editable = value.isString || isNumber
+    // Text left as it was keeps the original element, so a number is never reformatted.
+    val result = when {
+        text == initial -> value
+        value.isString -> JsonPrimitive(text)
+        else -> parseNumber(text)
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        // A stray tap must not throw away what has been typed.
+        properties = DialogProperties(dismissOnClickOutside = false),
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Edit value",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onRemove, shapes = IconButtonDefaults.shapes()) {
+                    Icon(
+                        imageVector = AppIcons.Outlined.DeleteOutline,
+                        contentDescription = "Remove field",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        text = {
+            // The key sits here rather than in the title, which does not scroll.
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                if (node.path.size > 1) {
                     Text(
-                        text = "null",
+                        text = node.path.dropLast(1).joinToString(" \u203a "),
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Monospace,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-
-                value.isString -> AppTextField(
-                    value = value.content,
-                    onValueChange = { onValue(JsonPrimitive(it)) },
-                    label = { Text(label) },
-                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                    modifier = Modifier.fillMaxWidth(),
+                Text(
+                    text = node.label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
-
-                value.booleanOrNull != null -> FieldBox(label) {
-                    Switch(checked = value.booleanOrNull == true, onCheckedChange = { onValue(JsonPrimitive(it)) })
+                Spacer(modifier = Modifier.height(16.dp))
+                if (editable) {
+                    AppTextField(
+                        value = text,
+                        onValueChange = { text = it },
+                        label = { Text("Value") },
+                        isError = result == null,
+                        singleLine = isNumber,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = if (isNumber) KeyboardType.Decimal else KeyboardType.Text,
+                        ),
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    Text(text = value.displayText(), fontFamily = FontFamily.Monospace)
                 }
-
-                else -> NumberField(label, value.content, onValue)
             }
-        }
-        if (onRemove != null) RemoveButton(label, onRemove)
-    }
-}
-
-/** A list item outlined like the text fields around it. */
-@Composable
-private fun FieldBox(label: String, trailing: @Composable () -> Unit) {
-    ListItem(
-        trailingContent = trailing,
-        colors = ListItemDefaults.colors(
-            containerColor = OutlinedTextFieldDefaults.tonalColors().unfocusedContainerColor,
-        ),
-        modifier = Modifier
-            .clip(OutlinedTextFieldDefaults.roundedShape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, OutlinedTextFieldDefaults.roundedShape),
-    ) { Text(label) }
-}
-
-/** Keeps what is typed, and hands on a number only once the text is one. */
-@Composable
-private fun NumberField(label: String, initial: String, onValue: (JsonElement) -> Unit) {
-    var text by remember { mutableStateOf(initial) }
-    AppTextField(
-        value = text,
-        onValueChange = { typed ->
-            text = typed
-            parseNumber(typed)?.let(onValue)
         },
-        label = { Text(label) },
-        isError = parseNumber(text) == null,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-        modifier = Modifier.fillMaxWidth(),
+        confirmButton = {
+            TextButton(
+                onClick = { result?.let(onDone) },
+                enabled = result != null,
+                shapes = ButtonDefaults.shapes(),
+            ) { Text("Done") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text("Cancel") }
+        },
     )
 }
 
@@ -356,31 +482,6 @@ private enum class NewValueType(val label: String, val default: () -> JsonElemen
     Switch("Yes/no", { JsonPrimitive(false) }),
     Object("Object", { JsonObject(emptyMap()) }),
     List("List", { JsonArray(emptyList()) }),
-}
-
-@Composable
-private fun AddEntry(container: JsonElement, onAdd: (key: String, value: JsonElement) -> Unit) {
-    if (container !is JsonObject && container !is JsonArray) return
-    var showing by remember { mutableStateOf(false) }
-    TextButton(
-        onClick = { showing = true },
-        contentPadding = PaddingValues(end = 16.dp),
-        shapes = ButtonDefaults.shapes(),
-    ) {
-        Icon(AppIcons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(if (container is JsonObject) "Add field" else "Add item")
-    }
-    if (showing) {
-        AddEntryDialog(
-            existingKeys = (container as? JsonObject)?.keys,
-            onDismiss = { showing = false },
-            onAdd = { key, value ->
-                showing = false
-                onAdd(key, value)
-            },
-        )
-    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

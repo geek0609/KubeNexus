@@ -11,6 +11,10 @@ data class ManifestEditorUiState(
     val loadFailed: Boolean = false,
     /** Whether the tree differs from what was loaded; saving makes no sense before that. */
     val hasChanges: Boolean = false,
+    val changeCount: Int = 0,
+    val canUndo: Boolean = false,
+    /** The object changed on the cluster under these edits, so only reloading can help. */
+    val isOutdated: Boolean = false,
     val errorMessage: String? = null,
     /** What saving would change, while the user is asked to confirm it. */
     val review: List<FieldChange>? = null,
@@ -19,6 +23,7 @@ data class ManifestEditorUiState(
 sealed interface ManifestEditorUiAction {
     data class Changed(val root: JsonObject) : ManifestEditorUiAction
     data object Save : ManifestEditorUiAction
+    data object Undo : ManifestEditorUiAction
     data object ConfirmReview : ManifestEditorUiAction
     data object DismissReview : ManifestEditorUiAction
     data object DismissError : ManifestEditorUiAction

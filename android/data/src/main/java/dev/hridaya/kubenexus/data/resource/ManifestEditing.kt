@@ -57,13 +57,26 @@ internal object ManifestEditing {
         } catch (e: SerializationException) {
             return invalid("The manifest is not valid JSON: ${e.message?.lineSequence()?.firstOrNull().orEmpty()}")
         }
-        val diff = diff(before, after)
+        val diff = diff(before, keepingHidden(before, after))
         if (diff.isEmpty()) return Result.Success(null)
         val metadata = (diff[METADATA] as? JsonObject).orEmpty()
         val guarded = if (original.resourceVersion.isEmpty()) diff else JsonObject(
             diff + (METADATA to JsonObject(metadata + (RESOURCE_VERSION to JsonPrimitive(original.resourceVersion)))),
         )
         return Result.Success(guarded.toString())
+    }
+
+    /**
+     * [after] with the parts it may not drop wholesale. No metadata means none was edited, and
+     * removing every annotation must delete only the ones shown, not the hidden ones too.
+     */
+    private fun keepingHidden(before: JsonObject, after: JsonObject): JsonObject {
+        val old = before[METADATA] as? JsonObject ?: return after
+        var new = after[METADATA] as? JsonObject ?: old
+        if (ANNOTATIONS in old && ANNOTATIONS !in new) {
+            new = JsonObject(new + (ANNOTATIONS to JsonObject(emptyMap())))
+        }
+        return JsonObject(after + (METADATA to new))
     }
 
     private fun JsonObject?.orEmpty(): JsonObject = this ?: JsonObject(emptyMap())

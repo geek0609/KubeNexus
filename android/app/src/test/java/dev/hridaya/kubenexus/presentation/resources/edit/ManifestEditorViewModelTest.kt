@@ -1,0 +1,103 @@
+package dev.hridaya.kubenexus.presentation.resources.edit
+
+import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
+import dev.hridaya.kubenexus.core.common.result.AppError
+import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.model.resource.EditableManifest
+import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.usecase.GetEditableManifestUseCase
+import dev.hridaya.kubenexus.domain.usecase.UpdateManifestUseCase
+import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/** A save that fails because the object moved on is resent only when nothing shown has changed. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ManifestEditorViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+    private val repository = FakeResourceRepository()
+    private val sent = mutableListOf<String>()
+
+    private fun manifest(replicas: Int, version: String) =
+        Result.Success(EditableManifest("""{"spec":{"replicas":$replicas}}""", version))
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun editor(latest: Result<EditableManifest>): ManifestEditorViewModel {
+        repository.manifestResult = manifest(1, "7")
+        repository.onPatchManifest = { original ->
+            sent += original.resourceVersion
+            if (original.resourceVersion == "7") {
+                repository.manifestResult = latest
+                Result.Error(AppError.Network("conflict"))
+            } else {
+                Result.Success(Unit)
+            }
+        }
+        return ManifestEditorViewModel(
+            kind = ResourceKinds.Jobs,
+            clusterId = "c",
+            namespace = "ns",
+            name = "j",
+            getEditableManifest = GetEditableManifestUseCase(repository),
+            updateManifest = UpdateManifestUseCase(repository),
+            dispatcherProvider = object : DispatcherProvider {
+                override val main: CoroutineDispatcher = dispatcher
+                override val io: CoroutineDispatcher = dispatcher
+                override val default: CoroutineDispatcher = dispatcher
+                override val unconfined: CoroutineDispatcher = dispatcher
+            },
+        )
+    }
+
+    private val edited = Json.parseToJsonElement("""{"spec":{"replicas":3}}""") as JsonObject
+
+    private fun ManifestEditorViewModel.editAndSave() {
+        onAction(ManifestEditorUiAction.Changed(edited))
+        onAction(ManifestEditorUiAction.Save)
+        onAction(ManifestEditorUiAction.ConfirmReview)
+    }
+
+    @Test
+    fun `a newer version that reads the same is saved against`() = runTest(dispatcher) {
+        val viewModel = editor(latest = manifest(1, "8"))
+        advanceUntilIdle()
+
+        viewModel.editAndSave()
+        advanceUntilIdle()
+
+        assertEquals(listOf("7", "8"), sent)
+        assertEquals(null, viewModel.uiState.value.errorMessage)
+    }
+
+    @Test
+    fun `a newer version with other content is never overwritten`() = runTest(dispatcher) {
+        val viewModel = editor(latest = manifest(2, "8"))
+        advanceUntilIdle()
+
+        viewModel.editAndSave()
+        advanceUntilIdle()
+
+        assertEquals(listOf("7"), sent)
+        assertTrue(viewModel.uiState.value.isOutdated)
+        assertEquals(edited, viewModel.uiState.value.root)
+    }
+}

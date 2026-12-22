@@ -176,7 +176,10 @@ class FakeResourceRepository : ResourceRepository {
         name: String,
         original: EditableManifest,
         editedText: String,
-    ): Result<Unit> = patchResult
+    ): Result<Unit> = onPatchManifest(original)
+
+    /** Answers each manifest save; replace it to vary the answer per call. */
+    var onPatchManifest: (EditableManifest) -> Result<Unit> = { patchResult }
 
     /** Why live updates are interrupted, for every observed list. */
     val liveIssue = MutableStateFlow<String?>(null)

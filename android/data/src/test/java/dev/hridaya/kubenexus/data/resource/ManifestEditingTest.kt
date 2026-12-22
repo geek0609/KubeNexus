@@ -68,4 +68,24 @@ class ManifestEditingTest {
         assertTrue(ManifestEditing.patch(editable(), "[1]") is Result.Error)
         assertTrue(ManifestEditing.patch(editable(), "{") is Result.Error)
     }
+
+    @Test
+    fun `removing every annotation keeps the hidden one, and dropping metadata removes nothing`() {
+        val annotated = job.replace("\"annotations\":{", "\"annotations\":{\"x\":\"1\",")
+        val original = (ManifestEditing.editable(annotated) as Result.Success).data
+        val shown = Json.parseToJsonElement(original.text) as JsonObject
+        val metadata = shown.getValue("metadata") as JsonObject
+
+        val edited = JsonObject(shown + ("metadata" to JsonObject(metadata - "annotations")))
+        assertEquals(
+            Result.Success(
+                """{"metadata":{"annotations":{"x":null},"resourceVersion":"7"}}""",
+            ),
+            ManifestEditing.patch(original, edited.toString()),
+        )
+        assertEquals(
+            Result.Success(null),
+            ManifestEditing.patch(original, JsonObject(shown - "metadata").toString()),
+        )
+    }
 }

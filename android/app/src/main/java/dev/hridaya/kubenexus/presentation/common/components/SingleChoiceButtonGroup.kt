@@ -30,6 +30,7 @@ fun <T> SingleChoiceButtonGroup(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     icon: ((T) -> ImageVector)? = null,
+    buttonSize: ToggleButtonSize = ToggleButtonSize.Small,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -40,6 +41,7 @@ fun <T> SingleChoiceButtonGroup(
             ToggleButton(
                 checked = isSelected,
                 onCheckedChange = { onSelect(option) },
+                buttonSize = buttonSize,
                 modifier = Modifier
                     .weight(1f)
                     .semantics { role = Role.RadioButton },

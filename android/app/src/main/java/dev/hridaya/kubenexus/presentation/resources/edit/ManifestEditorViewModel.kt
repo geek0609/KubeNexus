@@ -53,6 +53,7 @@ class ManifestEditorViewModel @AssistedInject constructor(
 
     private var original: EditableManifest? = null
     private var originalRoot: JsonObject = JsonObject(emptyMap())
+    private val history = ArrayDeque<JsonObject>()
 
     private val _uiState = MutableStateFlow(ManifestEditorUiState(kindName = kind.type.kind))
     val uiState: StateFlow<ManifestEditorUiState> = _uiState.asStateFlow()
@@ -66,8 +67,17 @@ class ManifestEditorViewModel @AssistedInject constructor(
 
     fun onAction(action: ManifestEditorUiAction) {
         when (action) {
-            is ManifestEditorUiAction.Changed -> _uiState.update {
-                it.copy(root = action.root, hasChanges = action.root != originalRoot)
+            is ManifestEditorUiAction.Changed -> {
+                val state = _uiState.value
+                // An edit made while saving would be lost when the screen closes.
+                if (!state.isSaving && action.root != state.root) {
+                    history.addLast(state.root)
+                    show(action.root)
+                }
+            }
+
+            ManifestEditorUiAction.Undo -> {
+                if (!_uiState.value.isSaving) history.removeLastOrNull()?.let(::show)
             }
             ManifestEditorUiAction.Save -> review()
             ManifestEditorUiAction.ConfirmReview -> {
@@ -81,16 +91,30 @@ class ManifestEditorViewModel @AssistedInject constructor(
         }
     }
 
+    private fun show(root: JsonObject) {
+        _uiState.update {
+            it.copy(
+                root = root,
+                hasChanges = root != originalRoot,
+                changeCount = diffJson(originalRoot, root).size,
+                canUndo = history.isNotEmpty(),
+            )
+        }
+    }
+
+    private fun parse(manifest: EditableManifest): JsonObject? =
+        try {
+            Json.parseToJsonElement(manifest.text) as? JsonObject
+        } catch (_: SerializationException) {
+            null
+        }
+
     private fun load() {
         _uiState.update { it.copy(isLoading = true, loadFailed = false, errorMessage = null) }
         viewModelScope.launch(dispatcherProvider.main) {
             when (val result = getEditableManifest(clusterId, kind, namespace, name)) {
                 is Result.Success -> {
-                    val root = try {
-                        Json.parseToJsonElement(result.data.text) as? JsonObject
-                    } catch (_: SerializationException) {
-                        null
-                    }
+                    val root = parse(result.data)
                     if (root == null) {
                         _uiState.update {
                             it.copy(isLoading = false, loadFailed = true, errorMessage = "Could not read the ${kind.type.kind}")
@@ -98,7 +122,9 @@ class ManifestEditorViewModel @AssistedInject constructor(
                     } else {
                         original = result.data
                         originalRoot = root
-                        _uiState.update { it.copy(isLoading = false, root = root) }
+                        history.clear()
+                        _uiState.update { it.copy(isLoading = false, isOutdated = false) }
+                        show(root)
                     }
                 }
 
@@ -123,14 +149,37 @@ class ManifestEditorViewModel @AssistedInject constructor(
         if (state.isSaving || state.isLoading || state.loadFailed) return
         _uiState.update { it.copy(isSaving = true, errorMessage = null) }
         viewModelScope.launch(dispatcherProvider.main) {
-            when (val result = updateManifest(clusterId, kind, namespace, name, before, state.root.toString())) {
+            var result = updateManifest(clusterId, kind, namespace, name, before, state.root.toString())
+            var outdated = false
+            if (result is Result.Error) {
+                // A version conflict would fail forever. A newer version that reads the same
+                // only had its status touched, so the edit is still safe to send against it.
+                val latest = (getEditableManifest(clusterId, kind, namespace, name) as? Result.Success)?.data
+                if (latest != null && latest.resourceVersion != before.resourceVersion) {
+                    if (parse(latest) == originalRoot) {
+                        original = latest
+                        result = updateManifest(clusterId, kind, namespace, name, latest, state.root.toString())
+                    } else {
+                        outdated = true
+                    }
+                }
+            }
+            when (val saved = result) {
                 is Result.Success -> {
                     _effects.send(ManifestEditorUiEffect.Saved)
                     _uiState.update { it.copy(isSaving = false) }
                 }
 
                 is Result.Error -> _uiState.update {
-                    it.copy(isSaving = false, errorMessage = result.error.message)
+                    it.copy(
+                        isSaving = false,
+                        isOutdated = outdated,
+                        errorMessage = if (outdated) {
+                            "This ${kind.type.kind} changed on the cluster. Reload to edit the latest version; your edits will be discarded."
+                        } else {
+                            saved.error.message
+                        },
+                    )
                 }
             }
         }
