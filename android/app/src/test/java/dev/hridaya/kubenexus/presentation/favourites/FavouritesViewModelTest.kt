@@ -1,5 +1,6 @@
 package dev.hridaya.kubenexus.presentation.favourites
 
+import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.repository.FavouriteResourcesRepository
 import dev.hridaya.kubenexus.domain.usecase.AddFavouriteResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.MoveFavouriteResourceUseCase
@@ -8,7 +9,6 @@ import dev.hridaya.kubenexus.domain.usecase.RemoveFavouriteResourceUseCase
 import dev.hridaya.kubenexus.presentation.resources.kinds.DeploymentsPresentation
 import dev.hridaya.kubenexus.presentation.resources.kinds.PodsPresentation
 import dev.hridaya.kubenexus.presentation.resources.kinds.ServicesPresentation
-import dev.hridaya.kubenexus.presentation.testing.TestDispatcherProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

@@ -42,12 +42,3 @@ interface KubeconfigEncryptor {
 /** The stored credentials cannot be decrypted on this device. */
 class KubeconfigDecryptionException(message: String, cause: Throwable? = null) :
     IllegalStateException(message, cause)
-
-/**
- * A pass-through no-op encryptor primarily useful as a default fallback or for raw tests.
- */
-object NoOpKubeconfigEncryptor : KubeconfigEncryptor {
-    override fun encrypt(plainText: String): String = plainText
-    override fun decrypt(cipherText: String): String = cipherText
-    override fun isEncrypted(text: String): Boolean = false
-}

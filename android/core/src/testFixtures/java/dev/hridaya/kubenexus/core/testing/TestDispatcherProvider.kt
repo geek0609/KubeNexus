@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.data.testing
+package dev.hridaya.kubenexus.core.testing
 
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import kotlinx.coroutines.CoroutineDispatcher

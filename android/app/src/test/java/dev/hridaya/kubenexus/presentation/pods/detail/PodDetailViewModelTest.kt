@@ -1,10 +1,10 @@
 package dev.hridaya.kubenexus.presentation.pods.detail
 
 import androidx.lifecycle.viewModelScope
-import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
-import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
+import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
 import dev.hridaya.kubenexus.domain.model.ContainerDetail
@@ -19,6 +19,8 @@ import dev.hridaya.kubenexus.domain.model.TerminalSession
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.repository.LogPasteRepository
 import dev.hridaya.kubenexus.domain.repository.PodRepository
+import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
+import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.CheckClusterHealthUseCase
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
@@ -28,15 +30,11 @@ import dev.hridaya.kubenexus.domain.usecase.GetPodMetricsUseCase
 import dev.hridaya.kubenexus.domain.usecase.StartExecSessionUseCase
 import dev.hridaya.kubenexus.domain.usecase.StreamPodLogsUseCase
 import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
-import dev.hridaya.kubenexus.presentation.testing.FakeClusterRepository
-import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
@@ -72,17 +70,12 @@ import org.junit.Test
 class PodDetailViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private val testDispatcherProvider = object : DispatcherProvider {
-        override val main: CoroutineDispatcher = testDispatcher
-        override val io: CoroutineDispatcher = testDispatcher
-        override val default: CoroutineDispatcher = testDispatcher
-        override val unconfined: CoroutineDispatcher = testDispatcher
-    }
+    private val testDispatcherProvider = TestDispatcherProvider(testDispatcher)
 
     private lateinit var fakeClusterRepository: FakeClusterRepository
     private lateinit var fakePodRepository: FakePodRepository
     private val resources = FakeResourceRepository()
-    private lateinit var onlineFlow: MutableStateFlow<Boolean>
+    private val network = FakeNetworkMonitor()
     private lateinit var viewModel: PodDetailViewModel
 
     @Before
@@ -94,11 +87,6 @@ class PodDetailViewModelTest {
             ResourceKinds.Pods,
             Result.Success(podDetails("test-pod-1", "default"))
         )
-        onlineFlow = MutableStateFlow(true)
-        val fakeNetworkMonitor = object : NetworkMonitor {
-            override val isOnline: Flow<Boolean> = onlineFlow
-        }
-
         viewModel = PodDetailViewModel(
             podName = "test-pod-1",
             namespace = "default",
@@ -114,7 +102,7 @@ class PodDetailViewModelTest {
             startExecSessionUseCase = StartExecSessionUseCase(fakePodRepository),
             checkClusterHealthUseCase = CheckClusterHealthUseCase(fakeClusterRepository),
             uploadLogsUseCase = UploadLogsUseCase(FakeLogPasteRepository(), testDispatcherProvider),
-            networkMonitor = fakeNetworkMonitor,
+            networkMonitor = network,
             dispatcherProvider = testDispatcherProvider,
         )
     }
@@ -451,7 +439,7 @@ class PodDetailViewModelTest {
             idleNow()
             assertTrue(viewModel.uiState.value.isTerminalActive)
 
-            onlineFlow.value = false
+            network.isOnline.value = false
             idleNow()
 
             val state = viewModel.uiState.value
@@ -471,7 +459,7 @@ class PodDetailViewModelTest {
             idleNow()
             assertTrue(viewModel.uiState.value.isStreamingLogs)
 
-            onlineFlow.value = false
+            network.isOnline.value = false
             idleNow()
             assertFalse(viewModel.uiState.value.isStreamingLogs)
             assertTrue(
@@ -479,7 +467,7 @@ class PodDetailViewModelTest {
             )
 
             val describesBeforeReconnect = resources.describeCalls.size
-            onlineFlow.value = true
+            network.isOnline.value = true
             idleNow()
             assertTrue(viewModel.uiState.value.isOnline)
             assertNotNull(viewModel.uiState.value.podDetails)

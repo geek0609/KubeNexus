@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // Plain Kotlin: business rules and the contracts the data layer fulfils, with no Android.
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    `java-test-fixtures`
 }
 
 java {
@@ -23,6 +24,10 @@ dependencies {
 
     compileOnly(libs.javax.inject)
 
+    testFixturesImplementation(project(":core"))
+    testFixturesImplementation(libs.kotlinx.coroutines.core)
+
+    testImplementation(testFixtures(project(":core")))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

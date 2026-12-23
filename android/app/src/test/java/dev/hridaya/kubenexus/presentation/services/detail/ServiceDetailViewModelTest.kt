@@ -1,22 +1,21 @@
 package dev.hridaya.kubenexus.presentation.services.detail
 
 import androidx.lifecycle.viewModelScope
-import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
+import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.K8sEventSummary
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
+import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetEventsUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetRelatedPodsUseCase
-import dev.hridaya.kubenexus.presentation.testing.FakeClusterRepository
-import dev.hridaya.kubenexus.presentation.testing.FakeNetworkMonitor
-import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -37,12 +36,7 @@ import org.junit.Test
 class ServiceDetailViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private val testDispatcherProvider = object : DispatcherProvider {
-        override val main: CoroutineDispatcher = testDispatcher
-        override val io: CoroutineDispatcher = testDispatcher
-        override val default: CoroutineDispatcher = testDispatcher
-        override val unconfined: CoroutineDispatcher = testDispatcher
-    }
+    private val testDispatcherProvider = TestDispatcherProvider(testDispatcher)
 
     private lateinit var fakeClusterRepository: FakeClusterRepository
     private val resources = FakeResourceRepository()

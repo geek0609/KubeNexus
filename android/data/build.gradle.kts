@@ -75,7 +75,7 @@ dependencies {
     implementation(libs.snakeyaml.engine)
     implementation(libs.androidx.datastore.preferences)
 
-
+    testImplementation(testFixtures(project(":core")))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.json)

@@ -1,9 +1,8 @@
 package dev.hridaya.kubenexus.data.source.local
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
+import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.model.ThemeMode
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -25,12 +24,7 @@ class DataStoreThemePreferencesDataSourceTest {
     private val testDispatcher = StandardTestDispatcher()
     private val testScope = TestScope(testDispatcher)
 
-    private val testDispatcherProvider = object : DispatcherProvider {
-        override val main: CoroutineDispatcher = testDispatcher
-        override val io: CoroutineDispatcher = testDispatcher
-        override val default: CoroutineDispatcher = testDispatcher
-        override val unconfined: CoroutineDispatcher = testDispatcher
-    }
+    private val testDispatcherProvider = TestDispatcherProvider(testDispatcher)
 
     private lateinit var dataSource: DataStoreThemePreferencesDataSource
 

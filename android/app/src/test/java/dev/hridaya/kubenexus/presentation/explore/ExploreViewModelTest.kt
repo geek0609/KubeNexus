@@ -1,22 +1,17 @@
 package dev.hridaya.kubenexus.presentation.explore
 
-import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
-import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ResourceExplain
 import dev.hridaya.kubenexus.domain.model.ResourceField
-import dev.hridaya.kubenexus.domain.repository.ExploreRepository
+import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
+import dev.hridaya.kubenexus.domain.testing.FakeExploreRepository
 import dev.hridaya.kubenexus.domain.usecase.ExplainResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetAPIResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
-import dev.hridaya.kubenexus.presentation.testing.FakeClusterRepository
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -32,12 +27,7 @@ import org.junit.Test
 class ExploreViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private val testDispatcherProvider = object : DispatcherProvider {
-        override val main: CoroutineDispatcher = testDispatcher
-        override val io: CoroutineDispatcher = testDispatcher
-        override val default: CoroutineDispatcher = testDispatcher
-        override val unconfined: CoroutineDispatcher = testDispatcher
-    }
+    private val testDispatcherProvider = TestDispatcherProvider(testDispatcher)
 
     private lateinit var fakeClusterRepository: FakeClusterRepository
     private lateinit var fakeExploreRepository: FakeExploreRepository
@@ -46,7 +36,25 @@ class ExploreViewModelTest {
     @Before
     fun setUp() {
         fakeClusterRepository = FakeClusterRepository(emptyList())
-        fakeExploreRepository = FakeExploreRepository()
+        fakeExploreRepository = FakeExploreRepository(
+            listOf(
+                APIResource(name = "pods", kind = "Pod", groupVersion = "v1", shortNames = listOf("po")),
+                APIResource(
+                    name = "deployments",
+                    kind = "Deployment",
+                    group = "apps",
+                    groupVersion = "apps/v1",
+                    shortNames = listOf("deploy"),
+                ),
+                APIResource(
+                    name = "nodes",
+                    namespaced = false,
+                    kind = "Node",
+                    groupVersion = "v1",
+                    shortNames = listOf("no"),
+                ),
+            ),
+        )
 
         viewModel = ExploreViewModel(
             getActiveClusterUseCase = GetActiveClusterUseCase(
@@ -307,114 +315,4 @@ class ExploreViewModelTest {
             assertFalse(state.isRefreshing)
             assertFalse(state.isLoading)
         }
-
-
-    private class FakeExploreRepository : ExploreRepository {
-        var fetchCount = 0
-        var explainCount = 0
-        var cachedExplain: ResourceExplain? = null
-
-        private val defaultResources = listOf(
-            APIResource(
-                name = "pods",
-                singularName = "pod",
-                namespaced = true,
-                kind = "Pod",
-                groupVersion = "v1",
-                shortNames = listOf("po")
-            ),
-            APIResource(
-                name = "deployments",
-                singularName = "deployment",
-                namespaced = true,
-                kind = "Deployment",
-                group = "apps",
-                groupVersion = "apps/v1",
-                shortNames = listOf("deploy")
-            ),
-            APIResource(
-                name = "nodes",
-                singularName = "node",
-                namespaced = false,
-                kind = "Node",
-                groupVersion = "v1",
-                shortNames = listOf("no")
-            ),
-        )
-        private var currentResources: List<APIResource> = defaultResources
-        private val flow = MutableStateFlow(defaultResources)
-        val lastRefreshedFlow = MutableStateFlow<Long?>(1700000000000L)
-
-        fun setResources(list: List<APIResource>) {
-            currentResources = list
-            flow.value = list
-        }
-
-        override fun getAPIResourcesStream(clusterId: String?): Flow<List<APIResource>> =
-            flow.asStateFlow()
-
-        override fun getLastRefreshedStream(clusterId: String?): Flow<Long?> =
-            lastRefreshedFlow.asStateFlow()
-
-        /** When set, fetches wait for it, like a slow API server. */
-        var fetchGate: CompletableDeferred<Unit>? = null
-
-        /** When set, fetches return this list without touching the cache stream. */
-        var fetchResultOverride: List<APIResource>? = null
-
-        override suspend fun fetchAPIResources(clusterId: String?): Result<List<APIResource>> {
-            fetchCount++
-            fetchGate?.await()
-            fetchResultOverride?.let { return Result.Success(it) }
-            flow.value = currentResources
-            lastRefreshedFlow.value = System.currentTimeMillis()
-            return Result.Success(currentResources)
-        }
-
-        override fun getExplainedResourceStream(
-            clusterId: String?,
-            resourceOrKind: String,
-            groupVersion: String,
-        ): Flow<ResourceExplain?> = MutableStateFlow(null).asStateFlow()
-
-        override suspend fun getCachedExplainedResource(
-            clusterId: String?,
-            resourceOrKind: String,
-            groupVersion: String,
-        ): ResourceExplain? = cachedExplain
-
-        override suspend fun explainResource(
-            clusterId: String?,
-            resourceOrKind: String,
-            groupVersion: String,
-            forceRefresh: Boolean,
-        ): Result<ResourceExplain> {
-            explainCount++
-            val matchedKind =
-                defaultResources.find { it.name.equals(resourceOrKind, ignoreCase = true) }?.kind
-                    ?: resourceOrKind.replaceFirstChar { it.uppercase() }
-            return Result.Success(
-                ResourceExplain(
-                    kind = matchedKind,
-                    groupVersion = groupVersion.ifEmpty { "v1" },
-                    description = "Mock explanation for $resourceOrKind",
-                    fields = listOf(
-                        ResourceField(
-                            name = "metadata",
-                            type = "ObjectMeta",
-                            description = "Standard metadata",
-                            required = false
-                        ),
-                        ResourceField(
-                            name = "spec",
-                            type = "object",
-                            description = "Specification of behavior",
-                            required = true
-                        ),
-                    ),
-                ),
-            )
-        }
-    }
-
 }

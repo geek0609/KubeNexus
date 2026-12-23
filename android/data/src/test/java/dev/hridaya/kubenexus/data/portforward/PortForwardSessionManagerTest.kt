@@ -1,14 +1,13 @@
 package dev.hridaya.kubenexus.data.portforward
 
-import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.data.nativebridge.FakeKubeNexusNativeBridge
 import dev.hridaya.kubenexus.data.repository.ResolvedCluster
 import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
 import dev.hridaya.kubenexus.domain.model.ServiceForwardTarget
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -27,12 +26,7 @@ import org.junit.Test
 class PortForwardSessionManagerTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private val testDispatcherProvider = object : DispatcherProvider {
-        override val main: CoroutineDispatcher = testDispatcher
-        override val io: CoroutineDispatcher = testDispatcher
-        override val default: CoroutineDispatcher = testDispatcher
-        override val unconfined: CoroutineDispatcher = testDispatcher
-    }
+    private val testDispatcherProvider = TestDispatcherProvider(testDispatcher)
 
     private lateinit var bridge: PortForwardBridge
     private lateinit var manager: PortForwardSessionManager

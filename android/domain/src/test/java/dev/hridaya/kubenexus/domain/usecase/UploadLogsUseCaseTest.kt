@@ -1,12 +1,11 @@
 package dev.hridaya.kubenexus.domain.usecase
 
-import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.model.LogPasteProvider
 import dev.hridaya.kubenexus.domain.model.LogPasteSettings
 import dev.hridaya.kubenexus.domain.repository.LogPasteRepository
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -22,12 +21,7 @@ class UploadLogsUseCaseTest {
     private val repository = RecordingRepository()
     private val useCase = UploadLogsUseCase(
         repository,
-        object : DispatcherProvider {
-            override val main: CoroutineDispatcher = dispatcher
-            override val io: CoroutineDispatcher = dispatcher
-            override val default: CoroutineDispatcher = dispatcher
-            override val unconfined: CoroutineDispatcher = dispatcher
-        },
+        TestDispatcherProvider(dispatcher),
     )
 
     @Test

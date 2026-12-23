@@ -2,12 +2,12 @@ package dev.hridaya.kubenexus.domain.usecase
 
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.fake.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.model.DataEntryDraft
 import dev.hridaya.kubenexus.domain.model.DataObjectDraft
 import dev.hridaya.kubenexus.domain.model.resource.DataEntry
 import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -44,7 +44,7 @@ class DataObjectUseCasesTest {
         val result = create("c1", ResourceKinds.ConfigMaps, draft("bad key" to "x"))
 
         assertTrue((result as Result.Error).error is AppError.Validation)
-        assertTrue(repository.createdManifests.isEmpty())
+        assertTrue(repository.createCalls.isEmpty())
     }
 
     @Test
@@ -52,7 +52,7 @@ class DataObjectUseCasesTest {
         val result = create("c1", ResourceKinds.ConfigMaps, draft("level" to "debug"))
 
         assertTrue(result is Result.Success)
-        assertEquals(1, repository.createdManifests.size)
+        assertEquals(1, repository.createCalls.size)
     }
 
     @Test

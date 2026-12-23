@@ -3,7 +3,7 @@ package dev.hridaya.kubenexus.data.mapper
 import dev.hridaya.kubenexus.core.security.AesGcmKubeconfigEncryptor
 import dev.hridaya.kubenexus.core.security.KubeconfigDecryptionException
 import dev.hridaya.kubenexus.core.security.KubeconfigEncryptor
-import dev.hridaya.kubenexus.core.security.NoOpKubeconfigEncryptor
+import dev.hridaya.kubenexus.core.testing.NoOpKubeconfigEncryptor
 import dev.hridaya.kubenexus.data.source.local.entity.ClusterEntity
 import dev.hridaya.kubenexus.domain.model.Cluster
 import org.junit.Assert.assertEquals

@@ -2,8 +2,8 @@ package dev.hridaya.kubenexus.domain.usecase
 
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.fake.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -20,7 +20,7 @@ class DeleteResourceUseCaseTest {
 
         assertEquals(Result.Success(Unit), result)
         assertEquals(
-            FakeResourceRepository.DeleteCall("c1", ResourceKinds.Deployments, "default", "nginx"),
+            FakeResourceRepository.ObjectCall("c1", ResourceKinds.Deployments, "default", "nginx"),
             repository.deleteCalls.single(),
         )
     }

@@ -1,15 +1,14 @@
 package dev.hridaya.kubenexus.data.repository
 
 import android.database.sqlite.SQLiteBlobTooBigException
-import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.core.security.NoOpKubeconfigEncryptor
+import dev.hridaya.kubenexus.core.testing.NoOpKubeconfigEncryptor
+import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.data.mapper.toEntity
 import dev.hridaya.kubenexus.data.nativebridge.FakeKubeNexusNativeBridge
 import dev.hridaya.kubenexus.data.nativebridge.NativeBridgeJsonParser
 import dev.hridaya.kubenexus.data.source.local.dao.APIResourceDao
-import dev.hridaya.kubenexus.data.source.local.dao.ClusterDao
 import dev.hridaya.kubenexus.data.source.local.dao.ExplainedResourceDao
 import dev.hridaya.kubenexus.data.source.local.dao.OpenApiSchemaDao
 import dev.hridaya.kubenexus.data.source.local.entity.APIResourceEntity
@@ -17,8 +16,8 @@ import dev.hridaya.kubenexus.data.source.local.entity.ClusterEntity
 import dev.hridaya.kubenexus.data.source.local.entity.ExplainedResourceEntity
 import dev.hridaya.kubenexus.data.source.local.entity.OpenApiSchemaEntity
 import dev.hridaya.kubenexus.data.source.local.entity.SyncMetadataEntity
+import dev.hridaya.kubenexus.data.testing.InMemoryClusterDao
 import dev.hridaya.kubenexus.domain.model.APIResource
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,14 +35,9 @@ import org.junit.Test
 class ExploreRepositoryImplTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private val testDispatcherProvider = object : DispatcherProvider {
-        override val main: CoroutineDispatcher = testDispatcher
-        override val io: CoroutineDispatcher = testDispatcher
-        override val default: CoroutineDispatcher = testDispatcher
-        override val unconfined: CoroutineDispatcher = testDispatcher
-    }
+    private val testDispatcherProvider = TestDispatcherProvider(testDispatcher)
 
-    private lateinit var fakeClusterDao: FakeClusterDao
+    private lateinit var fakeClusterDao: InMemoryClusterDao
     private lateinit var fakeAPIResourceDao: FakeAPIResourceDao
     private lateinit var fakeExplainedResourceDao: FakeExplainedResourceDao
     private lateinit var fakeOpenApiSchemaDao: FakeOpenApiSchemaDao
@@ -52,7 +46,7 @@ class ExploreRepositoryImplTest {
 
     @Before
     fun setUp() {
-        fakeClusterDao = FakeClusterDao()
+        fakeClusterDao = InMemoryClusterDao()
         fakeAPIResourceDao = FakeAPIResourceDao()
         fakeExplainedResourceDao = FakeExplainedResourceDao()
         fakeOpenApiSchemaDao = FakeOpenApiSchemaDao()
@@ -295,69 +289,6 @@ class ExploreRepositoryImplTest {
         override suspend fun insertSyncMetadata(metadata: SyncMetadataEntity) {
             metadataMap[metadata.key] = metadata.lastRefreshedAt
             metadataFlow.value = metadataMap.toMap()
-        }
-    }
-
-    private class FakeClusterDao : ClusterDao() {
-        private val storage = mutableMapOf<String, ClusterEntity>()
-        private val clustersFlow = MutableStateFlow<List<ClusterEntity>>(emptyList())
-
-        private fun notifyChanges() {
-            clustersFlow.value = storage.values.toList()
-        }
-
-        override fun observeClusters(): Flow<List<ClusterEntity>> = clustersFlow.asStateFlow()
-
-        override fun observeActiveCluster(): Flow<ClusterEntity?> =
-            clustersFlow.map { list -> list.firstOrNull { it.isActive } }
-
-        override suspend fun getClusterById(id: String): ClusterEntity? = storage[id]
-
-        override suspend fun getAllClusters(): List<ClusterEntity> = storage.values.toList()
-
-        override suspend fun insertCluster(cluster: ClusterEntity) {
-            storage[cluster.id] = cluster
-            notifyChanges()
-        }
-
-        override suspend fun updateCluster(cluster: ClusterEntity) {
-            storage[cluster.id] = cluster
-            notifyChanges()
-        }
-
-        override suspend fun deleteCluster(id: String) {
-            storage.remove(id)
-            notifyChanges()
-        }
-
-        override suspend fun deleteNamespacesForCluster(id: String) = Unit
-        override suspend fun deleteAPIResourcesForCluster(id: String) = Unit
-        override suspend fun deleteExplainedResourcesForCluster(id: String) = Unit
-        override suspend fun deleteOpenApiSchemaForCluster(id: String) = Unit
-        override suspend fun deleteSyncMetadataForCluster(id: String) = Unit
-        override suspend fun deleteAllNamespaces() = Unit
-        override suspend fun deleteAllAPIResources() = Unit
-        override suspend fun deleteAllExplainedResources() = Unit
-        override suspend fun deleteAllOpenApiSchemas() = Unit
-        override suspend fun deleteAllSyncMetadata() = Unit
-
-        override suspend fun deactivateAllClusters() {
-            storage.replaceAll { _, v -> v.copy(isActive = false) }
-            notifyChanges()
-        }
-
-        override suspend fun activateCluster(id: String) {
-            storage[id]?.let {
-                storage[id] = it.copy(isActive = true)
-            }
-            notifyChanges()
-        }
-
-        override suspend fun updateClusterName(id: String, name: String) {
-            storage[id]?.let {
-                storage[id] = it.copy(name = name)
-            }
-            notifyChanges()
         }
     }
 

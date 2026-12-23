@@ -263,6 +263,8 @@ dependencies {
     }
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
+    testImplementation(testFixtures(project(":core")))
+    testImplementation(testFixtures(project(":domain")))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.json)

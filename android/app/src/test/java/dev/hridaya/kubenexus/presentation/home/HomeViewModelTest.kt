@@ -1,14 +1,16 @@
 package dev.hridaya.kubenexus.presentation.home
 
-import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
-import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
+import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.model.ClusterInfo
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
+import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.AddClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.CheckClusterHealthUseCase
 import dev.hridaya.kubenexus.domain.usecase.ClearCachedDataUseCase
@@ -22,15 +24,10 @@ import dev.hridaya.kubenexus.domain.usecase.RefreshWorkloadsUseCase
 import dev.hridaya.kubenexus.domain.usecase.SetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.TestClusterConnectionUseCase
 import dev.hridaya.kubenexus.domain.usecase.UpdateClusterNameUseCase
-import dev.hridaya.kubenexus.presentation.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.presentation.testing.FakeNamespaceRepository
-import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -50,22 +47,13 @@ import org.junit.Test
 class HomeViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private val testDispatcherProvider = object : DispatcherProvider {
-        override val main: CoroutineDispatcher = testDispatcher
-        override val io: CoroutineDispatcher = testDispatcher
-        override val default: CoroutineDispatcher = testDispatcher
-        override val unconfined: CoroutineDispatcher = testDispatcher
-    }
+    private val testDispatcherProvider = TestDispatcherProvider(testDispatcher)
 
     private lateinit var fakeClusterRepository: FakeClusterRepository
     private val resources = FakeResourceRepository()
     private val namespaces =
         FakeNamespaceRepository(names = listOf("default", "kube-system", "monitoring"))
-    private val onlineFlow = MutableStateFlow(true)
-    private val fakeNetworkMonitor =
-        object : NetworkMonitor {
-            override val isOnline: Flow<Boolean> = onlineFlow
-        }
+    private val network = FakeNetworkMonitor()
     private lateinit var viewModel: HomeViewModel
 
     @Before
@@ -77,7 +65,6 @@ class HomeViewModelTest {
             resources.lastSynced.value = System.currentTimeMillis()
             resources.syncResult
         }
-        onlineFlow.value = true
         viewModel = HomeViewModel(
             getClustersUseCase = GetClustersUseCase(fakeClusterRepository, testDispatcherProvider),
             getActiveClusterUseCase = GetActiveClusterUseCase(
@@ -94,7 +81,7 @@ class HomeViewModelTest {
             testClusterConnectionUseCase = TestClusterConnectionUseCase(fakeClusterRepository),
             checkClusterHealthUseCase = CheckClusterHealthUseCase(fakeClusterRepository),
             getClusterInfoUseCase = GetClusterInfoUseCase(fakeClusterRepository),
-            networkMonitor = fakeNetworkMonitor,
+            networkMonitor = network,
             dispatcherProvider = testDispatcherProvider,
         )
     }
@@ -201,7 +188,7 @@ class HomeViewModelTest {
             advanceUntilIdle()
 
             // Network goes offline
-            onlineFlow.value = false
+            network.isOnline.value = false
             advanceUntilIdle()
             assertFalse(viewModel.uiState.value.isOnline)
             assertEquals(
@@ -211,7 +198,7 @@ class HomeViewModelTest {
 
             // Network comes back online
             val syncsBefore = resources.syncCalls.size
-            onlineFlow.value = true
+            network.isOnline.value = true
             advanceUntilIdle()
             assertTrue(viewModel.uiState.value.isOnline)
             assertNotNull(viewModel.uiState.value.activeCluster)
@@ -503,11 +490,11 @@ class HomeViewModelTest {
             useClusters(activeId = "a")
             advanceUntilIdle()
 
-            onlineFlow.value = false
+            network.isOnline.value = false
             advanceUntilIdle()
             assertEquals(emptyList<String>(), shownUsage())
 
-            onlineFlow.value = true
+            network.isOnline.value = true
             viewModel.onAction(HomeUiAction.RefreshWorkloads)
             advanceUntilIdle()
             assertEquals(listOf("25%"), shownUsage())

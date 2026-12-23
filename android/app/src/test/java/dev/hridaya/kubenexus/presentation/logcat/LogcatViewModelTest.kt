@@ -1,8 +1,8 @@
 package dev.hridaya.kubenexus.presentation.logcat
 
-import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.model.LogLevel
 import dev.hridaya.kubenexus.domain.model.LogPasteProvider
 import dev.hridaya.kubenexus.domain.model.LogPasteSettings
@@ -13,7 +13,6 @@ import dev.hridaya.kubenexus.domain.usecase.ClearLogcatUseCase
 import dev.hridaya.kubenexus.domain.usecase.DumpLogcatUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetLogcatStreamUseCase
 import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -38,12 +37,7 @@ import org.junit.Test
 class LogcatViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private val testDispatcherProvider = object : DispatcherProvider {
-        override val main: CoroutineDispatcher = testDispatcher
-        override val io: CoroutineDispatcher = testDispatcher
-        override val default: CoroutineDispatcher = testDispatcher
-        override val unconfined: CoroutineDispatcher = testDispatcher
-    }
+    private val testDispatcherProvider = TestDispatcherProvider(testDispatcher)
 
     private val sampleLogs = listOf(
         LogcatEntry(

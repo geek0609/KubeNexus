@@ -3,10 +3,13 @@ package dev.hridaya.kubenexus.presentation.resources.list
 import androidx.lifecycle.viewModelScope
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
+import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.domain.model.ServiceSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetNamespacesUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveLiveIssueUseCase
@@ -20,9 +23,6 @@ import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.kinds.ServicesPresentation
 import dev.hridaya.kubenexus.presentation.testing.FakeNamespaceFilterRepository
 import dev.hridaya.kubenexus.presentation.testing.FakeNamespaceRepository
-import dev.hridaya.kubenexus.presentation.testing.FakeNetworkMonitor
-import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
-import dev.hridaya.kubenexus.presentation.testing.TestDispatcherProvider
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

@@ -1,25 +1,24 @@
 package dev.hridaya.kubenexus.presentation.deployments.detail
 
 import androidx.lifecycle.viewModelScope
-import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
+import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.DeploymentDetails
 import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.PodStatus
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.repository.DeploymentRepository
+import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
+import dev.hridaya.kubenexus.domain.testing.FakeDeploymentRepository
+import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.ListResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.RestartDeploymentUseCase
 import dev.hridaya.kubenexus.domain.usecase.ScaleDeploymentUseCase
-import dev.hridaya.kubenexus.presentation.testing.FakeClusterRepository
-import dev.hridaya.kubenexus.presentation.testing.FakeNetworkMonitor
-import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -42,12 +41,7 @@ import org.junit.Test
 class DeploymentDetailViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private val testDispatcherProvider = object : DispatcherProvider {
-        override val main: CoroutineDispatcher = testDispatcher
-        override val io: CoroutineDispatcher = testDispatcher
-        override val default: CoroutineDispatcher = testDispatcher
-        override val unconfined: CoroutineDispatcher = testDispatcher
-    }
+    private val testDispatcherProvider = TestDispatcherProvider(testDispatcher)
 
     private lateinit var fakeClusterRepository: FakeClusterRepository
     private lateinit var fakeDeploymentRepository: FakeDeploymentRepository
@@ -226,10 +220,10 @@ class DeploymentDetailViewModelTest {
 
         assertEquals(requestsBeforeScale + 1, resources.describeCalls.size)
         assertEquals(5, viewModel.uiState.value.deployment?.desiredReplicas)
-        assertEquals(5, fakeDeploymentRepository.capturedScaleReplicas)
-        assertEquals("c1", fakeDeploymentRepository.capturedScaleClusterId)
-        assertEquals("default", fakeDeploymentRepository.capturedScaleNamespace)
-        assertEquals("nginx", fakeDeploymentRepository.capturedScaleName)
+        assertEquals(
+            FakeDeploymentRepository.Call("scale", "c1", "default", "nginx", 5),
+            fakeDeploymentRepository.lastCall,
+        )
 
         assertTrue(effects.any {
             it is DeploymentDetailUiEffect.ShowSnackbar && it.message.contains(
@@ -245,7 +239,7 @@ class DeploymentDetailViewModelTest {
     fun `performScale surfaces error and emits snackbar when scale fails`() =
         runTest(testDispatcher) {
             givenDeployment()
-            fakeDeploymentRepository.scaleResult =
+            fakeDeploymentRepository.result =
                 Result.Error(AppError.Network("RBAC denied scaling"))
 
             val viewModel = createViewModel()
@@ -287,9 +281,10 @@ class DeploymentDetailViewModelTest {
             viewModel.onAction(DeploymentDetailUiAction.ConfirmRestart)
             advanceUntilIdle()
 
-            assertEquals("c1", fakeDeploymentRepository.capturedRestartClusterId)
-            assertEquals("default", fakeDeploymentRepository.capturedRestartNamespace)
-            assertEquals("nginx", fakeDeploymentRepository.capturedRestartName)
+            assertEquals(
+                FakeDeploymentRepository.Call("restart", "c1", "default", "nginx", replicas = null),
+                fakeDeploymentRepository.lastCall,
+            )
 
             assertTrue(effects.any {
                 it is DeploymentDetailUiEffect.ShowSnackbar && it.message == "Restarting \"nginx\""
@@ -377,40 +372,4 @@ class DeploymentDetailViewModelTest {
 
 
     /** Only the rollout calls; everything else goes through [resources]. */
-    private class FakeDeploymentRepository : DeploymentRepository {
-        var capturedScaleClusterId: String? = null
-        var capturedScaleNamespace: String? = null
-        var capturedScaleName: String? = null
-        var capturedScaleReplicas: Int? = null
-        var scaleResult: Result<Unit> = Result.Success(Unit)
-
-        var capturedRestartClusterId: String? = null
-        var capturedRestartNamespace: String? = null
-        var capturedRestartName: String? = null
-        var restartResult: Result<Unit> = Result.Success(Unit)
-
-        override suspend fun scaleDeployment(
-            clusterId: String?,
-            namespace: String,
-            name: String,
-            replicas: Int
-        ): Result<Unit> {
-            capturedScaleClusterId = clusterId
-            capturedScaleNamespace = namespace
-            capturedScaleName = name
-            capturedScaleReplicas = replicas
-            return scaleResult
-        }
-
-        override suspend fun restartDeployment(
-            clusterId: String?,
-            namespace: String,
-            name: String
-        ): Result<Unit> {
-            capturedRestartClusterId = clusterId
-            capturedRestartNamespace = namespace
-            capturedRestartName = name
-            return restartResult
-        }
-    }
 }

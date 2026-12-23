@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.testing
+package dev.hridaya.kubenexus.core.testing
 
 import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -1,11 +1,10 @@
 package dev.hridaya.kubenexus.presentation.home
 
-import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
+import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.usecase.AddClusterUseCase
-import dev.hridaya.kubenexus.presentation.testing.FakeClusterRepository
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -27,12 +26,7 @@ import org.junit.Test
 class AddClusterViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private val dispatchers = object : DispatcherProvider {
-        override val main: CoroutineDispatcher = testDispatcher
-        override val io: CoroutineDispatcher = testDispatcher
-        override val default: CoroutineDispatcher = testDispatcher
-        override val unconfined: CoroutineDispatcher = testDispatcher
-    }
+    private val dispatchers = TestDispatcherProvider(testDispatcher)
 
     private val repository = FakeClusterRepository()
     private lateinit var viewModel: AddClusterViewModel

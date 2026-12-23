@@ -1,14 +1,13 @@
 package dev.hridaya.kubenexus.presentation.resources.edit
 
-import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.model.resource.EditableManifest
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.GetEditableManifestUseCase
 import dev.hridaya.kubenexus.domain.usecase.UpdateManifestUseCase
-import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -59,12 +58,7 @@ class ManifestEditorViewModelTest {
             name = "j",
             getEditableManifest = GetEditableManifestUseCase(repository),
             updateManifest = UpdateManifestUseCase(repository),
-            dispatcherProvider = object : DispatcherProvider {
-                override val main: CoroutineDispatcher = dispatcher
-                override val io: CoroutineDispatcher = dispatcher
-                override val default: CoroutineDispatcher = dispatcher
-                override val unconfined: CoroutineDispatcher = dispatcher
-            },
+            dispatcherProvider = TestDispatcherProvider(dispatcher),
         )
     }
 
