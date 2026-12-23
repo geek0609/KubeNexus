@@ -413,6 +413,25 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `only a refresh the user asked for shows the refresh indicator`() =
+        runTest(testDispatcher) {
+            resources.lastSynced.value = null
+            resources.onSync = { delay(100); Result.Success(Unit) }
+            useClusters(activeId = "a")
+            runCurrent()
+
+            assertTrue(resources.syncCalls.isNotEmpty())
+            assertFalse(viewModel.uiState.value.isRefreshing)
+            advanceUntilIdle()
+
+            viewModel.onAction(HomeUiAction.RefreshWorkloads)
+            runCurrent()
+            assertTrue(viewModel.uiState.value.isRefreshing)
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.isRefreshing)
+        }
+
+    @Test
     fun `usage is hidden while offline and returns on the next refresh`() =
         runTest(testDispatcher) {
             fakeClusterRepository.infoResult = usageOf(1.0)

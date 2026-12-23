@@ -184,7 +184,7 @@ class HomeViewModel @Inject constructor(
             }.collect { data ->
                 val status = when {
                     data.activeCluster == null -> ClusterConnectionStatus.OFFLINE
-                    _uiState.value.isRefreshing || _uiState.value.isConnecting -> ClusterConnectionStatus.CONNECTING
+                    refreshJob?.isActive == true || _uiState.value.isConnecting -> ClusterConnectionStatus.CONNECTING
                     _uiState.value.clusterConnectionStatus == ClusterConnectionStatus.DISCONNECTED -> ClusterConnectionStatus.DISCONNECTED
                     else -> ClusterConnectionStatus.CONNECTED
                 }
@@ -214,7 +214,7 @@ class HomeViewModel @Inject constructor(
                     lastSyncedClusterId = data.activeCluster.id
                     checkActiveClusterHealth(data.activeCluster.id)
                     if (data.lastRefreshed == null) {
-                        performRefresh(data.activeCluster.id)
+                        performRefresh(data.activeCluster.id, showIndicator = false)
                     }
                 }
             }
@@ -321,12 +321,16 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun performRefresh(clusterId: String?) {
+    /**
+     * Fetches the cluster's workloads. A first load passes [showIndicator] false, as the cluster
+     * card already says it is connecting.
+     */
+    private fun performRefresh(clusterId: String?, showIndicator: Boolean = true) {
         if (clusterId == null) return
 
         _uiState.update {
             it.copy(
-                isRefreshing = true,
+                isRefreshing = showIndicator,
                 clusterConnectionStatus = ClusterConnectionStatus.CONNECTING,
             )
         }

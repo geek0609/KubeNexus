@@ -1,5 +1,6 @@
 package dev.hridaya.kubenexus.presentation.home.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -43,7 +45,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
-import dev.hridaya.kubenexus.presentation.common.components.IconTile
 import dev.hridaya.kubenexus.presentation.common.components.SpoilerText
 import dev.hridaya.kubenexus.presentation.common.components.Tag
 import dev.hridaya.kubenexus.presentation.common.components.TileColors
@@ -146,17 +147,33 @@ fun ManageClusterCard(
     }
 }
 
-/** A cluster's scalloped mark. [failing] turns it spiky, so trouble shows without colour. */
+/**
+ * A cluster's scalloped mark. [failing] turns it spiky, so trouble shows without colour. [turn]
+ * rotates the shape in degrees, while the cloud on it stays upright.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun ClusterIcon(colors: TileColors, size: Dp, failing: Boolean = false) {
+internal fun ClusterIcon(
+    colors: TileColors,
+    size: Dp,
+    failing: Boolean = false,
+    turn: () -> Float = { 0f },
+) {
     val shape = if (failing) MaterialShapes.SoftBurst else MaterialShapes.Cookie9Sided
-    IconTile(
-        icon = if (failing) AppIcons.Outlined.CloudOff else AppIcons.Outlined.CloudQueue,
-        colors = colors,
-        size = size,
-        shape = shape.toShape(),
-    )
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(size)) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer { rotationZ = turn() }
+                .background(colors.container, shape.toShape()),
+        )
+        Icon(
+            imageVector = if (failing) AppIcons.Outlined.CloudOff else AppIcons.Outlined.CloudQueue,
+            contentDescription = null,
+            tint = colors.content,
+            modifier = Modifier.size(size * 0.55f),
+        )
+    }
 }
 
 @Composable

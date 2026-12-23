@@ -1,20 +1,21 @@
 package dev.hridaya.kubenexus.presentation.pods.detail
 
 import android.content.Intent
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabIndicatorScope
 import androidx.compose.material3.TabRowDefaults
@@ -27,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -147,35 +149,34 @@ fun PodDetailScreen(
                 .padding(innerPadding.excludingBottom())
                 .consumeWindowInsets(innerPadding),
         ) {
-            SecondaryTabRow(
+            PrimaryTabRow(
                 selectedTabIndex = pagerState.currentPage,
                 containerColor = Color.Transparent,
+                divider = {},
                 indicator = { FollowingTabIndicator(pagerState) },
             ) {
                 PodDetailTab.entries.forEach { tab ->
-                    val selected = pagerState.currentPage == tab.ordinal
                     Tab(
-                        selected = selected,
+                        selected = pagerState.currentPage == tab.ordinal,
                         onClick = { onAction(PodDetailUiAction.SelectTab(tab)) },
-                        selectedContentColor = MaterialTheme.colorScheme.onSurface,
+                        selectedContentColor = MaterialTheme.colorScheme.primary,
                         unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         text = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                val icon = when (tab) {
+                                    PodDetailTab.DESCRIBE -> AppIcons.Outlined.Info
+                                    PodDetailTab.LOGS -> AppIcons.Outlined.Description
+                                    PodDetailTab.TERMINAL -> AppIcons.Outlined.Terminal
+                                }
                                 Icon(
-                                    imageVector = when (tab) {
-                                        PodDetailTab.DESCRIBE -> AppIcons.Outlined.Info
-                                        PodDetailTab.LOGS -> AppIcons.Outlined.Description
-                                        PodDetailTab.TERMINAL -> AppIcons.Outlined.Terminal
-                                    },
+                                    imageVector = icon,
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
                                 )
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = tab.title,
-                                    style = if (selected) {
+                                    style = if (pagerState.currentPage == tab.ordinal) {
                                         MaterialTheme.typography.titleSmallEmphasized
                                     } else {
                                         MaterialTheme.typography.titleSmall
@@ -291,24 +292,26 @@ private fun PodDetailScreenPreview() {
     }
 }
 
-/** The tab indicator, following the pager's drag rather than jumping on settle. */
+/** The tab indicator, sliding and resizing with the pager's drag rather than jumping on settle. */
 @Composable
 private fun TabIndicatorScope.FollowingTabIndicator(pagerState: PagerState) {
-    TabRowDefaults.SecondaryIndicator(
+    TabRowDefaults.PrimaryIndicator(
+        width = Dp.Unspecified,
         modifier = Modifier.tabIndicatorLayout { measurable, constraints, tabPositions ->
             val position = pagerState.currentPage + pagerState.currentPageOffsetFraction
             val from = floor(position).toInt().coerceIn(0, tabPositions.lastIndex)
-            val start = tabPositions[from]
-            val end = tabPositions[(from + 1).coerceAtMost(tabPositions.lastIndex)]
+            val to = (from + 1).coerceAtMost(tabPositions.lastIndex)
             val fraction = (position - from).coerceIn(0f, 1f)
-            val width = lerp(start.width, end.width, fraction).roundToPx()
-            val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-            val height = max(placeable.height, constraints.minHeight)
-            layout(constraints.maxWidth, height) {
-                placeable.place(
-                    lerp(start.left, end.left, fraction).roundToPx(),
-                    height - placeable.height,
-                )
+            val start = tabPositions[from]
+            val end = tabPositions[to]
+            val width = lerp(start.contentWidth, end.contentWidth, fraction)
+            val center = lerp(start.left + start.width / 2, end.left + end.width / 2, fraction)
+            val left = center - width / 2
+            val placeable = measurable.measure(
+                constraints.copy(minWidth = width.roundToPx(), maxWidth = width.roundToPx()),
+            )
+            layout(constraints.maxWidth, max(placeable.height, constraints.minHeight)) {
+                placeable.place(left.roundToPx(), max(constraints.minHeight - placeable.height, 0))
             }
         },
     )

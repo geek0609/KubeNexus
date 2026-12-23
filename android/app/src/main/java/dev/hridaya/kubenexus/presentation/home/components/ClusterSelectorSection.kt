@@ -5,6 +5,7 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateBounds
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -26,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -91,6 +93,9 @@ fun ClusterSelectorSection(
     val current = tradePlaces(order, byId.keys, activeClusterId)
     if (current != order) order = current
 
+    val hasHero = activeClusterId in byId
+    val turn = rememberFirstLoadTurn(ready = hasHero)
+
     // Bounds are measured from the parent, so without this box a list's padding shifts the motion.
     Box(modifier = modifier.fillMaxWidth()) {
         SharedTransitionLayout {
@@ -100,7 +105,7 @@ fun ClusterSelectorSection(
                 boundsTransform = { _, _ -> spatial },
             )
             HeroGrid(
-                hasHero = activeClusterId in byId,
+                hasHero = hasHero,
                 minTileWidth = MinTileWidth,
                 gap = TileGap,
                 modifier = Modifier.fillMaxWidth(),
@@ -121,6 +126,7 @@ fun ClusterSelectorSection(
                                 active = active,
                                 connectionStatus = connectionStatus,
                                 usage = usage,
+                                turn = turn,
                                 onClick = {
                                     if (active) onShowClusterInfo(cluster) else onSelectCluster(
                                         cluster.id
@@ -166,6 +172,23 @@ internal fun tradePlaces(order: List<String>, ids: Set<String>, activeId: String
     }
 }
 
+/**
+ * Degrees for the active cluster's icon: one full turn in four springy steps, the first time the
+ * page is [ready] after the app opens, and never again when coming back or switching clusters.
+ */
+@Composable
+private fun rememberFirstLoadTurn(ready: Boolean): () -> Float {
+    val spec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+    val angle = remember { Animatable(0f) }
+    var turned by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(ready) {
+        if (!ready || turned) return@LaunchedEffect
+        turned = true
+        repeat(4) { step -> angle.animateTo(90f * (step + 1), spec) }
+    }
+    return { angle.value }
+}
+
 /** One cluster, as the hero while [active] and as a tile otherwise. */
 @Composable
 private fun SharedTransitionScope.ClusterCard(
@@ -173,6 +196,7 @@ private fun SharedTransitionScope.ClusterCard(
     active: Boolean,
     connectionStatus: ClusterConnectionStatus,
     usage: List<UsageStat>,
+    turn: () -> Float,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
@@ -233,6 +257,7 @@ private fun SharedTransitionScope.ClusterCard(
                     cluster = cluster,
                     connectionStatus = connectionStatus,
                     usage = usage,
+                    turn = turn,
                     modifier = contentModifier,
                     iconModifier = Modifier.travelling("icon"),
                     nameModifier = Modifier.travelling("name"),
@@ -271,6 +296,7 @@ private fun HeroContent(
     cluster: Cluster,
     connectionStatus: ClusterConnectionStatus,
     usage: List<UsageStat>,
+    turn: () -> Float,
     modifier: Modifier = Modifier,
     iconModifier: Modifier = Modifier,
     nameModifier: Modifier = Modifier,
@@ -288,6 +314,7 @@ private fun HeroContent(
                         MaterialTheme.colorScheme.onPrimary
                     ),
                     size = 64.dp,
+                    turn = turn,
                 )
             }
             Spacer(modifier = Modifier.weight(1f))
