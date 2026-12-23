@@ -5,7 +5,6 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateBounds
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -27,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +59,7 @@ import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.SpoilerText
 import dev.hridaya.kubenexus.presentation.common.components.StatusDot
 import dev.hridaya.kubenexus.presentation.common.components.TileColors
+import dev.hridaya.kubenexus.presentation.common.components.rememberFirstLoadTurn
 import dev.hridaya.kubenexus.presentation.home.UsageStat
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
@@ -170,23 +169,6 @@ internal fun tradePlaces(order: List<String>, ids: Set<String>, activeId: String
         this[index] = this[0]
         this[0] = current[index]
     }
-}
-
-/**
- * Degrees for the active cluster's icon: one full turn in four springy steps, the first time the
- * page is [ready] after the app opens, and never again when coming back or switching clusters.
- */
-@Composable
-private fun rememberFirstLoadTurn(ready: Boolean): () -> Float {
-    val spec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
-    val angle = remember { Animatable(0f) }
-    var turned by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(ready) {
-        if (!ready || turned) return@LaunchedEffect
-        turned = true
-        repeat(4) { step -> angle.animateTo(90f * (step + 1), spec) }
-    }
-    return { angle.value }
 }
 
 /** One cluster, as the hero while [active] and as a tile otherwise. */
