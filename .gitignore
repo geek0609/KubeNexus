@@ -22,16 +22,13 @@ local.properties
 dist/
 
 # Android specific
-android/.gradle/
-android/local.properties
-android/build/
 android/app/build/
 android/.cxx/
 android/.externalNativeBuild/
 android/captures/
 
 # IntelliJ / Android Studio
-# Tracked so Android Studio links the Gradle build in android/ on a fresh clone.
+# Tracked so Android Studio links the Gradle build on a fresh clone.
 .idea/*
 !.idea/gradle.xml
 android/.idea/

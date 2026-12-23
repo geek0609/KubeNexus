@@ -5,10 +5,10 @@
     <option name="linkedExternalProjectsSettings">
       <GradleProjectSettings>
         <option name="testRunner" value="CHOOSE_PER_TEST" />
-        <option name="externalProjectPath" value="$PROJECT_DIR$/android" />
+        <option name="externalProjectPath" value="$PROJECT_DIR$" />
         <option name="modules">
           <set>
-            <option value="$PROJECT_DIR$/android" />
+            <option value="$PROJECT_DIR$" />
             <option value="$PROJECT_DIR$/android/app" />
             <option value="$PROJECT_DIR$/android/core" />
             <option value="$PROJECT_DIR$/android/data" />

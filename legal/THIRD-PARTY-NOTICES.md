@@ -297,5 +297,5 @@ go -C k8s-engine list -m k8s.io/client-go
 
 # Confirm no ad/analytics SDK crept in
 grep -rniE 'firebase|play-services-ads|crashlytics|mixpanel|appsflyer|adjust|amplitude|sentry' \
-  android/gradle/libs.versions.toml android/**/*.kts || echo "clean"
+  gradle/libs.versions.toml android/**/*.kts || echo "clean"
 ```

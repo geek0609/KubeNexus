@@ -73,7 +73,7 @@ jobs:
           path: android/data/libs
 
       - name: Test and lint
-        run: android/gradlew -p android testDebugUnitTest :core:test :domain:test lintDebug --continue
+        run: ./gradlew testDebugUnitTest :core:test :domain:test lintDebug --continue
 
       - name: Upload reports
         if: failure()

@@ -37,7 +37,7 @@ jobs:
           path: |
             build/native/${{ matrix.lib }}
             ${{ matrix.output }}
-          key: native-${{ matrix.lib }}-${{ runner.os }}-${{ hashFiles('CMakeLists.txt', 'cmake/versions.cmake', 'android/gradle/libs.versions.toml', matrix.sources) }}
+          key: native-${{ matrix.lib }}-${{ runner.os }}-${{ hashFiles('CMakeLists.txt', 'cmake/versions.cmake', 'gradle/libs.versions.toml', matrix.sources) }}
           restore-keys: |
             native-${{ matrix.lib }}-${{ runner.os }}-
 

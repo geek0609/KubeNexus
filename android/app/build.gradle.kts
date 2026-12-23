@@ -17,7 +17,7 @@ android {
 
     ndkVersion = libs.versions.ndk.get()
 
-    val repoDir = project.rootDir.parentFile ?: project.rootDir
+    val repoDir = project.rootDir
 
     fun gitCommitSha(path: String? = null): String? = try {
         providers.exec {
@@ -174,7 +174,7 @@ android {
 }
 
 composeCompiler {
-    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("config/compose_stability.conf"))
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("android/config/compose_stability.conf"))
 }
 
 // Gradle cannot see the vendored Zig tree or the Go modules, so android/config/ declares those

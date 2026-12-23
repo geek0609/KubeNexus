@@ -7,10 +7,10 @@ function(pinned file pattern out)
   set(${out} "${CMAKE_MATCH_1}" PARENT_SCOPE)
 endfunction()
 
-pinned(android/gradle/libs.versions.toml "\nndk *= *\"([^\"]*)\"" NDK_VERSION)
-pinned(android/gradle/libs.versions.toml "\nminSdk *= *\"([^\"]*)\"" MIN_SDK)
+pinned(gradle/libs.versions.toml "\nndk *= *\"([^\"]*)\"" NDK_VERSION)
+pinned(gradle/libs.versions.toml "\nminSdk *= *\"([^\"]*)\"" MIN_SDK)
 pinned(libghostty/build.zig.zon "minimum_zig_version = \"([^\"]*)\"" ZIG_VERSION)
-pinned(android/gradle/gradle-daemon-jvm.properties "\ntoolchainVersion=([^\n\r]*)" JAVA_VERSION)
+pinned(gradle/gradle-daemon-jvm.properties "\ntoolchainVersion=([^\n\r]*)" JAVA_VERSION)
 
 if(NOT DEFINED ENV{ANDROID_HOME})
   set(ENV{ANDROID_HOME} $ENV{HOME}/Android/Sdk)
