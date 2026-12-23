@@ -333,8 +333,7 @@ fun MainScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(bottom = if (backStack.lastOrNull() == Screen.TopLevel) navigationBarHeight() else 0.dp)
-                    .padding(bottom = fabClearance(backStack.lastOrNull(), currentDestination)),
+                    .padding(bottom = if (backStack.lastOrNull() == Screen.TopLevel) navigationBarHeight() else 0.dp),
             )
         }
 
@@ -380,12 +379,6 @@ private fun ClustersLoadedGate(loaded: Boolean, content: @Composable () -> Unit)
 }
 
 /** The height of the bar under the top-level screens: none when the navigation is a side rail. */
-private fun fabClearance(screen: NavKey?, destination: Destination): Dp = when {
-    screen == Screen.TopLevel && (destination == Destination.Home || destination == Destination.Resources) -> 80.dp
-    screen is Screen.ResourceList || screen == Screen.ManageClusters -> 96.dp
-    else -> 0.dp
-}
-
 @Composable
 private fun navigationBarHeight(): Dp =
     when (NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfoV2())) {

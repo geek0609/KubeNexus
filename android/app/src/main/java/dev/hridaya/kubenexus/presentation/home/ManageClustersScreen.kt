@@ -27,6 +27,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.Cluster
+import dev.hridaya.kubenexus.presentation.common.aboveSnackbar
 import dev.hridaya.kubenexus.presentation.common.components.collapsedAppBarScrollBehavior
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.common.components.itemMotion
@@ -81,10 +82,12 @@ fun ManageClustersScreen(
         floatingActionButton = {
             MediumExtendedFloatingActionButton(
                 onClick = onAddCluster,
-                modifier = Modifier.animateFloatingActionButton(
-                    visible = fabVisible,
-                    alignment = Alignment.BottomEnd,
-                ),
+                modifier = Modifier
+                    .aboveSnackbar()
+                    .animateFloatingActionButton(
+                        visible = fabVisible,
+                        alignment = Alignment.BottomEnd,
+                    ),
                 icon = { Icon(imageVector = AppIcons.Outlined.Add, contentDescription = null) },
                 text = { Text("Add Cluster") },
                 containerColor = MaterialTheme.colorScheme.primaryContainer,

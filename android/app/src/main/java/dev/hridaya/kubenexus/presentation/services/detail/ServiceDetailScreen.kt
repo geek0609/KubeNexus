@@ -37,6 +37,7 @@ import dev.hridaya.kubenexus.domain.model.K8sEventSummary
 import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
+import dev.hridaya.kubenexus.presentation.common.aboveSnackbar
 import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.EventsAccordion
@@ -143,6 +144,7 @@ fun ServiceDetailScreen(
             if (uiState.service != null) {
                 MediumExtendedFloatingActionButton(
                     onClick = { onAction(ServiceDetailUiAction.ShowPortForwardDialog(true)) },
+                    modifier = Modifier.aboveSnackbar(),
                     icon = { Icon(AppIcons.Outlined.SwapHoriz, contentDescription = null) },
                     text = { Text("Port Forward") },
                     containerColor = MaterialTheme.colorScheme.primaryContainer,

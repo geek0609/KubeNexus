@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import dev.hridaya.kubenexus.presentation.common.AppMessenger
 import kotlinx.coroutines.flow.collectLatest
 
@@ -22,5 +23,8 @@ fun AppSnackbarHost(messenger: AppMessenger, modifier: Modifier = Modifier) {
             )
         }
     }
-    SnackbarHost(hostState = hostState, modifier = modifier)
+    SnackbarHost(
+        hostState = hostState,
+        modifier = modifier.onSizeChanged { messenger.snackbarHeight = it.height },
+    )
 }

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
+import dev.hridaya.kubenexus.presentation.common.aboveSnackbar
 import dev.hridaya.kubenexus.presentation.common.components.NamespaceChipRow
 import dev.hridaya.kubenexus.presentation.common.components.NamespaceFilterButton
 import dev.hridaya.kubenexus.presentation.common.components.NamespaceFilterSheet
@@ -200,10 +201,12 @@ fun ResourceListScreen(
             if (onCreateResource != null) {
                 MediumFloatingActionButton(
                     onClick = onCreateResource,
-                    modifier = Modifier.animateFloatingActionButton(
-                        visible = fabVisible,
-                        alignment = Alignment.BottomEnd,
-                    ),
+                    modifier = Modifier
+                        .aboveSnackbar()
+                        .animateFloatingActionButton(
+                            visible = fabVisible,
+                            alignment = Alignment.BottomEnd,
+                        ),
                 ) {
                     Icon(
                         imageVector = AppIcons.Filled.Add,
