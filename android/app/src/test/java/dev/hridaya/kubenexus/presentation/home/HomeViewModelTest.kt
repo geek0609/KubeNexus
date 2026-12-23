@@ -210,11 +210,59 @@ class HomeViewModelTest {
             )
 
             // Network comes back online
+            val syncsBefore = resources.syncCalls.size
             onlineFlow.value = true
             advanceUntilIdle()
             assertTrue(viewModel.uiState.value.isOnline)
             assertNotNull(viewModel.uiState.value.activeCluster)
+            assertEquals(
+                ClusterConnectionStatus.CONNECTED,
+                viewModel.uiState.value.clusterConnectionStatus,
+            )
+            assertEquals(syncsBefore, resources.syncCalls.size)
         }
+
+    @Test
+    fun `a failed switch leaves the current cluster active and connected`() =
+        runTest(testDispatcher) {
+            fakeClusterRepository.clustersFlow.value = listOf(
+                Cluster(
+                    id = "a",
+                    name = "a",
+                    serverUrl = "https://a:6443",
+                    contextName = "a",
+                    isActive = true
+                ),
+                Cluster(id = "b", name = "b", serverUrl = "https://b:6443", contextName = "b"),
+            )
+            advanceUntilIdle()
+            fakeClusterRepository.setActiveResult = Result.Error(AppError.Network("b is down"))
+
+            viewModel.onAction(HomeUiAction.SelectClusterClicked("b"))
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals("a", state.activeCluster?.id)
+            assertEquals(ClusterConnectionStatus.CONNECTED, state.clusterConnectionStatus)
+            assertEquals("b is down", state.errorDialogData?.rawErrorTrace)
+        }
+
+    @Test
+    fun `a failed first switch leaves no cluster connected`() = runTest(testDispatcher) {
+        fakeClusterRepository.clustersFlow.value = listOf(
+            Cluster(id = "b", name = "b", serverUrl = "https://b:6443", contextName = "b"),
+        )
+        advanceUntilIdle()
+        fakeClusterRepository.setActiveResult = Result.Error(AppError.Network("b is down"))
+
+        viewModel.onAction(HomeUiAction.SelectClusterClicked("b"))
+        advanceUntilIdle()
+
+        assertEquals(
+            ClusterConnectionStatus.OFFLINE,
+            viewModel.uiState.value.clusterConnectionStatus,
+        )
+    }
 
     @Test
     fun `ShowClusterInfo loads the nodes and DismissClusterInfo closes the sheet`() =

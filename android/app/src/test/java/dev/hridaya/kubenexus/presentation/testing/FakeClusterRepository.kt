@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.map
 
 /**
  * Holds its clusters in [clustersFlow], starting with one active cluster, "c-1". Operations
- * succeed unless a result is set: [addResult] and [testResult] replace the answer, and
+ * succeed unless a result is set: [addResult], [setActiveResult] and [testResult] replace the answer, and
  * [healthResult] is what every health check returns, after [healthDelayMs].
  */
 class FakeClusterRepository(
@@ -25,6 +25,9 @@ class FakeClusterRepository(
 
     /** When set, [addCluster] returns it and stores nothing. */
     var addResult: Result<Cluster>? = null
+
+    /** When set, [setActiveCluster] returns it and switches nothing. */
+    var setActiveResult: Result<Unit>? = null
     var testResult: Result<String> = Result.Success("OK")
     var healthResult: Result<ClusterHealth> = Result.Success(
         ClusterHealth(
@@ -66,6 +69,7 @@ class FakeClusterRepository(
     }
 
     override suspend fun setActiveCluster(id: String): Result<Unit> {
+        setActiveResult?.let { return it }
         clustersFlow.value = clustersFlow.value.map { it.copy(isActive = it.id == id) }
         return Result.Success(Unit)
     }

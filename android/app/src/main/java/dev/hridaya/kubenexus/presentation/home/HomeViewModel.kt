@@ -136,7 +136,9 @@ class HomeViewModel @Inject constructor(
     private fun observeNetworkConnectivity() {
         viewModelScope.launch(dispatcherProvider.main) {
             networkMonitor.isOnline.collect { online ->
+                val wasOffline = !_uiState.value.isOnline
                 _uiState.update { it.copy(isOnline = online) }
+                val clusterId = _uiState.value.activeCluster?.id
                 if (!online) {
                     _uiState.update {
                         if (it.activeCluster != null) {
@@ -145,6 +147,8 @@ class HomeViewModel @Inject constructor(
                             it.copy(clusterConnectionStatus = ClusterConnectionStatus.OFFLINE)
                         }
                     }
+                } else if (wasOffline && clusterId != null) {
+                    checkActiveClusterHealth(clusterId)
                 }
             }
         }
@@ -387,13 +391,21 @@ class HomeViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isConnecting = false,
-                            clusterConnectionStatus = ClusterConnectionStatus.DISCONNECTED,
                             errorDialogData = ErrorDialogData(
                                 title = "Failed to Activate Cluster",
                                 errorMessage = "Could not establish connection to the selected cluster.",
                                 rawErrorTrace = result.error.message,
                             ),
                         )
+                    }
+                    // The switch failed, so the cluster that was active still is.
+                    val activeId = _uiState.value.activeCluster?.id
+                    if (activeId != null) {
+                        checkActiveClusterHealth(activeId)
+                    } else {
+                        _uiState.update {
+                            it.copy(clusterConnectionStatus = ClusterConnectionStatus.OFFLINE)
+                        }
                     }
                 }
             }
