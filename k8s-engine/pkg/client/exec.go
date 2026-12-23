@@ -23,6 +23,9 @@ import (
 type ExecCallback interface {
 	OnStdout(data string)
 	OnStderr(data string)
+	// OnCommandNotFound replaces OnError when the container cannot run the command, for
+	// example because its image has no such shell.
+	OnCommandNotFound()
 	OnError(err string)
 	OnDone()
 }
@@ -304,7 +307,12 @@ func (c *Client) StartExecSession(namespace, podName, container, command string,
 		if stderrCallbackWriter != nil {
 			stderrCallbackWriter.Flush()
 		}
-		if err != nil && sessionCtx.Err() == nil {
+		if err == nil || sessionCtx.Err() != nil {
+			return
+		}
+		if commandNotFound(err) {
+			callback.OnCommandNotFound()
+		} else {
 			callback.OnError(err.Error())
 		}
 	}()

@@ -5,7 +5,6 @@ sealed interface AppError {
 
     data class Network(
         override val message: String = "Network connection failed. Please check your connection.",
-        val statusCode: Int? = null,
     ) : AppError
 
     data class Database(override val message: String = "Failed to access local database.") :
@@ -15,6 +14,12 @@ sealed interface AppError {
 
     data class NotFound(override val message: String = "The requested resource was not found.") :
         AppError
+
+    /** The object changed on the cluster after it was read, so the write was refused. */
+    data class Conflict(override val message: String) : AppError
+
+    /** The cluster answered, but does not let this user do it. */
+    data class Forbidden(override val message: String) : AppError
 
     data class Unknown(
         override val message: String = "An unexpected error occurred.",

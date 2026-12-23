@@ -40,13 +40,16 @@ class ManifestEditorViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun editor(latest: Result<EditableManifest>): ManifestEditorViewModel {
+    private fun editor(
+        latest: Result<EditableManifest>,
+        refusal: AppError = AppError.Conflict("the object has been modified"),
+    ): ManifestEditorViewModel {
         repository.manifestResult = manifest(1, "7")
         repository.onPatchManifest = { original ->
             sent += original.resourceVersion
             if (original.resourceVersion == "7") {
                 repository.manifestResult = latest
-                Result.Error(AppError.Network("conflict"))
+                Result.Error(refusal)
             } else {
                 Result.Success(Unit)
             }
@@ -93,5 +96,17 @@ class ManifestEditorViewModelTest {
         assertEquals(listOf("7"), sent)
         assertTrue(viewModel.uiState.value.isOutdated)
         assertEquals(edited, viewModel.uiState.value.root)
+    }
+
+    @Test
+    fun `a save refused for any other reason is not sent again`() = runTest(dispatcher) {
+        val viewModel = editor(manifest(1, "8"), AppError.Forbidden("jobs is forbidden"))
+        advanceUntilIdle()
+
+        viewModel.editAndSave()
+        advanceUntilIdle()
+
+        assertEquals(listOf("7"), sent)
+        assertEquals("jobs is forbidden", viewModel.uiState.value.errorMessage)
     }
 }

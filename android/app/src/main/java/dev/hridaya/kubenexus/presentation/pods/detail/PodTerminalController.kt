@@ -2,6 +2,8 @@ package dev.hridaya.kubenexus.presentation.pods.detail
 
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.model.ContainerRef
+import dev.hridaya.kubenexus.domain.model.TerminalListener
 import dev.hridaya.kubenexus.domain.model.TerminalSession
 import dev.hridaya.kubenexus.domain.usecase.StartExecSessionUseCase
 import dev.hridaya.kubenexus.presentation.pods.components.terminal.GhosttyTerminalEngine
@@ -82,7 +84,7 @@ internal class PodTerminalController(
 
     /**
      * Opens [command] as the terminal's shell. Returns false if the container cannot run it,
-     * which the runtime reports as an exec error shortly after the stream opens.
+     * which the runtime reports shortly after the stream opens.
      */
     private suspend fun tryAttachExec(
         clusterId: String,
@@ -96,37 +98,29 @@ internal class PodTerminalController(
         // Held until the probe passes, so a failed shell's error never reaches the grid.
         val probeOutput = StringBuilder()
         var live = false
-        fun output(text: String) {
-            if (attempt != terminalAttempt) return
-            synchronized(probeOutput) {
-                if (live) engine.feedRemoteOutput(text) else probeOutput.append(text)
+        fun endIfAttached(reason: String) {
+            scope.launch(dispatcherProvider.main) {
+                if (attempt == terminalAttempt && attached) endSession(reason)
             }
         }
 
         val sessionResult = startExecSessionUseCase(
             clusterId = clusterId,
-            namespace = namespace,
-            podName = podName,
-            containerName = container,
+            container = ContainerRef(namespace, podName, container),
             command = command,
-            onStdout = { text -> output(text) },
-            onStderr = { text ->
-                if (isMissingExecutable(text)) shellMissing.set(true)
-                output(text)
-            },
-            onError = { err ->
-                if (isMissingExecutable(err)) {
-                    shellMissing.set(true)
-                } else {
-                    scope.launch(dispatcherProvider.main) {
-                        if (attempt == terminalAttempt && attached) endSession("Shell error: $err")
+            listener = object : TerminalListener {
+                override fun onOutput(text: String) {
+                    if (attempt != terminalAttempt) return
+                    synchronized(probeOutput) {
+                        if (live) engine.feedRemoteOutput(text) else probeOutput.append(text)
                     }
                 }
-            },
-            onDone = {
-                scope.launch(dispatcherProvider.main) {
-                    if (attempt == terminalAttempt && attached) endSession("Session closed")
-                }
+
+                override fun onCommandNotFound() = shellMissing.set(true)
+
+                override fun onError(message: String) = endIfAttached("Shell error: $message")
+
+                override fun onDone() = endIfAttached("Session closed")
             },
         )
 
@@ -190,21 +184,11 @@ internal class PodTerminalController(
         }
     }
 
-    private fun isMissingExecutable(message: String): Boolean =
-        MISSING_EXECUTABLE_MARKERS.any { message.contains(it, ignoreCase = true) }
-
     private companion object {
         /** Shells tried in order when the user does not pick one. */
         val DEFAULT_SHELLS = listOf("/bin/bash", "/bin/sh", "/busybox/sh")
 
         /** How long to wait for the runtime to report that a shell does not exist. */
         const val SHELL_PROBE_MS = 500L
-
-        val MISSING_EXECUTABLE_MARKERS = listOf(
-            "executable file not found",
-            "no such file",
-            "exit status 127",
-            "OCI runtime exec failed",
-        )
     }
 }

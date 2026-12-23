@@ -8,6 +8,7 @@ import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
 import dev.hridaya.kubenexus.domain.model.ContainerDetail
+import dev.hridaya.kubenexus.domain.model.ContainerRef
 import dev.hridaya.kubenexus.domain.model.LogPasteProvider
 import dev.hridaya.kubenexus.domain.model.LogPasteSettings
 import dev.hridaya.kubenexus.domain.model.PodConditionDetail
@@ -15,6 +16,7 @@ import dev.hridaya.kubenexus.domain.model.PodDetails
 import dev.hridaya.kubenexus.domain.model.PodEventDetail
 import dev.hridaya.kubenexus.domain.model.PodMetricSample
 import dev.hridaya.kubenexus.domain.model.PodStatus
+import dev.hridaya.kubenexus.domain.model.TerminalListener
 import dev.hridaya.kubenexus.domain.model.TerminalSession
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.repository.LogPasteRepository
@@ -612,37 +614,15 @@ class PodDetailViewModelTest {
 
         override suspend fun startExecSession(
             clusterId: String?,
-            namespace: String,
-            podName: String,
-            containerName: String,
+            container: ContainerRef,
             command: String,
-            onStdout: (String) -> Unit,
-            onStderr: (String) -> Unit,
-            onError: (String) -> Unit,
-            onDone: () -> Unit,
+            listener: TerminalListener,
         ): Result<TerminalSession> {
             execCommands += command
-            val session = FakeSession(onDone)
+            val session = FakeSession(listener::onDone)
             sessions += session
-            if (command in missingShells) {
-                onError("OCI runtime exec failed: exec: \"$command\": stat $command: no such file or directory")
-            }
+            if (command in missingShells) listener.onCommandNotFound()
             return Result.Success(session)
-        }
-
-        private fun echoSession(
-            onStdout: (String) -> Unit,
-            onDone: () -> Unit,
-        ): TerminalSession = object : TerminalSession {
-            override fun write(input: String) {
-                onStdout("echo: ${input.trimEnd('\n')}")
-            }
-
-            override fun writeBytes(bytes: ByteArray) = Unit
-
-            override fun close() {
-                onDone()
-            }
         }
     }
 }

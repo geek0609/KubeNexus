@@ -1,12 +1,12 @@
 package dev.hridaya.kubenexus.data.repository
 
-import client.LogCallback
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.security.AesGcmKubeconfigEncryptor
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.data.nativebridge.FakeKubeNexusNativeBridge
 import dev.hridaya.kubenexus.data.nativebridge.LogStreamHandle
+import dev.hridaya.kubenexus.data.nativebridge.LogStreamListener
 import dev.hridaya.kubenexus.data.testing.InMemoryClusterDao
 import dev.hridaya.kubenexus.domain.model.PodMetricSample
 import kotlinx.coroutines.flow.toList
@@ -123,7 +123,7 @@ class PodRepositoryImplTest {
             podName: String,
             container: String?,
             tailLines: Long?,
-            callback: LogCallback,
+            listener: LogStreamListener,
         ): Result<LogStreamHandle> = streamResult
     }
 

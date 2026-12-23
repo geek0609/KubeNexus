@@ -5,9 +5,11 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
+import dev.hridaya.kubenexus.domain.model.ContainerRef
 import dev.hridaya.kubenexus.domain.model.DeploymentDetails
 import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.PodMetricSample
+import dev.hridaya.kubenexus.domain.model.TerminalListener
 import dev.hridaya.kubenexus.domain.model.TerminalSession
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.repository.PodRepository
@@ -236,14 +238,9 @@ class DeploymentLogsViewModelTest {
 
         override suspend fun startExecSession(
             clusterId: String?,
-            namespace: String,
-            podName: String,
-            containerName: String,
+            container: ContainerRef,
             command: String,
-            onStdout: (String) -> Unit,
-            onStderr: (String) -> Unit,
-            onError: (String) -> Unit,
-            onDone: () -> Unit,
+            listener: TerminalListener,
         ): Result<TerminalSession> = error("Not used")
     }
 }

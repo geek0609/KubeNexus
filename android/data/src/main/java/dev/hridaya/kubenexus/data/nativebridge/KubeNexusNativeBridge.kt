@@ -1,15 +1,27 @@
 package dev.hridaya.kubenexus.data.nativebridge
 
-import client.ExecCallback
-import client.ExecSession
-import client.LogCallback
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.data.portforward.PortForwardListener
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
+import dev.hridaya.kubenexus.domain.model.ContainerRef
 import dev.hridaya.kubenexus.domain.model.Namespace
 import dev.hridaya.kubenexus.domain.model.PodMetricSample
+import dev.hridaya.kubenexus.domain.model.TerminalListener
+import dev.hridaya.kubenexus.domain.model.TerminalSession
 import dev.hridaya.kubenexus.domain.model.resource.ResourceType
+
+/**
+ * Receives the lines of a log stream started by [KubeNexusNativeBridge.streamPodLogs], from a
+ * native thread. [onDone] is always last, exactly once.
+ */
+interface LogStreamListener {
+    fun onLine(line: String)
+
+    fun onError(message: String)
+
+    fun onDone()
+}
 
 /**
  * A running native log stream started by [KubeNexusNativeBridge.streamPodLogs].
@@ -44,11 +56,10 @@ fun interface WatchHandle {
  *
  * Resources cross the boundary as verbatim Kubernetes JSON through the generic
  * [listResources] / [getResource] / [createResource] / [deleteResource] calls,
- * keyed by [ResourceType], so supporting a new kind needs no new bridge method
- * and no `client.*` type appears in a resource signature.
- * The remaining `client.*` references are the streaming primitives — log and exec
- * callbacks and the exec session handle — which are genuinely not expressible as
- * a request/response pair and therefore stay purpose-built Gomobile bindings.
+ * keyed by [ResourceType], so supporting a new kind needs no new bridge method.
+ *
+ * No `client.*` type crosses this seam: they are JNI proxies that cannot exist on the
+ * JVM, so callers could not be tested with them.
  */
 interface KubeNexusNativeBridge {
     /**
@@ -199,9 +210,8 @@ interface KubeNexusNativeBridge {
     /**
      * Starts following live logs for a pod container and returns immediately.
      *
-     * Lines, errors and completion arrive on [callback] from a native thread, with
-     * `onDone` always last. The stream has no overall timeout; it runs until the
-     * container stops, the connection fails, or [LogStreamHandle.cancel] is called.
+     * The stream has no overall timeout; it runs until the container stops, the
+     * connection fails, or [LogStreamHandle.cancel] is called.
      */
     fun streamPodLogs(
         rawKubeconfig: String,
@@ -209,7 +219,7 @@ interface KubeNexusNativeBridge {
         podName: String,
         container: String? = null,
         tailLines: Long? = null,
-        callback: LogCallback,
+        listener: LogStreamListener,
     ): Result<LogStreamHandle>
 
     /**
@@ -217,12 +227,10 @@ interface KubeNexusNativeBridge {
      */
     fun startExecSession(
         rawKubeconfig: String,
-        namespace: String,
-        podName: String,
-        container: String,
+        container: ContainerRef,
         command: String,
-        callback: ExecCallback,
-    ): Result<ExecSession>
+        listener: TerminalListener,
+    ): Result<TerminalSession>
 
     /**
      * Opens a port-forward tunnel localhost:[localPort] -> pod [remotePort] and

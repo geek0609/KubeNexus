@@ -1,7 +1,9 @@
 package dev.hridaya.kubenexus.domain.repository
 
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.model.ContainerRef
 import dev.hridaya.kubenexus.domain.model.PodMetricSample
+import dev.hridaya.kubenexus.domain.model.TerminalListener
 import dev.hridaya.kubenexus.domain.model.TerminalSession
 import kotlinx.coroutines.flow.Flow
 
@@ -37,15 +39,11 @@ interface PodRepository {
         tailLines: Long? = null,
     ): Flow<String>
 
+    /** Runs [command], usually a shell, in [container] with a terminal attached. */
     suspend fun startExecSession(
         clusterId: String?,
-        namespace: String,
-        podName: String,
-        containerName: String,
+        container: ContainerRef,
         command: String,
-        onStdout: (String) -> Unit,
-        onStderr: (String) -> Unit,
-        onError: (String) -> Unit,
-        onDone: () -> Unit,
+        listener: TerminalListener,
     ): Result<TerminalSession>
 }

@@ -16,11 +16,12 @@ import (
 )
 
 type mockExecCallback struct {
-	mu     sync.Mutex
-	stdout []string
-	stderr []string
-	errors []string
-	done   bool
+	mu       sync.Mutex
+	stdout   []string
+	stderr   []string
+	notFound bool
+	errors   []string
+	done     bool
 }
 
 func (m *mockExecCallback) OnStdout(data string) {
@@ -33,6 +34,12 @@ func (m *mockExecCallback) OnStderr(data string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.stderr = append(m.stderr, data)
+}
+
+func (m *mockExecCallback) OnCommandNotFound() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.notFound = true
 }
 
 func (m *mockExecCallback) OnError(err string) {

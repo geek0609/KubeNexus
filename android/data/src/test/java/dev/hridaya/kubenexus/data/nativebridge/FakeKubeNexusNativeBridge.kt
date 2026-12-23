@@ -1,15 +1,15 @@
 package dev.hridaya.kubenexus.data.nativebridge
 
-import client.ExecCallback
-import client.ExecSession
-import client.LogCallback
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.data.portforward.PortForwardListener
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
+import dev.hridaya.kubenexus.domain.model.ContainerRef
 import dev.hridaya.kubenexus.domain.model.Namespace
 import dev.hridaya.kubenexus.domain.model.PodMetricSample
+import dev.hridaya.kubenexus.domain.model.TerminalListener
+import dev.hridaya.kubenexus.domain.model.TerminalSession
 import dev.hridaya.kubenexus.domain.model.resource.ResourceType
 
 /**
@@ -18,9 +18,6 @@ import dev.hridaya.kubenexus.domain.model.resource.ResourceType
  * Every method has a benign default so a test can override only what it
  * exercises. This replaces four near-identical full-interface fakes that had to
  * be edited in lockstep whenever the bridge changed.
- *
- * Methods returning `client.*` streaming types default to an error, because those
- * types are JNI proxies that cannot be constructed on the JVM.
  */
 open class FakeKubeNexusNativeBridge : KubeNexusNativeBridge {
 
@@ -125,17 +122,15 @@ open class FakeKubeNexusNativeBridge : KubeNexusNativeBridge {
         podName: String,
         container: String?,
         tailLines: Long?,
-        callback: LogCallback,
+        listener: LogStreamListener,
     ): Result<LogStreamHandle> = Result.Success(LogStreamHandle {})
 
     override fun startExecSession(
         rawKubeconfig: String,
-        namespace: String,
-        podName: String,
-        container: String,
+        container: ContainerRef,
         command: String,
-        callback: ExecCallback,
-    ): Result<ExecSession> = Result.Error(AppError.Unknown("exec unavailable on the JVM"))
+        listener: TerminalListener,
+    ): Result<TerminalSession> = Result.Error(AppError.Unknown("exec unavailable on the JVM"))
 
     override fun startPortForward(
         rawKubeconfig: String,

@@ -25,8 +25,11 @@ import dev.hridaya.kubenexus.data.source.remote.dto.PodMetricsDto
 import dev.hridaya.kubenexus.data.source.remote.dto.toSample
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
+import dev.hridaya.kubenexus.domain.model.ContainerRef
 import dev.hridaya.kubenexus.domain.model.Namespace
 import dev.hridaya.kubenexus.domain.model.PodMetricSample
+import dev.hridaya.kubenexus.domain.model.TerminalListener
+import dev.hridaya.kubenexus.domain.model.TerminalSession
 import dev.hridaya.kubenexus.domain.model.resource.ResourceType
 import go.Seq
 import java.security.MessageDigest
@@ -134,13 +137,15 @@ class KubeNexusNativeBridgeImpl @Inject constructor(
             ensureInitialized()
             Result.Success(block())
         } catch (t: Throwable) {
-            Log.e(
-                TAG,
-                LogSanitizer.withStackTrace("$errorMsg: ${LogSanitizer.sanitize(t.message)}", t)
-            )
-            Result.Error(AppError.Unknown(LogSanitizer.sanitize(t.message).ifEmpty { errorMsg }, t))
+            val message = LogSanitizer.sanitize(t.message)
+            Log.e(TAG, LogSanitizer.withStackTrace("$errorMsg: $message", t))
+            Result.Error(nativeError(reasonOf(t), message.ifEmpty { errorMsg }, t))
         }
     }
+
+    /** Asks only about errors Go made: any other may mean that the library did not load. */
+    private fun reasonOf(t: Throwable): String =
+        if (t is Exception && t is Seq.Proxy) Client.errorReason(t) else ""
 
     /**
      * Returns a cached Go client for this kubeconfig, creating one if needed.
@@ -346,9 +351,16 @@ class KubeNexusNativeBridgeImpl @Inject constructor(
         podName: String,
         container: String?,
         tailLines: Long?,
-        callback: LogCallback,
+        listener: LogStreamListener,
     ): Result<LogStreamHandle> =
         nativeCatching("Failed to streamPodLogs for '$podName' from native client") {
+            val callback = object : LogCallback {
+                override fun onLogLine(line: String) = listener.onLine(line)
+
+                override fun onError(err: String) = listener.onError(LogSanitizer.sanitize(err))
+
+                override fun onDone() = listener.onDone()
+            }
             val stream = clientFor(rawKubeconfig).startLogStream(
                 namespace,
                 podName,
@@ -361,16 +373,32 @@ class KubeNexusNativeBridgeImpl @Inject constructor(
 
     override fun startExecSession(
         rawKubeconfig: String,
-        namespace: String,
-        podName: String,
-        container: String,
+        container: ContainerRef,
         command: String,
-        callback: ExecCallback,
-    ): Result<ExecSession> =
-        nativeCatching("Failed to start exec session for pod '$podName'") {
+        listener: TerminalListener,
+    ): Result<TerminalSession> =
+        nativeCatching("Failed to start exec session for pod '${container.podName}'") {
+            val callback = object : ExecCallback {
+                override fun onStdout(output: String) = listener.onOutput(output)
+
+                override fun onStderr(output: String) = listener.onOutput(output)
+
+                override fun onCommandNotFound() = listener.onCommandNotFound()
+
+                override fun onError(err: String) = listener.onError(LogSanitizer.sanitize(err))
+
+                override fun onDone() = listener.onDone()
+            }
             // The terminal view is the only caller, and it always wants a TTY.
-            clientFor(rawKubeconfig)
-                .startExecSession(namespace, podName, container, command, true, callback)
+            val session = clientFor(rawKubeconfig).startExecSession(
+                container.namespace,
+                container.podName,
+                container.container.orEmpty(),
+                command,
+                true,
+                callback,
+            )
+            NativeTerminalSession(session)
         }
 
     override fun startPortForward(
@@ -435,5 +463,14 @@ class KubeNexusNativeBridgeImpl @Inject constructor(
         nativeCatching("Failed to check cluster health") {
             jsonParser.parseClusterHealth(clientFor(rawKubeconfig).checkHealthJSON())
         }
+}
 
+private class NativeTerminalSession(private val session: ExecSession) : TerminalSession {
+    override fun write(input: String) = session.write(input)
+
+    override fun writeBytes(bytes: ByteArray) = session.writeBytes(bytes)
+
+    override fun resize(columns: Int, rows: Int) = session.resize(columns, rows)
+
+    override fun close() = session.close()
 }

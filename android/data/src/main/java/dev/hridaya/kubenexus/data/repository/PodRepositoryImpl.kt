@@ -1,13 +1,13 @@
 package dev.hridaya.kubenexus.data.repository
 
-import client.ExecCallback
-import client.LogCallback
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.core.common.result.map
 import dev.hridaya.kubenexus.core.security.LogSanitizer
 import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridge
+import dev.hridaya.kubenexus.data.nativebridge.LogStreamListener
+import dev.hridaya.kubenexus.domain.model.ContainerRef
 import dev.hridaya.kubenexus.domain.model.PodMetricSample
+import dev.hridaya.kubenexus.domain.model.TerminalListener
 import dev.hridaya.kubenexus.domain.model.TerminalSession
 import dev.hridaya.kubenexus.domain.repository.PodRepository
 import kotlinx.coroutines.channels.awaitClose
@@ -16,24 +16,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOn
 import javax.inject.Inject
-
-class NativeTerminalSession(private val session: client.ExecSession) : TerminalSession {
-    override fun write(input: String) {
-        session.write(input)
-    }
-
-    override fun writeBytes(bytes: ByteArray) {
-        session.writeBytes(bytes)
-    }
-
-    override fun resize(columns: Int, rows: Int) {
-        session.resize(columns, rows)
-    }
-
-    override fun close() {
-        session.close()
-    }
-}
 
 class PodRepositoryImpl @Inject constructor(
     private val clusterCalls: ClusterCallRunner,
@@ -86,13 +68,13 @@ class PodRepositoryImpl @Inject constructor(
         // Callbacks arrive on a native thread. trySendBlocking applies backpressure to
         // the Go reader instead of dropping lines once the channel buffer is full, and
         // fails fast once the flow is cancelled and the channel closed.
-        val logCallback = object : LogCallback {
-            override fun onLogLine(line: String) {
+        val listener = object : LogStreamListener {
+            override fun onLine(line: String) {
                 trySendBlocking(line)
             }
 
-            override fun onError(err: String) {
-                trySendBlocking("[Log error] ${LogSanitizer.sanitize(err)}")
+            override fun onError(message: String) {
+                trySendBlocking("[Log error] $message")
             }
 
             override fun onDone() {
@@ -107,7 +89,7 @@ class PodRepositoryImpl @Inject constructor(
                 podName = podName,
                 container = containerName,
                 tailLines = tailLines,
-                callback = logCallback,
+                listener = listener,
             )
         ) {
             is Result.Success -> {
@@ -124,39 +106,14 @@ class PodRepositoryImpl @Inject constructor(
 
     override suspend fun startExecSession(
         clusterId: String?,
-        namespace: String,
-        podName: String,
-        containerName: String,
+        container: ContainerRef,
         command: String,
-        onStdout: (String) -> Unit,
-        onStderr: (String) -> Unit,
-        onError: (String) -> Unit,
-        onDone: () -> Unit,
+        listener: TerminalListener,
     ): Result<TerminalSession> =
-        clusterCalls.run(clusterId, "Failed to start exec session in pod '$podName'") { cluster ->
-            nativeBridge.startExecSession(
-                rawKubeconfig = cluster.kubeconfig,
-                namespace = namespace,
-                podName = podName,
-                container = containerName,
-                command = command,
-                callback = execCallback(onStdout, onStderr, onError, onDone),
-            ).map(::NativeTerminalSession)
+        clusterCalls.run(
+            clusterId,
+            "Failed to start exec session in pod '${container.podName}'",
+        ) { cluster ->
+            nativeBridge.startExecSession(cluster.kubeconfig, container, command, listener)
         }
-
-    /** Adapts plain callbacks to the Gomobile interface; errors are sanitized before they surface. */
-    private fun execCallback(
-        onStdout: (String) -> Unit,
-        onStderr: (String) -> Unit,
-        onError: (String) -> Unit,
-        onDone: () -> Unit,
-    ): ExecCallback = object : ExecCallback {
-        override fun onStdout(output: String) = onStdout(output)
-
-        override fun onStderr(output: String) = onStderr(output)
-
-        override fun onError(err: String) = onError(LogSanitizer.sanitize(err))
-
-        override fun onDone() = onDone()
-    }
 }

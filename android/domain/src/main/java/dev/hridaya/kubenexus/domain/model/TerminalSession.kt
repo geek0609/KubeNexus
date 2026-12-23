@@ -12,3 +12,15 @@ interface TerminalSession {
 
     fun close()
 }
+
+/** Receives the events of a [TerminalSession], from a native thread. [onDone] is always last. */
+interface TerminalListener {
+    fun onOutput(text: String)
+
+    /** The container cannot run the command, for example because its image has no such shell. */
+    fun onCommandNotFound()
+
+    fun onError(message: String)
+
+    fun onDone()
+}

@@ -7,6 +7,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
+import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.resource.EditableManifest
 import dev.hridaya.kubenexus.domain.model.resource.GenericKind
@@ -161,12 +162,12 @@ class ManifestEditorViewModel @AssistedInject constructor(
             var result =
                 updateManifest(clusterId, kind, namespace, name, before, state.root.toString())
             var outdated = false
-            if (result is Result.Error) {
+            if ((result as? Result.Error)?.error is AppError.Conflict) {
                 // A version conflict would fail forever. A newer version that reads the same
                 // only had its status touched, so the edit is still safe to send against it.
                 val latest =
                     (getEditableManifest(clusterId, kind, namespace, name) as? Result.Success)?.data
-                if (latest != null && latest.resourceVersion != before.resourceVersion) {
+                if (latest != null) {
                     if (parse(latest) == originalRoot) {
                         original = latest
                         result = updateManifest(
