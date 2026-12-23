@@ -18,7 +18,7 @@ import javax.inject.Singleton
 
 /** Stored as one comma-separated preference; defaults to the kinds Home used to list. */
 @Singleton
-class FavouriteResourcesRepositoryImpl @Inject constructor(
+internal class FavouriteResourcesRepositoryImpl @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     private val dispatcherProvider: DispatcherProvider,
 ) : FavouriteResourcesRepository {

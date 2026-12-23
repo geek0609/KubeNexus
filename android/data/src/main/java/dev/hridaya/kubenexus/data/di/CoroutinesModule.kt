@@ -17,7 +17,7 @@ import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-object CoroutinesModule {
+internal object CoroutinesModule {
 
     @Provides
     @Singleton

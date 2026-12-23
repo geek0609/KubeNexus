@@ -13,7 +13,7 @@ import javax.inject.Singleton
  * Transforms raw JSON payloads from the native Go runtime into domain models.
  */
 @Singleton
-class NativeBridgeJsonParser @Inject constructor() {
+internal class NativeBridgeJsonParser @Inject constructor() {
 
     /**
      * Parses the discovery payload of `Client.listAPIResourcesJSON()`: an array

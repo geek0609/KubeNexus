@@ -13,7 +13,7 @@ import javax.inject.Inject
  *
  * Persists the master AES-256 key inside hardware-backed Android KeyStore (TEE / StrongBox when available).
  */
-class AndroidKeystoreKubeconfigEncryptor @Inject constructor() : AesGcmKubeconfigEncryptor(
+internal class AndroidKeystoreKubeconfigEncryptor @Inject constructor() : AesGcmKubeconfigEncryptor(
     keyProvider = {
         getOrCreateSecretKey(DEFAULT_KEY_ALIAS, ANDROID_KEYSTORE_PROVIDER)
     },

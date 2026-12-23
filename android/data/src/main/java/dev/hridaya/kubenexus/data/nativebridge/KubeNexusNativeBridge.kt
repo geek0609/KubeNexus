@@ -14,7 +14,7 @@ import dev.hridaya.kubenexus.domain.resources.ResourceType
  * Receives the lines of a log stream started by [KubeNexusNativeBridge.streamPodLogs], from a
  * native thread. [onDone] is always last, exactly once.
  */
-interface LogStreamListener {
+internal interface LogStreamListener {
     fun onLine(line: String)
 
     fun onError(message: String)
@@ -26,7 +26,7 @@ interface LogStreamListener {
  * A running native log stream started by [KubeNexusNativeBridge.streamPodLogs].
  * [cancel] closes the underlying HTTP stream and is safe to call more than once.
  */
-fun interface LogStreamHandle {
+internal fun interface LogStreamHandle {
     fun cancel()
 }
 
@@ -34,7 +34,7 @@ fun interface LogStreamHandle {
  * Receives the events of a watch started by [KubeNexusNativeBridge.watchResources], from a
  * native thread. [onDone] is always last, exactly once.
  */
-interface WatchListener {
+internal interface WatchListener {
     /** [type] is ADDED, MODIFIED, DELETED or BOOKMARK; a bookmark carries only a resourceVersion. */
     fun onEvent(type: String, objectJson: String)
 
@@ -45,7 +45,7 @@ interface WatchListener {
 }
 
 /** A running watch started by [KubeNexusNativeBridge.watchResources]; safe to cancel more than once. */
-fun interface WatchHandle {
+internal fun interface WatchHandle {
     fun cancel()
 }
 
@@ -60,7 +60,7 @@ fun interface WatchHandle {
  * No `client.*` type crosses this seam: they are JNI proxies that cannot exist on the
  * JVM, so callers could not be tested with them.
  */
-interface KubeNexusNativeBridge {
+internal interface KubeNexusNativeBridge {
     /**
      * Initializes the Go Mobile Seq context and loads native client bindings.
      */

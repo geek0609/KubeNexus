@@ -12,7 +12,7 @@ import dev.hridaya.kubenexus.domain.resources.ResourceKind
  * [ResourceRepositoryImpl]. Extend
  * [JsonResourceCodec] rather than implementing this directly.
  */
-interface ResourceCodec<Summary : KubeObjectSummary, Details : Any> {
+internal interface ResourceCodec<Summary : KubeObjectSummary, Details : Any> {
 
     val kind: ResourceKind<Summary, Details>
 
@@ -33,7 +33,7 @@ interface ResourceCodec<Summary : KubeObjectSummary, Details : Any> {
 }
 
 /** One object as a list or a watch event reports it, with what is needed to keep it up to date. */
-class LiveObject<S>(
+internal class LiveObject<S>(
     val namespace: String,
     val name: String,
     val resourceVersion: String,
@@ -44,7 +44,7 @@ class LiveObject<S>(
 }
 
 /** A decoded list and the [resourceVersion] to watch from for changes after it. */
-class LiveList<S>(
+internal class LiveList<S>(
     val resourceVersion: String,
     val objects: List<LiveObject<S>>,
 )

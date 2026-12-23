@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
-class NamespaceRepositoryImpl @Inject constructor(
+internal class NamespaceRepositoryImpl @Inject constructor(
     private val clusterCalls: ClusterCallRunner,
     private val nativeBridge: KubeNexusNativeBridge,
     private val namespaceDao: NamespaceDao,

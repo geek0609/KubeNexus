@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
 /** Holds clusters in memory; cached-data cleanup is a no-op. */
-class InMemoryClusterDao : ClusterDao() {
+internal class InMemoryClusterDao : ClusterDao() {
 
     private val clusters = MutableStateFlow<Map<String, ClusterEntity>>(emptyMap())
 

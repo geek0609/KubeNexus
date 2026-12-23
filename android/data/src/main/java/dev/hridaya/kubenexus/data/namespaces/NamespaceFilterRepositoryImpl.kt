@@ -21,7 +21,7 @@ import javax.inject.Singleton
 
 /** Pins and the system switch live in DataStore per cluster; the selection stays in memory. */
 @Singleton
-class NamespaceFilterRepositoryImpl @Inject constructor(
+internal class NamespaceFilterRepositoryImpl @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     private val dispatcherProvider: DispatcherProvider,
 ) : NamespaceFilterRepository {

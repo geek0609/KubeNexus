@@ -46,7 +46,7 @@ import javax.inject.Singleton
  * JSON payload costs one JNI crossing regardless of size.
  */
 @Singleton
-class KubeNexusNativeBridgeImpl @Inject constructor(
+internal class KubeNexusNativeBridgeImpl @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val jsonParser: NativeBridgeJsonParser = NativeBridgeJsonParser(),
 ) : KubeNexusNativeBridge {

@@ -31,7 +31,7 @@ import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import javax.inject.Inject
 
-class ExploreRepositoryImpl @Inject constructor(
+internal class ExploreRepositoryImpl @Inject constructor(
     private val clusterCalls: ClusterCallRunner,
     private val apiResourceDao: APIResourceDao,
     private val explainedResourceDao: ExplainedResourceDao,

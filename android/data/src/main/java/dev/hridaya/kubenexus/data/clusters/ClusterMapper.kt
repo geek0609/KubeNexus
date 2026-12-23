@@ -4,7 +4,7 @@ import dev.hridaya.kubenexus.core.security.KubeconfigEncryptor
 import dev.hridaya.kubenexus.data.source.local.entity.ClusterEntity
 import dev.hridaya.kubenexus.domain.clusters.Cluster
 
-fun ClusterEntity.toDomain(encryptor: KubeconfigEncryptor): Cluster {
+internal fun ClusterEntity.toDomain(encryptor: KubeconfigEncryptor): Cluster {
     val kubeconfig = encryptor.decryptOrEmpty(rawKubeconfig)
 
     return Cluster(
@@ -27,7 +27,7 @@ private fun skipsTlsVerify(kubeconfig: String): Boolean =
                 .getOrDefault(false)
 
 /** The kubeconfig is not part of the domain model, so it is passed in to be stored encrypted. */
-fun Cluster.toEntity(
+internal fun Cluster.toEntity(
     rawKubeconfig: String,
     encryptor: KubeconfigEncryptor,
     createdAt: Long,

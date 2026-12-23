@@ -16,7 +16,7 @@ import javax.inject.Inject
  * Runs native bridge calls against a cluster: looks the cluster up, decrypts its
  * kubeconfig, hops to the IO dispatcher, then catches, sanitizes and logs failures.
  */
-class ClusterCallRunner @Inject constructor(
+internal class ClusterCallRunner @Inject constructor(
     private val clusterDao: ClusterDao,
     private val encryptor: KubeconfigEncryptor,
     private val dispatcherProvider: DispatcherProvider,
@@ -82,4 +82,4 @@ class ClusterCallRunner @Inject constructor(
  * is empty when the stored one can no longer be decrypted; the bridge reports
  * that as unreadable credentials.
  */
-class ResolvedCluster(val id: String, val name: String, val kubeconfig: String)
+internal class ResolvedCluster(val id: String, val name: String, val kubeconfig: String)

@@ -14,7 +14,7 @@ import kotlinx.serialization.KSerializer
  * A kind whose objects carry secrets keeps them out of [ListDto], so the
  * summaries held in memory for a list never contain them.
  */
-abstract class JsonResourceCodec<ListDto : KubeObjectDto, Summary : KubeObjectSummary, Details : Any>(
+internal abstract class JsonResourceCodec<ListDto : KubeObjectDto, Summary : KubeObjectSummary, Details : Any>(
     final override val kind: ResourceKind<Summary, Details>,
     private val listSerializer: KSerializer<ListDto>,
 ) : ResourceCodec<Summary, Details> {

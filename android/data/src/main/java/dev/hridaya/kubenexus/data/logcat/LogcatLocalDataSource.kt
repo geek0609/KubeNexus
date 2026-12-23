@@ -34,13 +34,13 @@ internal fun isKubeNexusLog(tag: String): Boolean =
 private const val GO_ENGINE_LOG_TAG = "GoLog"
 private const val CRASH_LOG_TAG = "AndroidRuntime"
 
-interface LogcatLocalDataSource {
+internal interface LogcatLocalDataSource {
     fun streamLogs(maxBufferSize: Int): Flow<List<LogcatEntry>>
     suspend fun dumpLogs(maxLines: Int): List<LogcatEntry>
     suspend fun clearLogs()
 }
 
-class DefaultLogcatLocalDataSource @Inject constructor(private val dispatcherProvider: DispatcherProvider) :
+internal class DefaultLogcatLocalDataSource @Inject constructor(private val dispatcherProvider: DispatcherProvider) :
     LogcatLocalDataSource {
 
     private val entryIdSequence = AtomicLong(1L)

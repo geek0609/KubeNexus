@@ -6,7 +6,7 @@ import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridge
 import dev.hridaya.kubenexus.domain.deployments.DeploymentRepository
 import javax.inject.Inject
 
-class DeploymentRepositoryImpl @Inject constructor(
+internal class DeploymentRepositoryImpl @Inject constructor(
     private val clusterCalls: ClusterCallRunner,
     private val nativeBridge: KubeNexusNativeBridge,
 ) : DeploymentRepository {

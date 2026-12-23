@@ -10,7 +10,7 @@ import dev.hridaya.kubenexus.domain.resources.ResourceType
  * Records the generic resource calls and answers with configurable results.
  * Setting [errorToThrow] makes every resource call throw instead.
  */
-class RecordingResourceBridge : FakeKubeNexusNativeBridge() {
+internal class RecordingResourceBridge : FakeKubeNexusNativeBridge() {
 
     data class Call(
         val operation: String,

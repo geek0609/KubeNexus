@@ -55,7 +55,7 @@ import javax.inject.Inject
  * only moves JSON between the bridge and those codecs. Nothing about a resource
  * is stored: [observe] lists and then watches the cluster, see [LiveListFollower].
  */
-class ResourceRepositoryImpl @Inject constructor(
+internal class ResourceRepositoryImpl @Inject constructor(
     private val clusterCalls: ClusterCallRunner,
     private val nativeBridge: KubeNexusNativeBridge,
     private val codecs: ResourceCodecRegistry,

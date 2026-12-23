@@ -20,7 +20,7 @@ import dev.hridaya.kubenexus.domain.resources.ResourceKinds
  */
 @Module
 @InstallIn(SingletonComponent::class)
-object ResourceCodecModule {
+internal object ResourceCodecModule {
 
     @Provides
     @IntoSet

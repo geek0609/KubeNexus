@@ -33,7 +33,7 @@ import javax.inject.Singleton
  * stopped).
  */
 @Singleton
-class PortForwardSessionManager @Inject constructor(
+internal class PortForwardSessionManager @Inject constructor(
     private val nativeBridge: KubeNexusNativeBridge,
     @param:ApplicationScope private val externalScope: CoroutineScope,
     private val dispatcherProvider: DispatcherProvider,

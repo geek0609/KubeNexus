@@ -8,7 +8,7 @@ import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 import dev.hridaya.kubenexus.domain.resources.ServiceDetails
 import dev.hridaya.kubenexus.domain.resources.ServiceSummary
 
-object ServiceCodec : JsonResourceCodec<ServiceDto, ServiceSummary, ServiceDetails>(
+internal object ServiceCodec : JsonResourceCodec<ServiceDto, ServiceSummary, ServiceDetails>(
     ResourceKinds.Services,
     ServiceDto.serializer(),
 ) {

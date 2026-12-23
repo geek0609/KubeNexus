@@ -9,7 +9,7 @@ package dev.hridaya.kubenexus.data.nativebridge
  * Callbacks are invoked on worker threads; implementors must hop to their
  * own dispatcher before touching UI state.
  */
-interface PortForwardListener {
+internal interface PortForwardListener {
     /**
      * The tunnel accepts connections on localhost at [localPort]. Until this
      * fires, binding succeeded but the upstream pod connection may not exist.

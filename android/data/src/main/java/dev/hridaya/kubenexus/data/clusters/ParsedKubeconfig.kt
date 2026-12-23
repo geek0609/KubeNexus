@@ -1,7 +1,7 @@
 package dev.hridaya.kubenexus.data.clusters
 
 /** A kubeconfig as parsed for adding a cluster. It holds credentials, so it stays in the data layer. */
-data class ParsedKubeconfig(
+internal data class ParsedKubeconfig(
     val clusterName: String,
     val serverUrl: String,
     val contextName: String,

@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.flowOn
 import java.io.IOException
 import javax.inject.Inject
 
-class PodRepositoryImpl @Inject constructor(
+internal class PodRepositoryImpl @Inject constructor(
     private val clusterCalls: ClusterCallRunner,
     private val nativeBridge: KubeNexusNativeBridge,
     private val dispatcherProvider: DispatcherProvider,

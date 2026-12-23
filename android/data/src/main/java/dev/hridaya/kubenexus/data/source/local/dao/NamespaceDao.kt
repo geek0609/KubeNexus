@@ -9,7 +9,7 @@ import dev.hridaya.kubenexus.data.source.local.entity.NamespaceEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-interface NamespaceDao {
+internal interface NamespaceDao {
 
     @Query("SELECT * FROM namespaces WHERE clusterId = :clusterId ORDER BY name ASC")
     fun getNamespacesStream(clusterId: String): Flow<List<NamespaceEntity>>

@@ -20,7 +20,7 @@ import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-object DataStoreModule {
+internal object DataStoreModule {
 
     private const val PREFERENCES_NAME = "app_preferences"
     private const val LEGACY_THEME_PREFS_NAME = "app_theme_prefs"

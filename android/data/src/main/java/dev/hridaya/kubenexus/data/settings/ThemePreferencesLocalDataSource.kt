@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-interface ThemePreferencesLocalDataSource {
+internal interface ThemePreferencesLocalDataSource {
     fun getThemeModeStream(): Flow<ThemeMode>
     fun getAmoledDarkStream(): Flow<Boolean>
     fun getDynamicColorStream(): Flow<Boolean>
@@ -25,7 +25,7 @@ interface ThemePreferencesLocalDataSource {
 }
 
 @Singleton
-class DataStoreThemePreferencesDataSource @Inject constructor(
+internal class DataStoreThemePreferencesDataSource @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     private val dispatcherProvider: DispatcherProvider,
 ) : ThemePreferencesLocalDataSource {

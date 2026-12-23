@@ -23,7 +23,7 @@ import kotlinx.serialization.Serializable
  * Any decoded Kubernetes object. The generic resource code needs only its
  * metadata; everything else is the kind's own business.
  */
-interface KubeObjectDto {
+internal interface KubeObjectDto {
     val metadata: ObjectMetaDto
 }
 
@@ -33,13 +33,13 @@ interface KubeObjectDto {
  * `*ListDto` is needed for new resources.
  */
 @Serializable
-data class K8sListDto<T>(
+internal data class K8sListDto<T>(
     val metadata: ListMetaDto = ListMetaDto(),
     val items: List<T> = emptyList(),
 )
 
 @Serializable
-data class ObjectMetaDto(
+internal data class ObjectMetaDto(
     val name: String = "",
     val namespace: String = "",
     val uid: String? = null,
@@ -53,14 +53,14 @@ data class ObjectMetaDto(
 }
 
 @Serializable
-data class OwnerReferenceDto(val uid: String = "")
+internal data class OwnerReferenceDto(val uid: String = "")
 
 /** An object read only for its metadata. */
 @Serializable
-data class MetadataOnlyDto(val metadata: ObjectMetaDto = ObjectMetaDto())
+internal data class MetadataOnlyDto(val metadata: ObjectMetaDto = ObjectMetaDto())
 
 @Serializable
-data class ListMetaDto(
+internal data class ListMetaDto(
     val resourceVersion: String? = null,
     // `continue` is a Kotlin keyword, so the property is renamed.
     @SerialName("continue")
@@ -68,46 +68,46 @@ data class ListMetaDto(
 )
 
 @Serializable
-data class ContainerDto(
+internal data class ContainerDto(
     val name: String = "",
     val image: String = "",
     val ports: List<ContainerPortDto> = emptyList(),
 )
 
 @Serializable
-data class ContainerPortDto(
+internal data class ContainerPortDto(
     val name: String? = null,
     val containerPort: Int = 0,
     val protocol: String? = null,
 )
 
 @Serializable
-data class ContainerStateRunningDto(
+internal data class ContainerStateRunningDto(
     val startedAt: String? = null,
 )
 
 @Serializable
-data class ContainerStateWaitingDto(
+internal data class ContainerStateWaitingDto(
     val reason: String? = null,
     val message: String? = null,
 )
 
 @Serializable
-data class ContainerStateTerminatedDto(
+internal data class ContainerStateTerminatedDto(
     val exitCode: Int = 0,
     val reason: String? = null,
     val message: String? = null,
 )
 
 @Serializable
-data class ContainerStateDto(
+internal data class ContainerStateDto(
     val running: ContainerStateRunningDto? = null,
     val waiting: ContainerStateWaitingDto? = null,
     val terminated: ContainerStateTerminatedDto? = null,
 )
 
 @Serializable
-data class ContainerStatusDto(
+internal data class ContainerStatusDto(
     val name: String = "",
     val image: String = "",
     val ready: Boolean = false,
@@ -117,12 +117,12 @@ data class ContainerStatusDto(
 )
 
 @Serializable
-data class VolumeDto(
+internal data class VolumeDto(
     val name: String = "",
 )
 
 @Serializable
-data class PodSpecDto(
+internal data class PodSpecDto(
     val nodeName: String? = null,
     val restartPolicy: String? = null,
     val containers: List<ContainerDto> = emptyList(),
@@ -131,7 +131,7 @@ data class PodSpecDto(
 )
 
 @Serializable
-data class PodConditionDto(
+internal data class PodConditionDto(
     val type: String = "",
     val status: String = "",
     val lastTransitionTime: String? = null,
@@ -140,7 +140,7 @@ data class PodConditionDto(
 )
 
 @Serializable
-data class PodStatusDto(
+internal data class PodStatusDto(
     val phase: String = "",
     val reason: String? = null,
     val message: String? = null,
@@ -153,7 +153,7 @@ data class PodStatusDto(
 )
 
 @Serializable
-data class PodDto(
+internal data class PodDto(
     val apiVersion: String? = null,
     val kind: String? = null,
     override val metadata: ObjectMetaDto = ObjectMetaDto(),
@@ -162,25 +162,25 @@ data class PodDto(
 ) : KubeObjectDto
 
 @Serializable
-data class NamespaceStatusDto(
+internal data class NamespaceStatusDto(
     val phase: String = "",
 )
 
 @Serializable
-data class NamespaceDto(
+internal data class NamespaceDto(
     val apiVersion: String? = null,
     val kind: String? = null,
     val metadata: ObjectMetaDto = ObjectMetaDto(),
     val status: NamespaceStatusDto = NamespaceStatusDto(),
 )
 
-fun NamespaceDto.toNamespace(): Namespace = Namespace(
+internal fun NamespaceDto.toNamespace(): Namespace = Namespace(
     name = metadata.name,
     status = status.phase.ifBlank { "Active" },
 )
 
 @Serializable
-data class NamespaceListDto(
+internal data class NamespaceListDto(
     val apiVersion: String? = null,
     val kind: String? = null,
     val metadata: ListMetaDto = ListMetaDto(),
@@ -188,7 +188,7 @@ data class NamespaceListDto(
 )
 
 @Serializable
-data class EventDto(
+internal data class EventDto(
     val metadata: ObjectMetaDto = ObjectMetaDto(),
     val type: String = "Normal",
     val reason: String = "",
@@ -201,14 +201,14 @@ data class EventDto(
 )
 
 @Serializable
-data class InvolvedObjectDto(
+internal data class InvolvedObjectDto(
     val kind: String = "",
     val name: String = "",
     val apiVersion: String = "",
 )
 
 @Serializable
-data class EventListDto(
+internal data class EventListDto(
     val apiVersion: String? = null,
     val kind: String? = null,
     val metadata: ListMetaDto = ListMetaDto(),

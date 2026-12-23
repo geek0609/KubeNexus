@@ -7,7 +7,7 @@ import org.snakeyaml.engine.v2.api.LoadSettings
 import org.snakeyaml.engine.v2.exceptions.YamlEngineException
 
 /** One object of a manifest: the type it declares and its own text. */
-data class ManifestDocument(
+internal data class ManifestDocument(
     val apiVersion: String,
     val kind: String,
     val text: String,
@@ -24,7 +24,7 @@ data class ManifestDocument(
  * (a Deployment plus its Service, say) is split here. Each document keeps its
  * original text, so what the user reviewed is exactly what is sent.
  */
-object ManifestParser {
+internal object ManifestParser {
 
     private val DOCUMENT_SEPARATOR = Regex("(?m)^---\\s*$")
 

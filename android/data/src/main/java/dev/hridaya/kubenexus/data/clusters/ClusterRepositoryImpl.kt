@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 import javax.inject.Inject
 
-class ClusterRepositoryImpl @Inject constructor(
+internal class ClusterRepositoryImpl @Inject constructor(
     private val clusterDao: ClusterDao,
     private val clusterCalls: ClusterCallRunner,
     private val connectionTester: ClusterConnectionTester,

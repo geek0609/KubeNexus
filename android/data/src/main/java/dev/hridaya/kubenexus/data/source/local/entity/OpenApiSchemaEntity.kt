@@ -13,7 +13,7 @@ import androidx.room.PrimaryKey
  * already exceeds that on a stock cluster.
  */
 @Entity(tableName = "open_api_schemas")
-data class OpenApiSchemaEntity(
+internal data class OpenApiSchemaEntity(
     @PrimaryKey
     val clusterId: String,
     val schemaGzip: ByteArray,

@@ -4,7 +4,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "clusters")
-data class ClusterEntity(
+internal data class ClusterEntity(
     @PrimaryKey
     val id: String,
     val name: String,

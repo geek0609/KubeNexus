@@ -3,7 +3,7 @@ package dev.hridaya.kubenexus.data.source.remote.dto
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class DeploymentDto(
+internal data class DeploymentDto(
     val apiVersion: String? = null,
     val kind: String? = null,
     override val metadata: ObjectMetaDto = ObjectMetaDto(),
@@ -12,7 +12,7 @@ data class DeploymentDto(
 ) : KubeObjectDto
 
 @Serializable
-data class DeploymentSpecDto(
+internal data class DeploymentSpecDto(
     // The API server defaults omitted replicas to 1; mirroring that here keeps
     // a defaulted Deployment from rendering as scaled to zero.
     val replicas: Int = 1,
@@ -24,28 +24,28 @@ data class DeploymentSpecDto(
 )
 
 @Serializable
-data class DeploymentStrategyDto(
+internal data class DeploymentStrategyDto(
     // "RollingUpdate" or "Recreate"; defaulted by the API server when omitted.
     val type: String? = null,
 )
 
 @Serializable
-data class DeploymentSelectorDto(
+internal data class DeploymentSelectorDto(
     val matchLabels: Map<String, String> = emptyMap(),
 )
 
 @Serializable
-data class DeploymentTemplateDto(
+internal data class DeploymentTemplateDto(
     val spec: DeploymentPodSpecDto = DeploymentPodSpecDto(),
 )
 
 @Serializable
-data class DeploymentPodSpecDto(
+internal data class DeploymentPodSpecDto(
     val containers: List<ContainerDto> = emptyList(),
 )
 
 @Serializable
-data class DeploymentStatusDto(
+internal data class DeploymentStatusDto(
     val replicas: Int = 0,
     val readyReplicas: Int = 0,
     val availableReplicas: Int = 0,
@@ -54,7 +54,7 @@ data class DeploymentStatusDto(
 )
 
 @Serializable
-data class DeploymentConditionDto(
+internal data class DeploymentConditionDto(
     val type: String = "",
     val status: String = "",
     val lastUpdateTime: String? = null,

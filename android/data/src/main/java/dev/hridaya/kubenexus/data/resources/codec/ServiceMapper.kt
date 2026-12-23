@@ -11,7 +11,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
 /** Builds the describe-view of a Service. */
-fun ServiceDto.toServiceDetails(): ServiceDetails {
+internal fun ServiceDto.toServiceDetails(): ServiceDetails {
     val namespace = metadata.namespaceOrDefault
     return ServiceDetails(
         name = metadata.name,
@@ -41,7 +41,7 @@ private fun ServiceDto.externalIps(): List<String> =
         }
     }.distinct()
 
-fun ServicePortDto.toDomain(): ServicePortDetail {
+internal fun ServicePortDto.toDomain(): ServicePortDetail {
     val numericTarget = targetPort.toTargetPortInt()
     return ServicePortDetail(
         port = port,
@@ -61,7 +61,7 @@ private fun JsonPrimitive?.toTargetPortInt(): Int =
     this?.intOrNull ?: this?.content?.trim()?.toIntOrNull() ?: NAMED_PORT_UNRESOLVED
 
 /** Lean list-row projection of a described Service. */
-fun ServiceDto.toServiceSummary(): ServiceSummary {
+internal fun ServiceDto.toServiceSummary(): ServiceSummary {
     val namespace = metadata.namespaceOrDefault
     return ServiceSummary(
         id = "${namespace}_${metadata.name}",

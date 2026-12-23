@@ -24,7 +24,7 @@ import java.util.Base64
 
 /** The list projection of a generic kind: metadata only, so nothing else is ever held. */
 @Serializable
-data class GenericObjectDto(
+internal data class GenericObjectDto(
     override val metadata: ObjectMetaDto = ObjectMetaDto(),
 ) : KubeObjectDto
 
@@ -37,7 +37,7 @@ data class GenericObjectDto(
  * values are marked for hiding by the UI, and, as the list DTO has no `data` field, they
  * never reach a list.
  */
-class GenericResourceCodec(
+internal class GenericResourceCodec(
     private val genericKind: GenericKind,
 ) : JsonResourceCodec<GenericObjectDto, GenericObjectSummary, GenericObjectDetails>(
     genericKind,

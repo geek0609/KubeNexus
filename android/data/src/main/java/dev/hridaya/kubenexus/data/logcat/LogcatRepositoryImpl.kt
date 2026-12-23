@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-class LogcatRepositoryImpl @Inject constructor(
+internal class LogcatRepositoryImpl @Inject constructor(
     private val localDataSource: LogcatLocalDataSource,
     private val collector: LogcatCollector,
     private val dispatcherProvider: DispatcherProvider

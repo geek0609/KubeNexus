@@ -38,7 +38,7 @@ import dev.hridaya.kubenexus.data.source.local.entity.SyncMetadataEntity
         AutoMigration(from = 9, to = 10, spec = KubeNexusDatabase.DropClusterStatus::class),
     ],
 )
-abstract class KubeNexusDatabase : RoomDatabase() {
+internal abstract class KubeNexusDatabase : RoomDatabase() {
 
     abstract fun clusterDao(): ClusterDao
     abstract fun namespaceDao(): NamespaceDao

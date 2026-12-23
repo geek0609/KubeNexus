@@ -7,7 +7,7 @@ import androidx.room.Query
 import dev.hridaya.kubenexus.data.source.local.entity.OpenApiSchemaEntity
 
 @Dao
-interface OpenApiSchemaDao {
+internal interface OpenApiSchemaDao {
 
     @Query("SELECT * FROM open_api_schemas WHERE clusterId = :clusterId LIMIT 1")
     suspend fun getForCluster(clusterId: String): OpenApiSchemaEntity?

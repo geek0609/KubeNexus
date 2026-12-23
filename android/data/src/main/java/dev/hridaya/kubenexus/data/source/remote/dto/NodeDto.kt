@@ -6,20 +6,20 @@ import dev.hridaya.kubenexus.domain.clusters.NodeInfo
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class NodeListDto(val items: List<NodeDto> = emptyList())
+internal data class NodeListDto(val items: List<NodeDto> = emptyList())
 
 @Serializable
-data class NodeDto(
+internal data class NodeDto(
     val metadata: ObjectMetaDto = ObjectMetaDto(),
     val spec: NodeSpecDto = NodeSpecDto(),
     val status: NodeStatusDto = NodeStatusDto(),
 )
 
 @Serializable
-data class NodeSpecDto(val unschedulable: Boolean = false)
+internal data class NodeSpecDto(val unschedulable: Boolean = false)
 
 @Serializable
-data class NodeStatusDto(
+internal data class NodeStatusDto(
     val conditions: List<NodeConditionDto> = emptyList(),
     val addresses: List<NodeAddressDto> = emptyList(),
     val allocatable: Map<String, String> = emptyMap(),
@@ -27,13 +27,13 @@ data class NodeStatusDto(
 )
 
 @Serializable
-data class NodeConditionDto(val type: String = "", val status: String = "")
+internal data class NodeConditionDto(val type: String = "", val status: String = "")
 
 @Serializable
-data class NodeAddressDto(val type: String = "", val address: String = "")
+internal data class NodeAddressDto(val type: String = "", val address: String = "")
 
 @Serializable
-data class NodeSystemInfoDto(
+internal data class NodeSystemInfoDto(
     val kubeletVersion: String = "",
     val osImage: String = "",
     val containerRuntimeVersion: String = "",
@@ -41,29 +41,29 @@ data class NodeSystemInfoDto(
 )
 
 @Serializable
-data class NodeMetricsListDto(val items: List<NodeMetricsDto> = emptyList())
+internal data class NodeMetricsListDto(val items: List<NodeMetricsDto> = emptyList())
 
 @Serializable
-data class NodeMetricsDto(
+internal data class NodeMetricsDto(
     val metadata: ObjectMetaDto = ObjectMetaDto(),
     val usage: ContainerUsageDto = ContainerUsageDto(),
 )
 
 /** Just enough of a pod to count it against its node. */
 @Serializable
-data class NodePodListDto(val items: List<NodePodDto> = emptyList())
+internal data class NodePodListDto(val items: List<NodePodDto> = emptyList())
 
 @Serializable
-data class NodePodDto(
+internal data class NodePodDto(
     val spec: NodePodSpecDto = NodePodSpecDto(),
     val status: NodePodStatusDto = NodePodStatusDto(),
 )
 
 @Serializable
-data class NodePodSpecDto(val nodeName: String = "")
+internal data class NodePodSpecDto(val nodeName: String = "")
 
 @Serializable
-data class NodePodStatusDto(val phase: String = "")
+internal data class NodePodStatusDto(val phase: String = "")
 
 private const val ROLE_LABEL_PREFIX = "node-role.kubernetes.io/"
 private val PRESSURE_CONDITIONS =
@@ -73,7 +73,7 @@ private val PRESSURE_CONDITIONS =
  * Builds the cluster view from the raw lists. [metricsJson] and [podsJson] are null when the
  * call failed; the matching figures are then left unknown rather than shown as zero.
  */
-fun buildClusterInfo(nodesJson: String, metricsJson: String?, podsJson: String?): ClusterInfo {
+internal fun buildClusterInfo(nodesJson: String, metricsJson: String?, podsJson: String?): ClusterInfo {
     val nodes = K8sJson.decodeFromString<NodeListDto>(nodesJson).items
     val usage = metricsJson
         ?.let { K8sJson.decodeFromString<NodeMetricsListDto>(it).items }

@@ -8,7 +8,7 @@ import dev.hridaya.kubenexus.domain.resources.DeploymentDetails
 import dev.hridaya.kubenexus.domain.resources.DeploymentSummary
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 
-object DeploymentCodec : JsonResourceCodec<DeploymentDto, DeploymentSummary, DeploymentDetails>(
+internal object DeploymentCodec : JsonResourceCodec<DeploymentDto, DeploymentSummary, DeploymentDetails>(
     ResourceKinds.Deployments,
     DeploymentDto.serializer(),
 ) {

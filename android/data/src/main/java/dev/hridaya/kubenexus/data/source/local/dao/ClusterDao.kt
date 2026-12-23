@@ -10,7 +10,7 @@ import dev.hridaya.kubenexus.data.source.local.entity.ClusterEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-abstract class ClusterDao {
+internal abstract class ClusterDao {
 
     @Query("SELECT * FROM clusters ORDER BY createdAt DESC")
     abstract fun observeClusters(): Flow<List<ClusterEntity>>

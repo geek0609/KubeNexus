@@ -6,19 +6,19 @@ import dev.hridaya.kubenexus.domain.pods.PodMetricSample
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class ContainerUsageDto(
+internal data class ContainerUsageDto(
     val cpu: String = "",
     val memory: String = "",
 )
 
 @Serializable
-data class MetricsContainerDto(
+internal data class MetricsContainerDto(
     val name: String = "",
     val usage: ContainerUsageDto = ContainerUsageDto(),
 )
 
 @Serializable
-data class PodMetricsDto(
+internal data class PodMetricsDto(
     val metadata: ObjectMetaDto = ObjectMetaDto(),
     val timestamp: String? = null,
     val window: String? = null,
@@ -26,7 +26,7 @@ data class PodMetricsDto(
 )
 
 @Serializable
-data class PodMetricsListDto(
+internal data class PodMetricsListDto(
     val items: List<PodMetricsDto> = emptyList(),
 )
 
@@ -37,7 +37,7 @@ data class PodMetricsListDto(
  * be plotted as a real, lower-than-actual figure, which is worse than showing no
  * point at all, so the whole sample is dropped instead.
  */
-fun PodMetricsDto.toSample(): PodMetricSample? {
+internal fun PodMetricsDto.toSample(): PodMetricSample? {
     if (metadata.name.isBlank()) return null
     if (containers.isEmpty()) return null
 

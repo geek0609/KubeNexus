@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
-class InMemoryNamespaceDao : NamespaceDao {
+internal class InMemoryNamespaceDao : NamespaceDao {
 
     val namespaces = MutableStateFlow<List<NamespaceEntity>>(emptyList())
 

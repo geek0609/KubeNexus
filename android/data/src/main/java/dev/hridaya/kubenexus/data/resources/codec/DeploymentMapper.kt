@@ -14,7 +14,7 @@ import dev.hridaya.kubenexus.domain.resources.K8sEventSummary
  * whichever of lastTimestamp/eventTime/firstTimestamp the emitting component
  * uses; the latest of the three is the one worth showing.
  */
-fun EventDto.toEventSummary(): K8sEventSummary = K8sEventSummary(
+internal fun EventDto.toEventSummary(): K8sEventSummary = K8sEventSummary(
     type = type.ifBlank { null },
     reason = reason.ifBlank { null },
     message = message.ifBlank { null },
@@ -26,7 +26,7 @@ fun EventDto.toEventSummary(): K8sEventSummary = K8sEventSummary(
 )
 
 /** Lean list-row projection of a Deployment. */
-fun DeploymentDto.toDeploymentSummary(): DeploymentSummary {
+internal fun DeploymentDto.toDeploymentSummary(): DeploymentSummary {
     val namespace = metadata.namespaceOrDefault
     return DeploymentSummary(
         id = "${namespace}_${metadata.name}",
@@ -45,7 +45,7 @@ fun DeploymentDto.toDeploymentSummary(): DeploymentSummary {
  * field-selected API call and is passed in rather than fetched here so a
  * failure fetching events cannot lose the primary payload.
  */
-fun DeploymentDto.toDeploymentDetails(events: List<EventDto> = emptyList()): DeploymentDetails {
+internal fun DeploymentDto.toDeploymentDetails(events: List<EventDto> = emptyList()): DeploymentDetails {
     val namespace = metadata.namespaceOrDefault
     return DeploymentDetails(
         name = metadata.name,

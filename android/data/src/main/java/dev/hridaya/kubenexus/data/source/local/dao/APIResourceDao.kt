@@ -10,7 +10,7 @@ import dev.hridaya.kubenexus.data.source.local.entity.SyncMetadataEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-interface APIResourceDao {
+internal interface APIResourceDao {
 
     @Query("SELECT * FROM api_resources WHERE clusterId = :clusterId ORDER BY `group` ASC, name ASC, groupVersion ASC")
     fun getAPIResourcesStream(clusterId: String): Flow<List<APIResourceEntity>>

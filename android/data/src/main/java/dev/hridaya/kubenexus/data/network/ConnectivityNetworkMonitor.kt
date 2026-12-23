@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import javax.inject.Inject
 
-class ConnectivityNetworkMonitor @Inject constructor(
+internal class ConnectivityNetworkMonitor @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val dispatcherProvider: DispatcherProvider
 ) : NetworkMonitor {

@@ -16,7 +16,7 @@ import javax.inject.Singleton
  * a kind never edits this class.
  */
 @Singleton
-class ResourceCodecRegistry @Inject constructor(
+internal class ResourceCodecRegistry @Inject constructor(
     codecs: Set<@JvmSuppressWildcards ResourceCodec<*, *>>,
 ) {
 

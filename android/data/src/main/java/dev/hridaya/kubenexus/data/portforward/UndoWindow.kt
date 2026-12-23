@@ -6,12 +6,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
 /** How long a stopped port-forward stays listed so the stop can be undone. */
-fun interface UndoWindow {
+internal fun interface UndoWindow {
     fun millis(): Long
 }
 
 /** Ten seconds, or longer when the user's accessibility settings ask for more time to act. */
-class AndroidUndoWindow @Inject constructor(
+internal class AndroidUndoWindow @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) : UndoWindow {
 

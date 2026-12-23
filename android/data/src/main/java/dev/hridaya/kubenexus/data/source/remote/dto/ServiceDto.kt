@@ -9,10 +9,10 @@ import kotlinx.serialization.json.JsonPrimitive
  * [dev.hridaya.kubenexus.domain.resources.ServicePortDetail]. Kept visible instead
  * of silently dropping the port row.
  */
-const val NAMED_PORT_UNRESOLVED = -1
+internal const val NAMED_PORT_UNRESOLVED = -1
 
 @Serializable
-data class ServiceDto(
+internal data class ServiceDto(
     val apiVersion: String? = null,
     val kind: String? = null,
     override val metadata: ObjectMetaDto = ObjectMetaDto(),
@@ -21,7 +21,7 @@ data class ServiceDto(
 ) : KubeObjectDto
 
 @Serializable
-data class ServiceSpecDto(
+internal data class ServiceSpecDto(
     // The API server defaults omitted type to ClusterIP; mirroring that keeps a
     // defaulted Service from rendering as untyped.
     val type: String = "ClusterIP",
@@ -35,7 +35,7 @@ data class ServiceSpecDto(
 )
 
 @Serializable
-data class ServicePortDto(
+internal data class ServicePortDto(
     val name: String? = null,
     val protocol: String = "TCP",
     val port: Int = 0,
@@ -49,17 +49,17 @@ data class ServicePortDto(
 )
 
 @Serializable
-data class ServiceStatusDto(
+internal data class ServiceStatusDto(
     val loadBalancer: ServiceLoadBalancerStatusDto = ServiceLoadBalancerStatusDto(),
 )
 
 @Serializable
-data class ServiceLoadBalancerStatusDto(
+internal data class ServiceLoadBalancerStatusDto(
     val ingress: List<ServiceLoadBalancerIngressDto> = emptyList(),
 )
 
 @Serializable
-data class ServiceLoadBalancerIngressDto(
+internal data class ServiceLoadBalancerIngressDto(
     val ip: String? = null,
     val hostname: String? = null,
 )

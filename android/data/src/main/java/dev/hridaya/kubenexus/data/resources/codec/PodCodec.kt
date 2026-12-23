@@ -8,7 +8,7 @@ import dev.hridaya.kubenexus.domain.resources.Pod
 import dev.hridaya.kubenexus.domain.resources.PodDetails
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 
-object PodCodec :
+internal object PodCodec :
     JsonResourceCodec<PodDto, Pod, PodDetails>(ResourceKinds.Pods, PodDto.serializer()) {
 
     override fun toSummary(dto: PodDto): Pod = dto.toDomain()

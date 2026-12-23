@@ -19,7 +19,7 @@ import javax.inject.Singleton
  * app began and only observes [logs]; opening or closing the screen starts and stops nothing.
  */
 @Singleton
-class LogcatCollector @Inject constructor(
+internal class LogcatCollector @Inject constructor(
     private val localDataSource: LogcatLocalDataSource,
     @param:ApplicationScope private val scope: CoroutineScope,
 ) {

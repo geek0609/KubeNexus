@@ -13,7 +13,7 @@ import kotlinx.serialization.json.Json
  * `explicitNulls = false` keeps absent and null indistinguishable, matching how
  * Kubernetes omits empty optional fields.
  */
-val K8sJson: Json = Json {
+internal val K8sJson: Json = Json {
     ignoreUnknownKeys = true
     explicitNulls = false
     coerceInputValues = true

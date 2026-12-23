@@ -8,7 +8,7 @@ import dev.hridaya.kubenexus.domain.explore.ResourceField
 import org.json.JSONArray
 import org.json.JSONObject
 
-fun APIResourceEntity.toDomain(): APIResource {
+internal fun APIResourceEntity.toDomain(): APIResource {
     return APIResource(
         name = name,
         singularName = singularName,
@@ -26,7 +26,7 @@ fun APIResourceEntity.toDomain(): APIResource {
     )
 }
 
-fun APIResource.toEntity(clusterId: String): APIResourceEntity {
+internal fun APIResource.toEntity(clusterId: String): APIResourceEntity {
     return APIResourceEntity(
         id = "${clusterId}_${groupVersion}_${name}",
         clusterId = clusterId,
@@ -43,7 +43,7 @@ fun APIResource.toEntity(clusterId: String): APIResourceEntity {
     )
 }
 
-fun ExplainedResourceEntity.toDomain(): ResourceExplain {
+internal fun ExplainedResourceEntity.toDomain(): ResourceExplain {
     return ResourceExplain(
         kind = kind,
         group = group,
@@ -55,7 +55,7 @@ fun ExplainedResourceEntity.toDomain(): ResourceExplain {
     )
 }
 
-fun ResourceExplain.toEntity(clusterId: String, resourceOrKind: String): ExplainedResourceEntity {
+internal fun ResourceExplain.toEntity(clusterId: String, resourceOrKind: String): ExplainedResourceEntity {
     val normalizedResource = resourceOrKind.trim().lowercase()
     return ExplainedResourceEntity(
         id = "${clusterId}_${normalizedResource}_${groupVersion}",

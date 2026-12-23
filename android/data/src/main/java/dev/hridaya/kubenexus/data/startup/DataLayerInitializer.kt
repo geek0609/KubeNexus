@@ -12,7 +12,7 @@ import javax.inject.Inject
  * Work the data layer starts once per process. The native runtime initializes in the background,
  * and any call that needs it waits for it.
  */
-class DataLayerInitializer @Inject constructor(
+class DataLayerInitializer @Inject internal constructor(
     private val nativeBridge: KubeNexusNativeBridge,
     private val clusterRepository: ClusterRepositoryImpl,
     private val logcatCollector: LogcatCollector,

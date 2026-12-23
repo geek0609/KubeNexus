@@ -15,7 +15,7 @@ import org.snakeyaml.engine.v2.api.LoadSettings
  * entries routinely share names, and a text search can land on the wrong entry and label
  * one cluster with another's name and server.
  */
-object KubeconfigParser {
+internal object KubeconfigParser {
 
     /**
      * Parses a raw YAML/JSON kubeconfig string and extracts cluster, context, and server metadata.

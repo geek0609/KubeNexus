@@ -18,7 +18,7 @@ import dev.hridaya.kubenexus.domain.resources.ResourceType
  * exercises. This replaces four near-identical full-interface fakes that had to
  * be edited in lockstep whenever the bridge changed.
  */
-open class FakeKubeNexusNativeBridge : KubeNexusNativeBridge {
+internal open class FakeKubeNexusNativeBridge : KubeNexusNativeBridge {
 
     private var initialized = false
 

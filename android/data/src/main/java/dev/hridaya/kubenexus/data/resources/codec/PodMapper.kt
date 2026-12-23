@@ -43,7 +43,7 @@ private fun derivePodStatus(dto: PodDto): PodStatus {
 private fun totalRestarts(dto: PodDto): Int =
     dto.status.containerStatuses.sumOf { it.restartCount }
 
-fun PodDto.toDomain(): Pod = Pod(
+internal fun PodDto.toDomain(): Pod = Pod(
     id = "${metadata.namespaceOrDefault}_${metadata.name}",
     name = metadata.name,
     namespace = metadata.namespaceOrDefault,
@@ -62,7 +62,7 @@ fun PodDto.toDomain(): Pod = Pod(
     containerNames = spec.containers.map { it.name },
 )
 
-fun PodDto.toDetails(
+internal fun PodDto.toDetails(
     events: List<EventDto> = emptyList(),
     nowMillis: Long = System.currentTimeMillis(),
 ): PodDetails = PodDetails(
@@ -102,7 +102,7 @@ private fun formatContainerState(state: ContainerStateDto?): String = when {
     else -> "Unknown"
 }
 
-fun PodConditionDto.toDomain(): PodConditionDetail = PodConditionDetail(
+internal fun PodConditionDto.toDomain(): PodConditionDetail = PodConditionDetail(
     type = type,
     status = status,
     lastTransitionMillis = K8sTime.parseTimestampMillis(lastTransitionTime),
@@ -110,7 +110,7 @@ fun PodConditionDto.toDomain(): PodConditionDetail = PodConditionDetail(
     message = message?.ifBlank { null },
 )
 
-fun EventDto.toDomain(nowMillis: Long = System.currentTimeMillis()): PodEventDetail {
+internal fun EventDto.toDomain(nowMillis: Long = System.currentTimeMillis()): PodEventDetail {
     // Kubernetes populates whichever of these the emitting component uses.
     val timestamp = lastTimestamp ?: eventTime ?: firstTimestamp
     return PodEventDetail(

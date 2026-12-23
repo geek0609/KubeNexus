@@ -10,7 +10,7 @@ import androidx.room.PrimaryKey
         Index(value = ["clusterId", "name"]),
     ],
 )
-data class NamespaceEntity(
+internal data class NamespaceEntity(
     @PrimaryKey
     val id: String,
     val clusterId: String,

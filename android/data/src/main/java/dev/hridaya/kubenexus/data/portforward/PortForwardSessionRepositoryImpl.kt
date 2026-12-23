@@ -9,7 +9,7 @@ import dev.hridaya.kubenexus.domain.portforward.ServiceForwardTarget
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 
-class PortForwardSessionRepositoryImpl @Inject constructor(
+internal class PortForwardSessionRepositoryImpl @Inject constructor(
     private val sessionManager: PortForwardSessionManager,
     private val clusterCalls: ClusterCallRunner,
 ) : PortForwardSessionRepository {

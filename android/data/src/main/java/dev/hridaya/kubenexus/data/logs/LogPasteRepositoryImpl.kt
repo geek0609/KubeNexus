@@ -43,7 +43,7 @@ internal class PasteRequest(
  * (https://pinnwand.readthedocs.io), rustbin and wastebin (https://github.com/matze/wastebin)
  * servers. A paste is shown to anyone with its link.
  */
-class LogPasteRepositoryImpl @Inject constructor(
+internal class LogPasteRepositoryImpl @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     private val dispatcherProvider: DispatcherProvider,
 ) : LogPasteRepository {
