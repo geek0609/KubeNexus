@@ -537,7 +537,7 @@ static Terminal *createTerminal(jint cols, jint rows, jint max_scrollback) {
     bool on = true;
     ghostty_terminal_set(t, GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_STORAGE_LIMIT, &image_limit);
     ghostty_terminal_set(t, GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_MEDIUM_FILE, &off);
-    ghostty_terminal_set(t, GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_MEDIUM_TEMP_FILE, &off);
+    ghostty_terminal_set(t, GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_MEDIUM_TEMP_FILE, NULL);
     ghostty_terminal_set(t, GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_MEDIUM_SHARED_MEM, &on);
 
     // DEC private mode 2027 makes the VT layer width-collapse grapheme clusters
@@ -667,16 +667,15 @@ static uint8_t *buildTextSnapshot(Terminal *term, size_t *out_size) {
             // Placeholder cells carry row/column diacritics as grapheme extras; drop
             // them so the combining marks aren't painted (see KITTY_PLACEHOLDER_CP).
             if (!spacer && cp != KITTY_PLACEHOLDER_CP) {
-                uint32_t len = 0;
-                ghostty_render_state_row_cells_get(term->row_cells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_GRAPHEMES_LEN,
-                                                   &len);
-                if (len > 1 && len <= MAX_GRAPHEME_CODEPOINTS &&
-                    ghostty_render_state_row_cells_get(term->row_cells,
-                                                       GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_GRAPHEMES_BUF,
-                                                       codepoints) == GHOSTTY_SUCCESS) {
+                GhosttyCodepointBuffer graphemes = {.ptr = codepoints, .cap = MAX_GRAPHEME_CODEPOINTS};
+                GhosttyResult result = ghostty_render_state_row_cells_get(
+                    term->row_cells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_GRAPHEMES_BUF, &graphemes);
+                if (result == GHOSTTY_SUCCESS && graphemes.len > 1) {
                     flags |= CELL_FLAG_HAS_GRAPHEME;
-                    if (!bytesAppendU32(extras, cell_index) || !bytesAppendU32(extras, len - 1)) return NULL;
-                    for (uint32_t i = 1; i < len; i++) {
+                    if (!bytesAppendU32(extras, cell_index) || !bytesAppendU32(extras, (uint32_t)graphemes.len - 1)) {
+                        return NULL;
+                    }
+                    for (size_t i = 1; i < graphemes.len; i++) {
                         if (!bytesAppendU32(extras, codepoints[i])) return NULL;
                     }
                     extras_records++;
