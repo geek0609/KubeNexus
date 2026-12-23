@@ -1,5 +1,6 @@
 package dev.hridaya.kubenexus.data.repository
 
+import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.security.AesGcmKubeconfigEncryptor
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
@@ -28,6 +29,7 @@ class ClusterRepositoryImplTest {
     private lateinit var fakeDao: InMemoryClusterDao
     private lateinit var encryptor: AesGcmKubeconfigEncryptor
     private lateinit var fakeTester: ClusterConnectionTester
+    private var pingFailure: String? = null
     private lateinit var repository: ClusterRepositoryImpl
 
     private val sampleKubeconfig = """
@@ -63,12 +65,15 @@ class ClusterRepositoryImplTest {
         val fakeNativeBridge = FakeKubeNexusNativeBridge()
 
         fakeTester = object : ClusterConnectionTester(fakeNativeBridge) {
-            override fun testConnection(parsed: ParsedKubeconfig): String =
-                "Reachable & Healthy (HTTP 200 OK)"
+            override fun testConnection(parsed: ParsedKubeconfig): String {
+                pingFailure?.let { throw Exception(it) }
+                return "Reachable & Healthy (HTTP 200 OK)"
+            }
         }
 
         repository = ClusterRepositoryImpl(
             clusterDao = fakeDao,
+            clusterCalls = ClusterCallRunner(fakeDao, encryptor, testDispatcherProvider),
             connectionTester = fakeTester,
             nativeBridge = fakeNativeBridge,
             encryptor = encryptor,
@@ -213,10 +218,25 @@ class ClusterRepositoryImplTest {
     }
 
     @Test
-    fun `getClusterInfo reports an unknown cluster as not found`() = runTest(testDispatcher) {
-        val result = repository.getClusterInfo("missing")
+    fun `every call to a cluster that is no longer saved says so`() = runTest(testDispatcher) {
+        val gone = Result.Error(AppError.NotFound("Cluster 'gone' not found"))
 
-        assertTrue(result is Result.Error)
+        assertEquals(gone, repository.setActiveCluster("gone"))
+        assertEquals(gone, repository.testClusterById("gone"))
+        assertEquals(gone, repository.checkClusterHealth("gone"))
+        assertEquals(gone, repository.getClusterInfo("gone"))
+    }
+
+    @Test
+    fun `a cluster that does not answer is not made active`() = runTest(testDispatcher) {
+        repository.addCluster(sampleKubeconfig, "First")
+        val second = repository.addCluster(sampleKubeconfig, "Second", setAsActive = false)
+        pingFailure = "connection refused"
+
+        val result = repository.setActiveCluster((second as Result.Success).data.id)
+
+        assertTrue((result as Result.Error).error.message.contains("connection refused"))
+        assertEquals("First", repository.getActiveClusterStream().first()?.name)
     }
 
     @Test

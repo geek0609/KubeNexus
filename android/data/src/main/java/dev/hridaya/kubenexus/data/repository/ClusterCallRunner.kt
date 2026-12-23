@@ -59,7 +59,8 @@ class ClusterCallRunner @Inject constructor(
         return Result.Success(
             ResolvedCluster(
                 id = clusterId,
-                kubeconfig = encryptor.decryptOrEmpty(cluster.rawKubeconfig)
+                name = cluster.name,
+                kubeconfig = encryptor.decryptOrEmpty(cluster.rawKubeconfig),
             ),
         )
     }
@@ -77,8 +78,8 @@ class ClusterCallRunner @Inject constructor(
 }
 
 /**
- * A cluster ready to be called: its id and decrypted kubeconfig. The kubeconfig
+ * A cluster ready to be called, with its decrypted kubeconfig. The kubeconfig
  * is empty when the stored one can no longer be decrypted; the bridge reports
  * that as unreadable credentials.
  */
-class ResolvedCluster(val id: String, val kubeconfig: String)
+class ResolvedCluster(val id: String, val name: String, val kubeconfig: String)

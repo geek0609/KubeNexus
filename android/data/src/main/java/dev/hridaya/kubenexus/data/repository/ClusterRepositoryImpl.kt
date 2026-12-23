@@ -27,6 +27,7 @@ import javax.inject.Inject
 
 class ClusterRepositoryImpl @Inject constructor(
     private val clusterDao: ClusterDao,
+    private val clusterCalls: ClusterCallRunner,
     private val connectionTester: ClusterConnectionTester,
     private val nativeBridge: KubeNexusNativeBridge,
     private val encryptor: KubeconfigEncryptor,
@@ -72,35 +73,20 @@ class ClusterRepositoryImpl @Inject constructor(
         Result.Success(newCluster)
     }
 
-    override suspend fun setActiveCluster(id: String): Result<Unit> = guarded(
-        unknown("Failed to switch active cluster."),
-    ) {
-        val clusterEntity = clusterDao.getClusterById(id)
-            ?: return@guarded Result.Error(AppError.Unknown("Cluster with ID '$id' not found."))
-
-        val decryptedKubeconfig = encryptor.decryptOrEmpty(clusterEntity.rawKubeconfig)
-        val parsed = KubeconfigParser.parse(decryptedKubeconfig, clusterEntity.name)
-        connectionTester.testConnection(parsed)
-
-        // Opportunistic migration if this record was still stored as plaintext
-        if (!encryptor.isEncrypted(clusterEntity.rawKubeconfig)) {
-            val encrypted = encryptor.encrypt(clusterEntity.rawKubeconfig)
-            clusterDao.updateCluster(clusterEntity.copy(rawKubeconfig = encrypted))
+    override suspend fun setActiveCluster(id: String): Result<Unit> =
+        clusterCalls.run(id, "Failed to switch active cluster.") { cluster ->
+            connectionTester.testConnection(cluster.parsed())
+            clusterDao.setActiveCluster(id)
+            Result.Success(Unit)
         }
-
-        clusterDao.setActiveCluster(id)
-
-        Result.Success(Unit)
-    }
 
     override suspend fun deleteCluster(id: String): Result<Unit> =
         guarded(prefixed("Failed to delete cluster")) {
-            val kubeconfig = clusterDao.getClusterById(id)
-                ?.let { encryptor.decryptOrEmpty(it.rawKubeconfig) }
+            val cluster = clusterCalls.resolve(id).getOrNull()
             // Removes the cached workloads, namespaces, discovery, explains and
             // OpenAPI schema blob along with the cluster row.
             clusterDao.deleteClusterWithCachedData(id)
-            kubeconfig?.let(nativeBridge::forgetClient)
+            cluster?.let { nativeBridge.forgetClient(it.kubeconfig) }
             Result.Success(Unit)
         }
 
@@ -111,37 +97,27 @@ class ClusterRepositoryImpl @Inject constructor(
         Result.Success(Unit)
     }
 
-    override suspend fun testClusterById(id: String): Result<String> = guarded(
-        unknown("Connection test failed."),
-    ) {
-        val clusterEntity = clusterDao.getClusterById(id)
-            ?: return@guarded Result.Error(AppError.Unknown("Cluster with ID '$id' not found."))
-        val decryptedKubeconfig = encryptor.decryptOrEmpty(clusterEntity.rawKubeconfig)
-        val parsed = KubeconfigParser.parse(decryptedKubeconfig, clusterEntity.name)
-        Result.Success(connectionTester.testConnection(parsed))
-    }
-
-    override suspend fun checkClusterHealth(id: String): Result<ClusterHealth> =
-        guarded(unknown("Health check failed.")) {
-            val clusterEntity = clusterDao.getClusterById(id)
-                ?: return@guarded Result.Error(AppError.Unknown("Cluster with ID '$id' not found."))
-            nativeBridge.checkHealth(encryptor.decryptOrEmpty(clusterEntity.rawKubeconfig))
+    override suspend fun testClusterById(id: String): Result<String> =
+        clusterCalls.run(id, "Connection test failed.") { cluster ->
+            Result.Success(connectionTester.testConnection(cluster.parsed()))
         }
 
-    override suspend fun getClusterInfo(id: String): Result<ClusterInfo> =
-        guarded(unknown("Failed to load cluster information.")) {
-            val entity = clusterDao.getClusterById(id)
-                ?: return@guarded Result.Error(AppError.NotFound("Cluster '$id' not found"))
-            val kubeconfig = encryptor.decryptOrEmpty(entity.rawKubeconfig)
+    override suspend fun checkClusterHealth(id: String): Result<ClusterHealth> =
+        clusterCalls.run(id, "Health check failed.") { nativeBridge.checkHealth(it.kubeconfig) }
 
-            val nodes = when (val result = nativeBridge.listResources(kubeconfig, NODES, "")) {
+    override suspend fun getClusterInfo(id: String): Result<ClusterInfo> =
+        clusterCalls.run(id, "Failed to load cluster information.") { cluster ->
+            fun list(type: ResourceType) =
+                nativeBridge.listResources(cluster.kubeconfig, type, "")
+
+            val nodes = when (val result = list(NODES)) {
                 is Result.Success -> result.data
-                is Result.Error -> return@guarded result
+                is Result.Error -> return@run result
             }
             // Both are best effort: a cluster without a metrics server, or a user who may not
             // list every pod, still gets the node list.
-            val metrics = nativeBridge.listResources(kubeconfig, NODE_METRICS, "").getOrNull()
-            val pods = nativeBridge.listResources(kubeconfig, PODS, "").getOrNull()
+            val metrics = list(NODE_METRICS).getOrNull()
+            val pods = list(PODS).getOrNull()
             Result.Success(buildClusterInfo(nodes, metrics, pods))
         }
 
@@ -165,6 +141,8 @@ class ClusterRepositoryImpl @Inject constructor(
             }
             Result.Success(migratedCount)
         }
+
+    private fun ResolvedCluster.parsed() = KubeconfigParser.parse(kubeconfig, name)
 
     /**
      * Runs [block] on the IO dispatcher. Any failure other than cancellation becomes a

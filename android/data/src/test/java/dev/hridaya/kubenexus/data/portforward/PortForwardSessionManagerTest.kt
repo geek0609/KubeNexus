@@ -51,7 +51,7 @@ class PortForwardSessionManagerTest {
     fun `start records a READY session, because the handle only arrives once listening`() =
         runTest(testDispatcher) {
             val result = manager.start(
-                cluster = ResolvedCluster(id = "cluster-a", kubeconfig = "test-kubeconfig"),
+                cluster = ResolvedCluster("cluster-a", "cluster-a", kubeconfig = "test-kubeconfig"),
                 namespace = "prod",
                 serviceName = "web-svc",
                 localPort = 3000,
@@ -228,7 +228,7 @@ class PortForwardSessionManagerTest {
     fun `restart reopens a service forward on the same local and pod port`() =
         runTest(testDispatcher) {
             manager.start(
-                cluster = ResolvedCluster(id = "cluster-a", kubeconfig = "cfg"),
+                cluster = ResolvedCluster("cluster-a", "cluster-a", kubeconfig = "cfg"),
                 namespace = "prod",
                 serviceName = "web-svc",
                 localPort = 3000,
@@ -290,7 +290,7 @@ class PortForwardSessionManagerTest {
 
     /** Opens a forward to [service], through a pod of the same name. */
     private suspend fun forward(service: String, localPort: Int): Result<String> = manager.start(
-        cluster = ResolvedCluster(id = "cluster-a", kubeconfig = "cfg"),
+        cluster = ResolvedCluster("cluster-a", "cluster-a", kubeconfig = "cfg"),
         namespace = "default",
         serviceName = service,
         localPort = localPort,
