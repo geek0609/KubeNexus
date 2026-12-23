@@ -18,6 +18,8 @@ object PodsPresentation : ResourcePresentation<Pod> {
     override val description = "Container instances and workload state"
     override val icon: ImageVector = AppIcons.Outlined.Layers
     override val searchHint = "Search"
+    override val hasLogs = true
+    override val deletable = true
 
     override fun row(item: Pod): ResourceRow {
         val tone = item.status.tone(allReady = item.allContainersReady)

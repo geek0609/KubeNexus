@@ -25,15 +25,16 @@ import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.DeleteResourceButton
 import dev.hridaya.kubenexus.presentation.common.components.LargeActionButton
-import dev.hridaya.kubenexus.presentation.deployments.detail.components.DeleteDeploymentDialog
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.DeploymentDetailsSection
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.DeploymentImagesCard
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.DeploymentPodsSection
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.DeploymentStatusCard
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.RestartDeploymentDialog
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.ScaleDeploymentDialog
+import dev.hridaya.kubenexus.presentation.resources.DeleteResourceDialog
 import dev.hridaya.kubenexus.presentation.resources.detail.DetailScaffold
 import dev.hridaya.kubenexus.presentation.resources.detail.DetailState
+import dev.hridaya.kubenexus.presentation.resources.kinds.DeploymentsPresentation
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
@@ -174,8 +175,9 @@ fun DeploymentDetailScreen(
     }
 
     if (uiState.showDeleteDialog) {
-        DeleteDeploymentDialog(
-            deploymentName = uiState.deploymentName,
+        DeleteResourceDialog(
+            presentation = DeploymentsPresentation,
+            name = uiState.deploymentName,
             namespace = uiState.namespace,
             onConfirm = { onAction(DeploymentDetailUiAction.ConfirmDelete) },
             onDismiss = { onAction(DeploymentDetailUiAction.DismissDeleteDialog) },

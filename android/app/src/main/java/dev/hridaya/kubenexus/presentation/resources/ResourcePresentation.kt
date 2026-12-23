@@ -46,5 +46,17 @@ interface ResourcePresentation<Summary : KubeObjectSummary> {
     val creatable: Boolean
         get() = true
 
+    /** Whether the list offers to open an object's logs. */
+    val hasLogs: Boolean
+        get() = false
+
+    /** Whether the app can delete this kind. */
+    val deletable: Boolean
+        get() = false
+
+    /** What goes with a deleted object, for the question asked first: "with all its pods". */
+    val deletedWith: String?
+        get() = null
+
     fun row(item: Summary): ResourceRow
 }

@@ -18,6 +18,9 @@ object DeploymentsPresentation : ResourcePresentation<DeploymentSummary> {
     override val description = "Declarative updates for Pods and ReplicaSets"
     override val icon: ImageVector = AppIcons.Outlined.Apps
     override val searchHint = "Search"
+    override val hasLogs = true
+    override val deletable = true
+    override val deletedWith = "with all its pods"
 
     override fun row(item: DeploymentSummary): ResourceRow {
         val readiness = "${item.readyReplicas}/${item.desiredReplicas}"

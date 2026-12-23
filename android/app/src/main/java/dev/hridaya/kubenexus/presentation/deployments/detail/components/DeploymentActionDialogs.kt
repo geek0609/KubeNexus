@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.presentation.common.components.ReplicaStepper
-import dev.hridaya.kubenexus.presentation.common.withConfirmHaptic
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 /** Upper bound for the scale dialog, matching the Create Deployment form's limit. */
@@ -110,49 +109,6 @@ internal fun RestartDeploymentDialog(
         confirmButton = {
             TextButton(onClick = onConfirm, shapes = ButtonDefaults.shapes()) {
                 Text("Restart")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-                Text("Cancel")
-            }
-        },
-    )
-}
-
-@Composable
-internal fun DeleteDeploymentDialog(
-    deploymentName: String,
-    namespace: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                imageVector = AppIcons.Outlined.Delete,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-            )
-        },
-        title = {
-            Text(text = "Delete deployment?")
-        },
-        text = {
-            Text(
-                text = "$deploymentName in $namespace, with all its pods",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = withConfirmHaptic(onConfirm),
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Text("Delete")
             }
         },
         dismissButton = {

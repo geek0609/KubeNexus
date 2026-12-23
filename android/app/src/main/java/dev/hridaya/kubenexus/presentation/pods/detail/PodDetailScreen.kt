@@ -42,11 +42,12 @@ import dev.hridaya.kubenexus.presentation.logs.LogReader
 import dev.hridaya.kubenexus.presentation.logs.LogReaderEffects
 import dev.hridaya.kubenexus.presentation.pods.components.terminal.GhosttyTerminalEngine
 import dev.hridaya.kubenexus.presentation.pods.components.terminal.GhosttyTerminalView
-import dev.hridaya.kubenexus.presentation.pods.detail.components.DeletePodConfirmDialog
 import dev.hridaya.kubenexus.presentation.pods.detail.components.DescribeTabContent
 import dev.hridaya.kubenexus.presentation.pods.detail.components.LogsTabContent
+import dev.hridaya.kubenexus.presentation.resources.DeleteResourceDialog
 import dev.hridaya.kubenexus.presentation.resources.detail.DetailContent
 import dev.hridaya.kubenexus.presentation.resources.detail.DetailState
+import dev.hridaya.kubenexus.presentation.resources.kinds.PodsPresentation
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import kotlin.math.floor
@@ -223,12 +224,13 @@ fun PodDetailScreen(
     }
 
     if (uiState.showDeleteConfirmDialog) {
-        DeletePodConfirmDialog(
-            podName = uiState.podName,
+        DeleteResourceDialog(
+            presentation = PodsPresentation,
+            name = uiState.podName,
             namespace = uiState.namespace,
-            isDeletingPod = uiState.isDeletingPod,
             onConfirm = { onAction(PodDetailUiAction.ConfirmDeletePod) },
             onDismiss = { onAction(PodDetailUiAction.ShowDeleteDialog(false)) },
+            isDeleting = uiState.isDeletingPod,
         )
     }
 }
