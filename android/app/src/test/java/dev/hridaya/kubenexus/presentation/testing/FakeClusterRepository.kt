@@ -6,6 +6,7 @@ import dev.hridaya.kubenexus.domain.model.ClusterHealth
 import dev.hridaya.kubenexus.domain.model.ClusterInfo
 import dev.hridaya.kubenexus.domain.model.ClusterStatus
 import dev.hridaya.kubenexus.domain.repository.ClusterRepository
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,7 +15,7 @@ import kotlinx.coroutines.flow.map
 /**
  * Holds its clusters in [clustersFlow], starting with one active cluster, "c-1". Operations
  * succeed unless a result is set: [addResult] and [testResult] replace the answer, and
- * [healthResult] is what every health check returns.
+ * [healthResult] is what every health check returns, after [healthDelayMs].
  */
 class FakeClusterRepository(
     initialClusters: List<Cluster> = listOf(DEFAULT_CLUSTER),
@@ -34,6 +35,7 @@ class FakeClusterRepository(
             statusMessage = "Ready",
         ),
     )
+    var healthDelayMs = 0L
     var cacheCleared = false
         private set
 
@@ -86,7 +88,10 @@ class FakeClusterRepository(
 
     override suspend fun testClusterById(id: String): Result<String> = testResult
 
-    override suspend fun checkClusterHealth(id: String): Result<ClusterHealth> = healthResult
+    override suspend fun checkClusterHealth(id: String): Result<ClusterHealth> {
+        delay(healthDelayMs)
+        return healthResult
+    }
 
     var infoResult: Result<ClusterInfo> = Result.Success(ClusterInfo(emptyList(), true))
 

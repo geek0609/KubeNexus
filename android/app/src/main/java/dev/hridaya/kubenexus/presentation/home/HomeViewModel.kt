@@ -262,6 +262,8 @@ class HomeViewModel @Inject constructor(
     fun onAction(action: HomeUiAction) {
         when (action) {
             is HomeUiAction.RefreshWorkloads -> {
+                // A health check still waiting to time out would overwrite this refresh's result.
+                healthJob?.cancel()
                 performRefresh(_uiState.value.activeCluster?.id)
             }
 

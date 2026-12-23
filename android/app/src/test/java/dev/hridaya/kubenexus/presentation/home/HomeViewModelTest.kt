@@ -377,6 +377,23 @@ class HomeViewModelTest {
             job.cancel()
         }
 
+    @Test
+    fun `a health check that times out after a refresh does not disconnect the cluster`() =
+        runTest(testDispatcher) {
+            fakeClusterRepository.healthDelayMs = 30_000L
+            fakeClusterRepository.healthResult = Result.Error(AppError.Network("timeout"))
+            useClusters(activeId = "a")
+            runCurrent()
+
+            viewModel.onAction(HomeUiAction.RefreshWorkloads)
+            advanceUntilIdle()
+
+            assertEquals(
+                ClusterConnectionStatus.CONNECTED,
+                viewModel.uiState.value.clusterConnectionStatus,
+            )
+        }
+
     private fun usageOf(cpuUsed: Double, metrics: Boolean = true) =
         Result.Success(ClusterInfo(listOf(testNode(cpuUsed, 4.0)), metricsAvailable = metrics))
 
