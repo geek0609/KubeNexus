@@ -42,6 +42,7 @@ import dev.hridaya.kubenexus.presentation.common.LocalTabReselect
 import dev.hridaya.kubenexus.presentation.explore.ExploreRoute
 import dev.hridaya.kubenexus.presentation.explore.ExploreViewModel
 import dev.hridaya.kubenexus.presentation.favourites.FavouritesViewModel
+import dev.hridaya.kubenexus.presentation.headlamp.HeadlampViewModel
 import dev.hridaya.kubenexus.presentation.home.HomeRoute
 import dev.hridaya.kubenexus.presentation.home.HomeUiAction
 import dev.hridaya.kubenexus.presentation.home.HomeViewModel
@@ -68,6 +69,7 @@ internal fun MainTopLevelScaffold(
     modifier: Modifier = Modifier,
 ) {
     val favouritesViewModel: FavouritesViewModel = hiltViewModel()
+    val headlampViewModel: HeadlampViewModel = hiltViewModel()
     val currentDestination = navigation.currentDestination
 
     val pagerState = rememberPagerState(initialPage = currentDestination.ordinal) {
@@ -159,6 +161,7 @@ internal fun MainTopLevelScaffold(
                                 homeViewModel = homeViewModel,
                                 clustersViewModel = clustersViewModel,
                                 favouritesViewModel = favouritesViewModel,
+                                headlampViewModel = headlampViewModel,
                                 onAddCluster = onAddCluster,
                                 onNavigateToManageClusters = { navigation.open(Screen.ManageClusters) },
                                 onOpenResources = { navigation.open(Screen.ResourceList(it.key)) },

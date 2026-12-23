@@ -46,10 +46,16 @@ import dev.hridaya.kubenexus.presentation.common.aboveSnackbar
 import dev.hridaya.kubenexus.presentation.common.components.LoadingContent
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.collapsedAppBarScrollBehavior
+import dev.hridaya.kubenexus.presentation.common.components.itemMotion
 import dev.hridaya.kubenexus.presentation.common.rememberFabVisible
+import dev.hridaya.kubenexus.presentation.common.rememberNotificationPermissionRequest
 import dev.hridaya.kubenexus.presentation.favourites.FavouritesSection
 import dev.hridaya.kubenexus.presentation.favourites.FavouritesUiAction
 import dev.hridaya.kubenexus.presentation.favourites.FavouritesViewModel
+import dev.hridaya.kubenexus.presentation.headlamp.HandleHeadlampEffects
+import dev.hridaya.kubenexus.presentation.headlamp.HeadlampSection
+import dev.hridaya.kubenexus.presentation.headlamp.HeadlampUiAction
+import dev.hridaya.kubenexus.presentation.headlamp.HeadlampViewModel
 import dev.hridaya.kubenexus.presentation.home.components.CreateFabMenu
 import dev.hridaya.kubenexus.presentation.home.components.HomeWorkloadsList
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
@@ -63,6 +69,7 @@ fun HomeRoute(
     homeViewModel: HomeViewModel,
     clustersViewModel: ClustersViewModel,
     favouritesViewModel: FavouritesViewModel,
+    headlampViewModel: HeadlampViewModel,
     onAddCluster: () -> Unit,
     onNavigateToManageClusters: () -> Unit,
     onOpenResources: (ResourcePresentation<*>) -> Unit,
@@ -75,6 +82,10 @@ fun HomeRoute(
     val clustersState by clustersViewModel.uiState.collectAsStateWithLifecycle()
     val favourites by favouritesViewModel.favourites.collectAsStateWithLifecycle()
     val customResources by homeViewModel.customResources.collectAsStateWithLifecycle()
+    val headlampUiState by headlampViewModel.uiState.collectAsStateWithLifecycle()
+    val requestNotificationPermission = rememberNotificationPermissionRequest()
+
+    HandleHeadlampEffects(headlampUiState, headlampViewModel)
 
     HomeScreen(
         title = "Home",
@@ -93,6 +104,16 @@ fun HomeRoute(
             onClusterAction = clustersViewModel::onAction,
             onManageClusters = onNavigateToManageClusters,
             listState = listState,
+            headlamp = {
+                HeadlampSection(
+                    services = clustersState.headlampServices,
+                    opening = headlampUiState.opening,
+                    onOpen = {
+                        requestNotificationPermission()
+                        headlampViewModel.onAction(HeadlampUiAction.Open(it))
+                    },
+                )
+            },
         ) {
             FavouritesSection(
                 favourites = favourites,
@@ -117,13 +138,14 @@ fun HomeRoute(
     }
 }
 
-/** Home tab categories: the cluster picker, then [favourites]. */
+/** Home tab categories: the cluster picker, [favourites], then [headlamp] where there is one. */
 @Composable
 private fun HomeCategoriesList(
     clustersState: ClustersUiState,
     onClusterAction: (ClustersUiAction) -> Unit,
     onManageClusters: () -> Unit,
     listState: LazyListState,
+    headlamp: @Composable () -> Unit,
     favourites: @Composable () -> Unit,
 ) {
     LazyColumn(
@@ -147,6 +169,12 @@ private fun HomeCategoriesList(
 
         item(key = "category/Favourite") {
             favourites()
+        }
+
+        if (clustersState.headlampServices.isNotEmpty()) {
+            item(key = "category/Headlamp") {
+                Box(Modifier.itemMotion()) { headlamp() }
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package dev.hridaya.kubenexus.presentation.testing
 
+import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.portforward.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.portforward.PortForwardSessionRepository
@@ -8,11 +9,15 @@ import dev.hridaya.kubenexus.domain.portforward.ServiceForwardTarget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
-/** Opens every forward under a fresh "pf-N" handle; a stopped one stays until dismissed. */
+/**
+ * Opens every forward under a fresh "pf-N" handle; a stopped one stays until dismissed. When set,
+ * [startError] fails each start instead.
+ */
 class FakePortForwardSessionRepository : PortForwardSessionRepository {
 
     override val sessions = MutableStateFlow<List<ActivePortForwardSession>>(emptyList())
     override val isForwarding = MutableStateFlow(false)
+    var startError: AppError? = null
 
     override suspend fun start(
         clusterId: String?,
@@ -22,6 +27,7 @@ class FakePortForwardSessionRepository : PortForwardSessionRepository {
         servicePort: Int,
         target: ServiceForwardTarget,
     ): Result<String> {
+        startError?.let { return Result.Error(it) }
         val handleId = "pf-${sessions.value.size + 1}"
         sessions.update {
             it + ActivePortForwardSession(
