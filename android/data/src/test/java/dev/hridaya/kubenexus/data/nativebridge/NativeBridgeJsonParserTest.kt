@@ -27,18 +27,20 @@ class NativeBridgeJsonParserTest {
     }
 
     @Test
-    fun `parseAPIResources splits groupVersion, dedupes and sorts by name`() {
+    fun `parseAPIResources splits groupVersion, dedupes and sorts core first`() {
         val resources = parser.parseAPIResources(loadFixture("api-resources.json"))
 
         assertEquals(4, resources.size)
 
-        // Sorted by name, then group version: apps/v1 pods before core v1 pods.
-        assertEquals("deployments", resources[0].name)
-        assertEquals("apps/v1", resources[0].groupVersion)
-        assertEquals("apps", resources[0].group)
-        assertEquals("v1", resources[0].version)
+        // Core group first, then by group, names sorted inside each.
+        assertEquals(
+            listOf("v1/nodes", "v1/pods", "apps/v1/deployments", "apps/v1/pods"),
+            resources.map { "${it.groupVersion}/${it.name}" },
+        )
+        assertEquals("apps", resources[2].group)
+        assertEquals("v1", resources[2].version)
 
-        val corePods = resources.last { it.name == "pods" }
+        val corePods = resources.first { it.name == "pods" }
         assertEquals("", corePods.group)
         assertEquals("v1", corePods.version)
         assertEquals("pod", corePods.singularName)
@@ -52,6 +54,14 @@ class NativeBridgeJsonParserTest {
     }
 
     @Test
+    fun `parseAPIResources hides entries without verbs`() {
+        val payload =
+            """[{"groupVersion":"v1","resources":[{"name":"ghosts","kind":"Ghost","verbs":[]}]}]"""
+
+        assertTrue(parser.parseAPIResources(payload).isEmpty())
+    }
+
+    @Test
     fun `parseAPIResources drops repeated entries within a group version`() {
         val payload = loadFixture("api-resources-duplicates.json")
 
@@ -59,29 +69,10 @@ class NativeBridgeJsonParserTest {
     }
 
     @Test
-    fun `resolveResourceExplain falls back to title-cased stub without schema`() {
-        val explain = parser.resolveResourceExplain("", "pod", "")
-
-        assertEquals("Pod", explain.kind)
-        assertEquals("", explain.groupVersion)
-        assertTrue(explain.description.contains("schema unavailable"))
-        assertTrue(explain.fields.isNotEmpty())
-        assertTrue(explain.fields.any { it.name == "spec" && it.type == "object" })
-    }
-
-    @Test
-    fun `resolveResourceExplain leaves versioned custom resources untouched`() {
-        val explain = parser.resolveResourceExplain("", "mycustomresource", "custom.io/v1alpha1")
-
-        assertEquals("mycustomresource", explain.kind)
-        assertEquals("custom.io/v1alpha1", explain.groupVersion)
-    }
-
-    @Test
-    fun `resolveResourceExplain matches singular and plural against schema GVKs`() {
+    fun `findDefinition matches singular and plural against schema GVKs`() {
         val schema = loadFixture("openapi-pod-schema.json")
 
-        val pod = parser.resolveResourceExplain(schema, "pod", "")
+        val pod = parser.findDefinition(schema, "pod", "")!!
         assertEquals("Pod", pod.kind)
         assertEquals("", pod.group)
         assertEquals("v1", pod.version)
@@ -103,7 +94,7 @@ class NativeBridgeJsonParserTest {
             pod.fields.first { it.name == "terminationGracePeriodSeconds" }.type
         )
 
-        val podsPlural = parser.resolveResourceExplain(schema, "pods", "v1")
+        val podsPlural = parser.findDefinition(schema, "pods", "v1")!!
         assertEquals("Pod", podsPlural.kind)
     }
 
@@ -121,16 +112,16 @@ class NativeBridgeJsonParserTest {
     }
 
     @Test
-    fun `resolveResourceExplain uses groupVersion to disambiguate`() {
+    fun `findDefinition uses groupVersion to disambiguate`() {
         val schema = loadFixture("openapi-pod-multiversion.json")
 
         assertEquals(
             "Something pod.",
-            parser.resolveResourceExplain(schema, "pod", "something/v2").description,
+            parser.findDefinition(schema, "pod", "something/v2")!!.description,
         )
         assertEquals(
             "Core pod.",
-            parser.resolveResourceExplain(schema, "pod", "v1").description,
+            parser.findDefinition(schema, "pod", "v1")!!.description,
         )
     }
 
@@ -170,7 +161,7 @@ class NativeBridgeJsonParserTest {
         val schema = loadFixture("openapi-pod-schema.json")
         val definitions = parser.parseDefinitions(schema)!!
 
-        val fromString = parser.findDefinition(schema, "pods", "v1")
+        val fromString = parser.findDefinition(schema, "pods", "v1")!!
         val fromParsed = parser.findDefinition(definitions, "pods", "v1")
 
         assertNotNull(fromString)

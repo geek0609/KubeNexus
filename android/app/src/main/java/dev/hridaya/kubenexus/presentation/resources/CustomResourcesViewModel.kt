@@ -37,7 +37,7 @@ class CustomResourcesViewModel @Inject constructor(
                 .collect(CustomResourceCatalog::update)
         }
         viewModelScope.launch(dispatcherProvider.main) {
-            clusterId.filterNotNull().collectLatest { apiResources.refresh(it) }
+            clusterId.filterNotNull().collectLatest { apiResources.refreshIfStale(it) }
         }
     }
 

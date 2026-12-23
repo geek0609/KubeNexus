@@ -1,0 +1,118 @@
+package dev.hridaya.kubenexus.presentation.explore.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.material3.ExpandedFullScreenSearchBar
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SearchBarState
+import androidx.compose.material3.SearchBarValue
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.dp
+import dev.hridaya.kubenexus.domain.model.APIResource
+import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
+import dev.hridaya.kubenexus.ui.icons.AppIcons
+import kotlinx.coroutines.launch
+
+/** The input shared by the collapsed search bar and the full-screen search view. */
+@Composable
+fun ExploreSearchInput(
+    searchBarState: SearchBarState,
+    textState: TextFieldState,
+) {
+    val focusManager = LocalFocusManager.current
+    val scope = rememberCoroutineScope()
+    SearchBarDefaults.InputField(
+        textFieldState = textState,
+        searchBarState = searchBarState,
+        onSearch = { focusManager.clearFocus() },
+        placeholder = { Text("Search resources") },
+        leadingIcon = {
+            if (searchBarState.targetValue == SearchBarValue.Expanded) {
+                IconButton(
+                    onClick = { scope.launch { searchBarState.animateToCollapsed() } },
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(AppIcons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close search")
+                }
+            } else {
+                Icon(AppIcons.Outlined.Search, contentDescription = null)
+            }
+        },
+        trailingIcon = {
+            if (textState.text.isNotEmpty()) {
+                IconButton(onClick = { textState.clearText() }, shapes = IconButtonDefaults.shapes()) {
+                    Icon(AppIcons.Outlined.Clear, contentDescription = "Clear search")
+                }
+            }
+        },
+    )
+}
+
+@Composable
+fun ExploreSearchView(
+    searchBarState: SearchBarState,
+    textState: TextFieldState,
+    query: String,
+    results: List<APIResource>,
+    listState: LazyListState,
+    onSelect: (APIResource) -> Unit,
+) {
+    ExpandedFullScreenSearchBar(
+        state = searchBarState,
+        inputField = { ExploreSearchInput(searchBarState, textState) },
+    ) {
+        val focusManager = LocalFocusManager.current
+        // Coming back from a resource must not reopen the keyboard over the results. Waits a
+        // frame because the search bar asks for focus itself.
+        LaunchedEffect(Unit) {
+            if (query.isNotEmpty()) {
+                withFrameNanos { }
+                focusManager.clearFocus()
+            }
+        }
+        if (results.isEmpty()) {
+            Text(
+                text = "No resources match '$query'",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(32.dp),
+            )
+        } else {
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                itemsIndexed(results, key = { _, it -> "${it.groupVersion}/${it.name}" }) { index, resource ->
+                    APIResourceCard(
+                        shape = segmentedShape(index, results.size),
+                        resource = resource,
+                        onClick = { onSelect(resource) },
+                    )
+                }
+            }
+        }
+    }
+}

@@ -6,8 +6,14 @@ import androidx.compose.animation.core.rememberDeferredTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.HorizontalSharedAxisNavigationTransitions
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SearchBar
+import androidx.compose.material3.SearchBarValue
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,12 +34,15 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
+import dev.hridaya.kubenexus.presentation.common.components.rememberSyncedTextFieldState
 import dev.hridaya.kubenexus.presentation.common.components.roundedWhileMoving
 import dev.hridaya.kubenexus.presentation.common.share.ClipboardHelper
 import dev.hridaya.kubenexus.presentation.explore.components.ExploreExplainDetailView
 import dev.hridaya.kubenexus.presentation.explore.components.ExploreListView
-import dev.hridaya.kubenexus.presentation.explore.components.ExploreSearchScreen
+import dev.hridaya.kubenexus.presentation.explore.components.ExploreSearchInput
+import dev.hridaya.kubenexus.presentation.explore.components.ExploreSearchView
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
+
 
 @Composable
 fun ExploreRoute(
@@ -70,31 +79,30 @@ fun ExploreScreen(
     modifier: Modifier = Modifier,
 ) {
     val detail = rememberHeld(uiState, hold = uiState.selectedResource != null)
-    val search = rememberHeld(uiState, hold = uiState.isSearchActive)
-    val page = when {
-        uiState.selectedResource != null -> ExplorePage.Detail
-        uiState.isSearchActive -> ExplorePage.Search
-        else -> ExplorePage.List
+    // Held here so that an open search is still open on the way back from a resource.
+    val searchBarState = rememberSearchBarState()
+    val searchListState = rememberLazyListState()
+    val textState = rememberSyncedTextFieldState(uiState.searchQuery) {
+        onAction(ExploreUiAction.UpdateSearchQuery(it))
     }
-    val previousPage =
-        if (page == ExplorePage.Detail && uiState.isSearchActive) ExplorePage.Search else ExplorePage.List
+    LaunchedEffect(searchBarState.currentValue) {
+        if (searchBarState.currentValue == SearchBarValue.Collapsed) textState.clearText()
+    }
+
+    val page = if (uiState.selectedResource != null) ExplorePage.Detail else ExplorePage.List
 
     val backState = rememberNavigationEventState(NavigationEventInfo.None)
     NavigationBackHandler(
         state = backState,
-        isBackEnabled = page != ExplorePage.List,
-        onBackCompleted = {
-            onAction(
-                if (page == ExplorePage.Detail) ExploreUiAction.DismissExplain else ExploreUiAction.CloseSearch,
-            )
-        },
+        isBackEnabled = page == ExplorePage.Detail,
+        onBackCompleted = { onAction(ExploreUiAction.DismissExplain) },
     )
     val gesture = backState.transitionState as? NavigationEventTransitionState.InProgress
 
     val transitionState = remember { DeferredTransitionState(page) }
     val transition = rememberDeferredTransition(transitionState)
     LaunchedEffect(gesture != null, page) {
-        if (gesture != null) transitionState.defer(previousPage) else transitionState.animateTo(page)
+        if (gesture != null) transitionState.defer(ExplorePage.List) else transitionState.animateTo(page)
     }
 
     val scrimColor = HorizontalSharedAxisNavigationTransitions.scrimColor
@@ -136,10 +144,15 @@ fun ExploreScreen(
                     ExplorePage.List -> ExploreListView(
                         uiState = uiState,
                         onAction = onAction,
+                        searchBar = {
+                            SearchBar(
+                                state = searchBarState,
+                                inputField = { ExploreSearchInput(searchBarState, textState) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        },
                         modifier = Modifier.fillMaxSize(),
                     )
-
-                    ExplorePage.Search -> ExploreSearchScreen(uiState = search, onAction = onAction)
 
                     ExplorePage.Detail -> detail.selectedResource?.let { resource ->
                         ExploreExplainDetailView(
@@ -153,10 +166,24 @@ fun ExploreScreen(
             }
         }
     }
+
+    // The search view is a window above the app, so it must be gone while a resource shows.
+    val onList = page == ExplorePage.List && gesture == null &&
+            transition.currentState == ExplorePage.List && transition.targetState == ExplorePage.List
+    if (onList) {
+        ExploreSearchView(
+            searchBarState = searchBarState,
+            textState = textState,
+            query = uiState.searchQuery,
+            results = uiState.searchResults,
+            listState = searchListState,
+            onSelect = { onAction(ExploreUiAction.SelectResource(it)) },
+        )
+    }
 }
 
 /** Ordered by depth: a move to a later page goes forwards. */
-private enum class ExplorePage { List, Search, Detail }
+private enum class ExplorePage { List, Detail }
 
 @Composable
 private fun <T> rememberHeld(value: T, hold: Boolean): T {

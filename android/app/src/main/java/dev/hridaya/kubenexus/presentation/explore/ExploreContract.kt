@@ -25,8 +25,9 @@ data class ExploreUiState(
     val currentPage: Int = 1,
     val pageSize: Int = 30,
     val hasMorePages: Boolean = false,
-    val isSearchActive: Boolean = false,
-    val isLoading: Boolean = false,
+    /** Matches for [searchQuery] across every resource, whatever the selected category. */
+    val searchResults: List<APIResource> = emptyList(),
+    val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val activeCluster: Cluster? = null,
     val selectedResource: APIResource? = null,
@@ -40,8 +41,6 @@ data class ExploreUiState(
 )
 
 sealed interface ExploreUiAction {
-    data object OpenSearch : ExploreUiAction
-    data object CloseSearch : ExploreUiAction
     data class UpdateSearchQuery(val query: String) : ExploreUiAction
     data class SelectCategory(val category: ExploreCategory) : ExploreUiAction
     data object LoadNextPage : ExploreUiAction

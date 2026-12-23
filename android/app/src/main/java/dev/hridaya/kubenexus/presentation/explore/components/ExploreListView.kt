@@ -17,9 +17,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +29,11 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -51,13 +55,23 @@ import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.appBarColors
 
+
+
 @Composable
 fun ExploreListView(
     uiState: ExploreUiState,
     onAction: (ExploreUiAction) -> Unit,
+    searchBar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
+    // Scrolls in the same composition that brings the new rows. Saved, so that coming back
+    // from a resource keeps the position.
+    var shownCategory by rememberSaveable { mutableStateOf(uiState.selectedCategory) }
+    if (shownCategory != uiState.selectedCategory) {
+        shownCategory = uiState.selectedCategory
+        listState.requestScrollToItem(0)
+    }
 
     val shouldLoadMore = remember(uiState.pagedResources.size, uiState.hasMorePages) {
         derivedStateOf {
@@ -80,18 +94,7 @@ fun ExploreListView(
         topBar = {
             LargeFlexibleTopAppBar(
                 title = { Text(text = "API Resources") },
-                subtitle = { Text(text = uiState.activeCluster?.name ?: "Offline schema") },
-                actions = {
-                    IconButton(
-                        onClick = { onAction(ExploreUiAction.OpenSearch) },
-                        shapes = IconButtonDefaults.shapes()
-                    ) {
-                        Icon(
-                            imageVector = AppIcons.Outlined.Search,
-                            contentDescription = "Search Resources",
-                        )
-                    }
-                },
+                subtitle = { Text(text = uiState.activeCluster?.name ?: "No active cluster") },
                 colors = appBarColors(),
                 scrollBehavior = scrollBehavior,
             )
@@ -107,6 +110,8 @@ fun ExploreListView(
                 .padding(innerPadding),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { searchBar() }
+
                 // Categories Header with Last Refreshed
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -169,6 +174,8 @@ fun ExploreListView(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
+                                // Pull to refresh only reacts to scrollable content.
+                                .verticalScroll(rememberScrollState())
                                 .padding(32.dp),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -184,13 +191,25 @@ fun ExploreListView(
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
-                                    text = "No Resources Found",
+                                    text = when {
+                                        uiState.activeCluster == null -> "No Active Cluster"
+                                        uiState.resources.isEmpty() && uiState.errorMessage != null ->
+                                            "Couldn't Load Resources"
+                                        else -> "No Resources Found"
+                                    },
                                     style = MaterialTheme.typography.headlineSmall,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = "No resources available for category '${uiState.selectedCategory.label}'",
+                                    text = when {
+                                        uiState.activeCluster == null ->
+                                            "Connect a cluster to see its API resources."
+                                        uiState.resources.isEmpty() && uiState.errorMessage != null ->
+                                            uiState.errorMessage
+                                        else ->
+                                            "No resources available for category '${uiState.selectedCategory.label}'"
+                                    },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -274,6 +293,7 @@ private fun ExploreListViewPreview() {
                 pagedResources = listOf(sampleResource),
             ),
             onAction = {},
+            searchBar = {},
         )
     }
 }

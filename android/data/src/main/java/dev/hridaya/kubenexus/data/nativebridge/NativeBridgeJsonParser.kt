@@ -18,7 +18,8 @@ class NativeBridgeJsonParser @Inject constructor() {
     /**
      * Parses the discovery payload of `Client.listAPIResourcesJSON()`: an array
      * of `{groupVersion, resources:[...]}` listings, into [APIResource]s sorted
-     * by name then group version.
+     * by group (core first) then name, without the
+     * verbless entries `kubectl api-resources` also hides.
      */
     fun parseAPIResources(payload: String): List<APIResource> {
         if (payload.isBlank()) return emptyList()
@@ -36,6 +37,8 @@ class NativeBridgeJsonParser @Inject constructor() {
                 val r = resources.getJSONObject(j)
                 val name = r.optString("name", "")
                 if (!seen.add("$groupVersion/$name")) continue
+                val verbs = r.optJSONArray("verbs")?.toStringList() ?: emptyList()
+                if (verbs.isEmpty()) continue
                 result.add(
                     APIResource(
                         name = name,
@@ -45,29 +48,15 @@ class NativeBridgeJsonParser @Inject constructor() {
                         group = group,
                         version = version,
                         groupVersion = groupVersion,
-                        verbs = r.optJSONArray("verbs")?.toStringList() ?: emptyList(),
+                        verbs = verbs,
                         shortNames = r.optJSONArray("shortNames")?.toStringList() ?: emptyList(),
                         categories = r.optJSONArray("categories")?.toStringList() ?: emptyList(),
                     )
                 )
             }
         }
-        result.sortWith(compareBy({ it.name }, { it.groupVersion }))
+        result.sortWith(compareBy({ it.group }, { it.name }, { it.groupVersion }))
         return result
-    }
-
-    /**
-     * Resolves [ResourceExplain] for a resource or kind against an OpenAPI v2
-     * schema document. Returns a best-effort fallback when the schema is
-     * unavailable or nothing matches.
-     */
-    fun resolveResourceExplain(
-        schemaJson: String,
-        resourceOrKind: String,
-        groupVersion: String
-    ): ResourceExplain {
-        return findDefinition(schemaJson, resourceOrKind, groupVersion)
-            ?: buildFallbackExplain(resourceOrKind, groupVersion)
     }
 
     /**
@@ -203,46 +192,6 @@ class NativeBridgeJsonParser @Inject constructor() {
             groupVersion = if (group.isEmpty()) version else "$group/$version",
             description = definition.optString("description", ""),
             fields = fields,
-        )
-    }
-
-    fun buildFallbackExplain(resourceOrKind: String, groupVersion: String): ResourceExplain {
-        val kind = if (groupVersion.isBlank() && resourceOrKind.isNotEmpty()) {
-            resourceOrKind.replaceFirstChar { it.uppercase() }
-        } else {
-            resourceOrKind
-        }
-        return ResourceExplain(
-            kind = kind,
-            groupVersion = groupVersion,
-            description =
-                "Kubernetes resource %s (%s). Documentation schema unavailable from active cluster discovery."
-                    .format(resourceOrKind, groupVersion),
-            fields = listOf(
-                ResourceField(
-                    "apiVersion", "string",
-                    "APIVersion defines the versioned schema of this representation of an object.",
-                    required = true,
-                ),
-                ResourceField(
-                    "kind", "string",
-                    "Kind is a string value representing the REST resource this object represents.",
-                    required = true,
-                ),
-                ResourceField(
-                    "metadata", "ObjectMeta",
-                    "Standard object's metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata",
-                ),
-                ResourceField(
-                    "spec",
-                    "object",
-                    "Specification of the desired behavior of the resource."
-                ),
-                ResourceField(
-                    "status", "object",
-                    "Most recently observed status of the resource. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#spec-and-status",
-                ),
-            ),
         )
     }
 

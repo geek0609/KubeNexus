@@ -12,10 +12,10 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface APIResourceDao {
 
-    @Query("SELECT * FROM api_resources WHERE clusterId = :clusterId ORDER BY name ASC")
+    @Query("SELECT * FROM api_resources WHERE clusterId = :clusterId ORDER BY `group` ASC, name ASC, groupVersion ASC")
     fun getAPIResourcesStream(clusterId: String): Flow<List<APIResourceEntity>>
 
-    @Query("SELECT * FROM api_resources WHERE clusterId = :clusterId ORDER BY name ASC")
+    @Query("SELECT * FROM api_resources WHERE clusterId = :clusterId ORDER BY `group` ASC, name ASC, groupVersion ASC")
     suspend fun getAPIResourcesList(clusterId: String): List<APIResourceEntity>
 
     @Query("SELECT id FROM api_resources WHERE clusterId = :clusterId")

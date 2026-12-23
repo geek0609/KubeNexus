@@ -90,36 +90,30 @@ class ExploreViewModelTest {
 
             viewModel.onAction(ExploreUiAction.UpdateSearchQuery("pod"))
             var state = viewModel.uiState.value
-            assertEquals(1, state.filteredResources.size)
-            assertEquals("pods", state.filteredResources[0].name)
+            assertEquals(1, state.searchResults.size)
+            assertEquals("pods", state.searchResults[0].name)
 
             viewModel.onAction(ExploreUiAction.UpdateSearchQuery("deploy"))
             state = viewModel.uiState.value
-            assertEquals(1, state.filteredResources.size)
-            assertEquals("deployments", state.filteredResources[0].name)
+            assertEquals(1, state.searchResults.size)
+            assertEquals("deployments", state.searchResults[0].name)
 
             viewModel.onAction(ExploreUiAction.UpdateSearchQuery(""))
             state = viewModel.uiState.value
-            assertEquals(3, state.filteredResources.size)
+            assertEquals(3, state.searchResults.size)
         }
 
     @Test
-    fun `open and close search updates search state and resets query`() = runTest(testDispatcher) {
+    fun `search covers every category and leaves the list alone`() = runTest(testDispatcher) {
         advanceUntilIdle()
 
-        viewModel.onAction(ExploreUiAction.OpenSearch)
-        assertTrue(viewModel.uiState.value.isSearchActive)
-
+        viewModel.onAction(ExploreUiAction.SelectCategory(ExploreCategory.Cluster))
         viewModel.onAction(ExploreUiAction.UpdateSearchQuery("pod"))
-        assertEquals("pod", viewModel.uiState.value.searchQuery)
-        assertEquals(1, viewModel.uiState.value.filteredResources.size)
 
-        viewModel.onAction(ExploreUiAction.CloseSearch)
-        assertFalse(viewModel.uiState.value.isSearchActive)
-        assertEquals("", viewModel.uiState.value.searchQuery)
-        assertEquals(3, viewModel.uiState.value.filteredResources.size)
+        val state = viewModel.uiState.value
+        assertEquals(listOf("pods"), state.searchResults.map { it.name })
+        assertEquals(listOf("nodes"), state.filteredResources.map { it.name })
     }
-
 
     @Test
     fun `category selection filters namespaced vs cluster resources`() = runTest(testDispatcher) {
@@ -188,6 +182,26 @@ class ExploreViewModelTest {
             advanceUntilIdle()
             assertEquals(1, fakeExploreRepository.fetchCount)
         }
+
+    @Test
+    fun `without a cluster nothing is fetched`() = runTest(testDispatcher) {
+        fakeExploreRepository.setResources(emptyList())
+        advanceUntilIdle()
+
+        assertEquals(0, fakeExploreRepository.fetchCount)
+    }
+
+    @Test
+    fun `a fresh cache is not fetched again but a stale one is`() = runTest(testDispatcher) {
+        val useCase = GetAPIResourcesUseCase(fakeExploreRepository)
+        fakeExploreRepository.lastRefreshedFlow.value = System.currentTimeMillis()
+        useCase.refreshIfStale("c1")
+        assertEquals(0, fakeExploreRepository.fetchCount)
+
+        fakeExploreRepository.lastRefreshedFlow.value = 1700000000000L
+        useCase.refreshIfStale("c1")
+        assertEquals(1, fakeExploreRepository.fetchCount)
+    }
 
     @Test
     fun `cached api resources render from room without any remote fetch`() =
@@ -307,12 +321,11 @@ class ExploreViewModelTest {
             assertFalse(state3.hasMorePages)
 
             // Filtering resets page back to 1
-            viewModel.onAction(ExploreUiAction.UpdateSearchQuery("resource-1"))
+            viewModel.onAction(ExploreUiAction.SelectCategory(ExploreCategory.Namespaced))
             val state4 = viewModel.uiState.value
             assertEquals(1, state4.currentPage)
-            assertEquals(11, state4.filteredResources.size) // resource-1, resource-10..resource-19
-            assertEquals(11, state4.pagedResources.size)
-            assertFalse(state4.hasMorePages)
+            assertEquals(30, state4.pagedResources.size)
+            assertTrue(state4.hasMorePages)
         }
 
     @Test
@@ -391,7 +404,7 @@ class ExploreViewModelTest {
         )
         private var currentResources: List<APIResource> = defaultResources
         private val flow = MutableStateFlow(defaultResources)
-        private val lastRefreshedFlow = MutableStateFlow<Long?>(1700000000000L)
+        val lastRefreshedFlow = MutableStateFlow<Long?>(1700000000000L)
 
         fun setResources(list: List<APIResource>) {
             currentResources = list

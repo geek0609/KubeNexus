@@ -5,6 +5,7 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.security.NoOpKubeconfigEncryptor
+import dev.hridaya.kubenexus.data.mapper.toEntity
 import dev.hridaya.kubenexus.data.nativebridge.FakeKubeNexusNativeBridge
 import dev.hridaya.kubenexus.data.nativebridge.NativeBridgeJsonParser
 import dev.hridaya.kubenexus.data.source.local.dao.APIResourceDao
@@ -430,8 +431,8 @@ class ExploreRepositoryImplTest {
             val first = repository.explainResource("cluster-1", "widgets", "example.com/v1")
             val second = repository.explainResource("cluster-1", "widgets", "example.com/v1")
 
-            assertTrue(first is Result.Success)
-            assertTrue(second is Result.Success)
+            assertTrue(first is Result.Error)
+            assertTrue(second is Result.Error)
             assertEquals(1, fakeNativeBridge.schemaFetches)
         }
 
@@ -443,6 +444,40 @@ class ExploreRepositoryImplTest {
         val result = repository.explainResource("cluster-1", "pods", "v1")
 
         assertTrue(result is Result.Error)
+    }
+
+    @Test
+    fun `without a cluster nothing is read or fetched`() = runTest(testDispatcher) {
+        fakeAPIResourceDao.insertAPIResources(
+            listOf(APIResource(name = "pods", kind = "Pod").toEntity("offline")),
+        )
+
+        assertTrue(repository.getAPIResourcesStream(null).first().isEmpty())
+        assertTrue(repository.fetchAPIResources(null) is Result.Error)
+        assertTrue(repository.explainResource(null, "pods", "v1") is Result.Error)
+        assertEquals(0, fakeNativeBridge.schemaFetches)
+    }
+
+    @Test
+    fun `explain picks the requested group when two share a name`() = runTest(testDispatcher) {
+        insertTestCluster("cluster-1")
+        fakeNativeBridge.mockSchemaJson = javaClass.classLoader!!
+            .getResourceAsStream("openapi-pod-multiversion.json")!!.bufferedReader().readText()
+        fakeNativeBridge.mockResources = listOf(
+            APIResource(name = "pods", kind = "Pod", version = "v1", groupVersion = "v1"),
+            APIResource(
+                name = "pods",
+                kind = "Pod",
+                group = "something",
+                version = "v2",
+                groupVersion = "something/v2",
+            ),
+        )
+        repository.fetchAPIResources("cluster-1")
+
+        val result = repository.explainResource("cluster-1", "pods", "something/v2")
+
+        assertEquals("Something pod.", (result as Result.Success).data.description)
     }
 
     private suspend fun insertTestCluster(id: String) {

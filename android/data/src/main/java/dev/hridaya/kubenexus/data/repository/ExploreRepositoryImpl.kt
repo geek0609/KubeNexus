@@ -22,6 +22,7 @@ import dev.hridaya.kubenexus.domain.model.ResourceExplain
 import dev.hridaya.kubenexus.domain.repository.ExploreRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -56,37 +57,35 @@ class ExploreRepositoryImpl @Inject constructor(
         private const val MAX_STORED_SCHEMA_BYTES = 1_800_000
 
         private const val TAG = "$APP_LOG_TAG_PREFIX/ExploreRepositoryImpl"
-        private const val OFFLINE_CLUSTER_ID = "offline"
+        private const val NO_CLUSTER_MESSAGE = "No active cluster"
     }
 
     override fun getAPIResourcesStream(clusterId: String?): Flow<List<APIResource>> {
-        val resolvedClusterId = clusterId ?: OFFLINE_CLUSTER_ID
-        return apiResourceDao.getAPIResourcesStream(resolvedClusterId).map { entities ->
+        if (clusterId == null) return flowOf(emptyList())
+        return apiResourceDao.getAPIResourcesStream(clusterId).map { entities ->
             entities.map { it.toDomain() }
         }
     }
 
     override fun getLastRefreshedStream(clusterId: String?): Flow<Long?> {
-        val resolvedClusterId = clusterId ?: OFFLINE_CLUSTER_ID
-        val key = "${resolvedClusterId}_api_resources"
+        if (clusterId == null) return flowOf(null)
+        val key = "${clusterId}_api_resources"
         return apiResourceDao.getSyncMetadataStream(key)
     }
 
     override suspend fun fetchAPIResources(clusterId: String?): Result<List<APIResource>> =
         withContext(dispatcherProvider.io) {
-            val resolvedClusterId = clusterId ?: OFFLINE_CLUSTER_ID
-            val decryptedKubeconfig = if (clusterId != null) {
-                val cluster = clusterDao.getClusterById(clusterId)
-                if (cluster != null) encryptor.decryptOrEmpty(cluster.rawKubeconfig) else ""
-            } else ""
+            if (clusterId == null) return@withContext Result.Error(AppError.Network(NO_CLUSTER_MESSAGE))
+            val cluster = clusterDao.getClusterById(clusterId)
+            val decryptedKubeconfig = cluster?.let { encryptor.decryptOrEmpty(it.rawKubeconfig) } ?: ""
 
             try {
                 val nativeResult = nativeBridge.listAPIResources(decryptedKubeconfig)
                 if (nativeResult.isSuccess) {
                     val resources = nativeResult.getOrNull() ?: emptyList()
-                    val entities = resources.map { it.toEntity(resolvedClusterId) }
+                    val entities = resources.map { it.toEntity(clusterId) }
                     apiResourceDao.syncAPIResources(
-                        clusterId = resolvedClusterId,
+                        clusterId = clusterId,
                         resources = entities,
                         timestamp = System.currentTimeMillis(),
                     )
@@ -100,10 +99,10 @@ class ExploreRepositoryImpl @Inject constructor(
                     }.filter { it.isNotBlank() }.distinct()
 
                     if (activeIdentifiers.isEmpty()) {
-                        explainedResourceDao.deleteExplainedResourcesForCluster(resolvedClusterId)
+                        explainedResourceDao.deleteExplainedResourcesForCluster(clusterId)
                     } else {
                         explainedResourceDao.deleteOrphanedExplainedResources(
-                            resolvedClusterId,
+                            clusterId,
                             activeIdentifiers
                         )
                     }
@@ -130,10 +129,10 @@ class ExploreRepositoryImpl @Inject constructor(
         resourceOrKind: String,
         groupVersion: String,
     ): Flow<ResourceExplain?> {
-        val resolvedClusterId = clusterId ?: OFFLINE_CLUSTER_ID
+        if (clusterId == null) return flowOf(null)
         val normalizedResourceOrKind = resourceOrKind.trim().lowercase()
         return explainedResourceDao.getExplainedResourceStream(
-            clusterId = resolvedClusterId,
+            clusterId = clusterId,
             resourceOrKind = normalizedResourceOrKind,
             groupVersion = groupVersion,
         ).map { entity -> entity?.toDomain() }
@@ -144,10 +143,10 @@ class ExploreRepositoryImpl @Inject constructor(
         resourceOrKind: String,
         groupVersion: String,
     ): ResourceExplain? = withContext(dispatcherProvider.io) {
-        val resolvedClusterId = clusterId ?: OFFLINE_CLUSTER_ID
+        if (clusterId == null) return@withContext null
         val normalizedResourceOrKind = resourceOrKind.trim().lowercase()
         explainedResourceDao.getExplainedResource(
-            clusterId = resolvedClusterId,
+            clusterId = clusterId,
             resourceOrKind = normalizedResourceOrKind,
             groupVersion = groupVersion,
         )?.toDomain()
@@ -159,6 +158,7 @@ class ExploreRepositoryImpl @Inject constructor(
         groupVersion: String,
         forceRefresh: Boolean,
     ): Result<ResourceExplain> = withContext(dispatcherProvider.io) {
+        if (clusterId == null) return@withContext Result.Error(AppError.Network(NO_CLUSTER_MESSAGE))
         // The schema is a multi-megabyte document from the cluster; a malformed one, or one
         // too large to parse on this device, must end in an error, not a crash.
         try {
@@ -179,23 +179,26 @@ class ExploreRepositoryImpl @Inject constructor(
     }
 
     private suspend fun explainResourceUnchecked(
-        clusterId: String?,
+        clusterId: String,
         resourceOrKind: String,
         groupVersion: String,
         forceRefresh: Boolean,
     ): Result<ResourceExplain> {
-        val resolvedClusterId = clusterId ?: OFFLINE_CLUSTER_ID
         val normalizedResourceOrKind = resourceOrKind.trim().lowercase()
 
         // kubectl-style resolution: discovery maps the name, singular name or
         // kind to an exact GVK, which handles irregular plurals ("policies" ->
         // Policy) and every custom resource installed on this cluster.
-        val resolvedGVK = apiResourceDao.getAPIResourcesList(resolvedClusterId)
-            .firstOrNull {
+        // The same name can exist in several groups ("events", "pods"), so the
+        // requested groupVersion wins over list order.
+        val matches = apiResourceDao.getAPIResourcesList(clusterId)
+            .filter {
                 it.name.lowercase() == normalizedResourceOrKind ||
                         it.kind.lowercase() == normalizedResourceOrKind ||
                         it.singularName.lowercase() == normalizedResourceOrKind
             }
+        val resolvedGVK = matches.firstOrNull { it.groupVersion == groupVersion }
+            ?: matches.firstOrNull()
 
         fun locate(schemaJson: String?): ResourceExplain? {
             // Parsed once: the GVK lookup and the name-based fallback below would
@@ -209,21 +212,21 @@ class ExploreRepositoryImpl @Inject constructor(
         var hadStoredSchema = false
         var schemaJson: String? = null
         if (!forceRefresh) {
-            schemaJson = storedSchema(resolvedClusterId)
+            schemaJson = storedSchema(clusterId)
             hadStoredSchema = schemaJson != null
         }
         var explain = locate(schemaJson)
         val fetchedRecently = hadStoredSchema &&
-                schemaFetchedAt[resolvedClusterId]?.let { System.currentTimeMillis() - it < SCHEMA_REFETCH_INTERVAL_MS } == true
+                schemaFetchedAt[clusterId]?.let { System.currentTimeMillis() - it < SCHEMA_REFETCH_INTERVAL_MS } == true
 
         if (explain == null && !fetchedRecently) {
-            when (val fetched = fetchFreshSchema(clusterId, resolvedClusterId)) {
+            when (val fetched = fetchFreshSchema(clusterId)) {
                 is Result.Success -> {
                     schemaJson = fetched.data
                     explain = locate(schemaJson)
                 }
 
-                is Result.Error -> if (!hadStoredSchema) {
+                is Result.Error -> {
                     val sanitizedMsg = LogSanitizer.sanitize(fetched.error.message)
                     return Result.Error(
                         AppError.Network(sanitizedMsg.ifEmpty { "Failed to fetch schema for $resourceOrKind" })
@@ -233,42 +236,32 @@ class ExploreRepositoryImpl @Inject constructor(
         }
 
         if (explain == null) {
-            // The schema was retrieved but publishes no definition for this
-            // resource, which is the normal case for a CRD whose OpenAPI
-            // definitions the API server does not expose. Return the generic
-            // object shape, which states in its description that documentation
-            // was unavailable, rather than failing outright.
-            //
-            // Deliberately not persisted: caching a stub would shadow the real
-            // documentation if it later becomes available.
-            return Result.Success(
-                jsonParser.buildFallbackExplain(resourceOrKind, groupVersion),
+            return Result.Error(
+                AppError.Unknown("This cluster publishes no documentation for $resourceOrKind."),
             )
         }
 
         explainedResourceDao.insertExplainedResource(
-            explain.toEntity(resolvedClusterId, normalizedResourceOrKind),
+            explain.toEntity(clusterId, normalizedResourceOrKind),
         )
         return Result.Success(explain)
     }
 
     private suspend fun fetchFreshSchema(
-        clusterId: String?,
-        resolvedClusterId: String,
+        clusterId: String,
     ): Result<String> = withContext(dispatcherProvider.io) {
-        val decryptedKubeconfig = if (clusterId != null) {
+        val decryptedKubeconfig =
             clusterDao.getClusterById(clusterId)?.let { encryptor.decryptOrEmpty(it.rawKubeconfig) }
                 ?: ""
-        } else ""
 
         when (val nativeResult = nativeBridge.openAPISchemaJSON(decryptedKubeconfig)) {
             is Result.Success -> {
-                schemaFetchedAt[resolvedClusterId] = System.currentTimeMillis()
+                schemaFetchedAt[clusterId] = System.currentTimeMillis()
                 val compressed = gzip(nativeResult.data)
                 if (compressed.size <= MAX_STORED_SCHEMA_BYTES) {
                     openApiSchemaDao.upsert(
                         OpenApiSchemaEntity(
-                            clusterId = resolvedClusterId,
+                            clusterId = clusterId,
                             schemaGzip = compressed,
                             fetchedAt = System.currentTimeMillis(),
                         )
@@ -276,8 +269,8 @@ class ExploreRepositoryImpl @Inject constructor(
                 } else {
                     // Too big for a CursorWindow even compressed (CRD-heavy clusters): a stored
                     // row could be written but never read back. Keep it for this session only.
-                    openApiSchemaDao.deleteForCluster(resolvedClusterId)
-                    oversizedSchema = resolvedClusterId to nativeResult.data
+                    openApiSchemaDao.deleteForCluster(clusterId)
+                    oversizedSchema = clusterId to nativeResult.data
                 }
                 Result.Success(nativeResult.data)
             }

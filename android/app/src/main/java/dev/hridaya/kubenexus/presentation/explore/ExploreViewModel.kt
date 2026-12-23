@@ -66,7 +66,7 @@ class ExploreViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     isRefreshing = false,
-                    isLoading = false,
+                    isLoading = true,
                     errorMessage = null
                 )
             }
@@ -76,12 +76,13 @@ class ExploreViewModel @Inject constructor(
                 _uiState.update { state ->
                     state.copy(
                         resources = list,
+                        isLoading = state.isRefreshing && list.isEmpty(),
                     ).refiltered()
                 }
 
                 if (!hasCheckedEmptyForCluster) {
                     hasCheckedEmptyForCluster = true
-                    if (list.isEmpty()) {
+                    if (list.isEmpty() && clusterId != null) {
                         refreshResources(clusterId)
                     }
                 }
@@ -100,19 +101,6 @@ class ExploreViewModel @Inject constructor(
 
     fun onAction(action: ExploreUiAction) {
         when (action) {
-            is ExploreUiAction.OpenSearch -> {
-                _uiState.update { it.copy(isSearchActive = true) }
-            }
-
-            is ExploreUiAction.CloseSearch -> {
-                _uiState.update { state ->
-                    state.copy(
-                        isSearchActive = false,
-                        searchQuery = "",
-                    ).refiltered()
-                }
-            }
-
             is ExploreUiAction.UpdateSearchQuery -> {
                 _uiState.update { state ->
                     state.copy(
@@ -217,7 +205,11 @@ class ExploreViewModel @Inject constructor(
                     }
                     _events.send(
                         ExploreUiEvent.ShowMessage(
-                            "Couldn't refresh your resources. Check your connection and try again."
+                            if (clusterId == null) {
+                                "Connect to a cluster first."
+                            } else {
+                                "Couldn't refresh your resources. Check your connection and try again."
+                            }
                         )
                     )
                 }
@@ -226,10 +218,11 @@ class ExploreViewModel @Inject constructor(
     }
 
     private fun ExploreUiState.refiltered(): ExploreUiState {
-        val filtered = applyFilter(resources, searchQuery, selectedCategory)
+        val filtered = resources.filter(selectedCategory.matches)
         val paged = filtered.take(pageSize)
         return copy(
             filteredResources = filtered,
+            searchResults = search(resources, searchQuery),
             pagedResources = paged,
             currentPage = 1,
             hasMorePages = paged.size < filtered.size,
@@ -301,7 +294,8 @@ class ExploreViewModel @Inject constructor(
                             state.copy(isLoadingExplain = false)
                         }
                     }
-                    _events.send(
+                    // With nothing on screen the error page already says why.
+                    if (_uiState.value.explainDetails != null) _events.send(
                         ExploreUiEvent.ShowMessage(
                             "Couldn't load details for ${resource.kind}. Please try again in a moment.",
                         ),
@@ -312,22 +306,16 @@ class ExploreViewModel @Inject constructor(
     }
 
 
-    private fun applyFilter(
-        resources: List<APIResource>,
-        query: String,
-        category: ExploreCategory,
-    ): List<APIResource> {
+    private fun search(resources: List<APIResource>, query: String): List<APIResource> {
         val trimmed = query.trim()
         return resources.filter { r ->
-            category.matches(r) && (
-                    trimmed.isEmpty() ||
-                            r.name.contains(trimmed, ignoreCase = true) ||
-                            r.kind.contains(trimmed, ignoreCase = true) ||
-                            r.groupVersion.contains(trimmed, ignoreCase = true) ||
-                            r.singularName.contains(trimmed, ignoreCase = true) ||
-                            r.shortNames.any { it.contains(trimmed, ignoreCase = true) } ||
-                            r.categories.any { it.contains(trimmed, ignoreCase = true) }
-                    )
+            trimmed.isEmpty() ||
+                    r.name.contains(trimmed, ignoreCase = true) ||
+                    r.kind.contains(trimmed, ignoreCase = true) ||
+                    r.groupVersion.contains(trimmed, ignoreCase = true) ||
+                    r.singularName.contains(trimmed, ignoreCase = true) ||
+                    r.shortNames.any { it.contains(trimmed, ignoreCase = true) } ||
+                    r.categories.any { it.contains(trimmed, ignoreCase = true) }
         }
     }
 
