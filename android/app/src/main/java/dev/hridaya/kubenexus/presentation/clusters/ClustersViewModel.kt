@@ -10,9 +10,13 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.common.result.onError
 import dev.hridaya.kubenexus.core.security.LogSanitizer
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
+import dev.hridaya.kubenexus.domain.clusters.ClearCachedDataUseCase
 import dev.hridaya.kubenexus.domain.clusters.Cluster
 import dev.hridaya.kubenexus.domain.clusters.ClusterConnectionStatus
-import dev.hridaya.kubenexus.domain.clusters.ClusterRepository
+import dev.hridaya.kubenexus.domain.clusters.DeleteClusterUseCase
+import dev.hridaya.kubenexus.domain.clusters.GetClusterInfoUseCase
+import dev.hridaya.kubenexus.domain.clusters.GetClustersUseCase
+import dev.hridaya.kubenexus.domain.clusters.UpdateClusterNameUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -37,7 +41,11 @@ import javax.inject.Inject
 @HiltViewModel
 class ClustersViewModel @Inject constructor(
     private val activeCluster: ActiveCluster,
-    private val clusterRepository: ClusterRepository,
+    private val getClusters: GetClustersUseCase,
+    private val getClusterInfo: GetClusterInfoUseCase,
+    private val updateClusterName: UpdateClusterNameUseCase,
+    private val deleteCluster: DeleteClusterUseCase,
+    private val clearCachedClusterData: ClearCachedDataUseCase,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
@@ -65,7 +73,7 @@ class ClustersViewModel @Inject constructor(
     private fun observeClusters() {
         viewModelScope.launch(dispatcherProvider.main) {
             combine(
-                clusterRepository.getClustersStream(),
+                getClusters(),
                 activeCluster.state.filter { it.isLoaded },
                 ::Pair,
             ).catch { t ->
@@ -106,7 +114,7 @@ class ClustersViewModel @Inject constructor(
     }
 
     private suspend fun loadUsage(clusterId: String) {
-        val info = clusterRepository.getClusterInfo(clusterId).getOrNull()?.takeIf { it.metricsAvailable }
+        val info = getClusterInfo(clusterId).getOrNull()?.takeIf { it.metricsAvailable }
         _uiState.update {
             // What was read from one cluster must not show once another is active.
             if (it.activeCluster?.id == clusterId) it.copy(usage = info?.usageStats().orEmpty()) else it
@@ -173,7 +181,7 @@ class ClustersViewModel @Inject constructor(
 
     private fun rename(clusterId: String, newName: String) {
         viewModelScope.launch(dispatcherProvider.main) {
-            when (clusterRepository.updateClusterName(clusterId, newName)) {
+            when (updateClusterName(clusterId, newName)) {
                 is Result.Success -> _uiState.update { it.copy(renaming = null) }
                 is Result.Error -> _messages.send("Couldn't rename the cluster.")
             }
@@ -184,7 +192,7 @@ class ClustersViewModel @Inject constructor(
         _uiState.update { it.copy(deleting = null) }
         viewModelScope.launch(dispatcherProvider.main) {
             _messages.send(
-                when (clusterRepository.deleteCluster(clusterId)) {
+                when (deleteCluster(clusterId)) {
                     is Result.Success -> "Cluster removed"
                     is Result.Error -> "Couldn't remove the cluster. Check your connection."
                 },
@@ -196,7 +204,7 @@ class ClustersViewModel @Inject constructor(
         _uiState.update { it.copy(info = ClusterInfoUiState(cluster)) }
         infoJob?.cancel()
         infoJob = viewModelScope.launch(dispatcherProvider.io) {
-            val result = clusterRepository.getClusterInfo(cluster.id)
+            val result = getClusterInfo(cluster.id)
             _uiState.update {
                 if (it.info == null) return@update it
                 it.copy(
@@ -213,7 +221,7 @@ class ClustersViewModel @Inject constructor(
     private fun clearCachedData() {
         viewModelScope.launch(dispatcherProvider.main) {
             _messages.send(
-                when (clusterRepository.clearCachedData()) {
+                when (clearCachedClusterData()) {
                     is Result.Success -> "Cached cluster data cleared"
                     is Result.Error -> "Couldn't clear cached data."
                 },

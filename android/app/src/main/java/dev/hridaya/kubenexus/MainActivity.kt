@@ -20,7 +20,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import dev.hridaya.kubenexus.domain.settings.ObserveThemeSettingsUseCase
-import dev.hridaya.kubenexus.domain.settings.ThemePreferencesRepository
+import dev.hridaya.kubenexus.domain.settings.SetAmoledDarkUseCase
+import dev.hridaya.kubenexus.domain.settings.SetDynamicColorUseCase
+import dev.hridaya.kubenexus.domain.settings.SetThemeModeUseCase
 import dev.hridaya.kubenexus.presentation.clusters.ClustersViewModel
 import dev.hridaya.kubenexus.presentation.main.LaunchRequest
 import dev.hridaya.kubenexus.presentation.main.MainScreen
@@ -46,7 +48,13 @@ class MainActivity : ComponentActivity() {
     lateinit var observeThemeSettings: ObserveThemeSettingsUseCase
 
     @Inject
-    lateinit var themePreferencesRepository: ThemePreferencesRepository
+    lateinit var setThemeMode: SetThemeModeUseCase
+
+    @Inject
+    lateinit var setAmoledDark: SetAmoledDarkUseCase
+
+    @Inject
+    lateinit var setDynamicColor: SetDynamicColorUseCase
 
     private val clustersViewModel: ClustersViewModel by viewModels()
 
@@ -89,17 +97,17 @@ class MainActivity : ComponentActivity() {
                 LocalOnThemeModeChange provides { newMode ->
                     themeMode = newMode
                     newMode.applyToSystem(this@MainActivity)
-                    lifecycleScope.launch { themePreferencesRepository.setThemeMode(newMode) }
+                    lifecycleScope.launch { setThemeMode(newMode) }
                 },
                 LocalAmoledDark provides amoledDark,
                 LocalOnAmoledDarkChange provides { newAmoled ->
                     amoledDark = newAmoled
-                    lifecycleScope.launch { themePreferencesRepository.setAmoledDark(newAmoled) }
+                    lifecycleScope.launch { setAmoledDark(newAmoled) }
                 },
                 LocalDynamicColor provides dynamicColor,
                 LocalOnDynamicColorChange provides { newDynamic ->
                     dynamicColor = newDynamic
-                    lifecycleScope.launch { themePreferencesRepository.setDynamicColor(newDynamic) }
+                    lifecycleScope.launch { setDynamicColor(newDynamic) }
                 },
             ) {
                 KubeNexusTheme(

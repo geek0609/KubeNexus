@@ -3,9 +3,13 @@ package dev.hridaya.kubenexus.presentation.logcat
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
+import dev.hridaya.kubenexus.domain.logcat.ClearLogcatUseCase
+import dev.hridaya.kubenexus.domain.logcat.DumpLogcatUseCase
+import dev.hridaya.kubenexus.domain.logcat.GetLogcatStreamUseCase
 import dev.hridaya.kubenexus.domain.logcat.LogLevel
 import dev.hridaya.kubenexus.domain.logcat.LogcatEntry
 import dev.hridaya.kubenexus.domain.logcat.LogcatRepository
+import dev.hridaya.kubenexus.domain.logs.ObserveLogPasteSettingsUseCase
 import dev.hridaya.kubenexus.domain.logs.UploadLogsUseCase
 import dev.hridaya.kubenexus.domain.testing.FakeLogPasteRepository
 import kotlinx.coroutines.Dispatchers
@@ -104,8 +108,10 @@ class LogcatViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         viewModel = LogcatViewModel(
-            logcatRepository = fakeRepository,
-            logPasteRepository = fakePasteRepository,
+            getLogcatStream = GetLogcatStreamUseCase(fakeRepository),
+            dumpLogcat = DumpLogcatUseCase(fakeRepository),
+            clearLogcat = ClearLogcatUseCase(fakeRepository),
+            observeLogPasteSettings = ObserveLogPasteSettingsUseCase(fakePasteRepository),
             uploadLogs = UploadLogsUseCase(fakePasteRepository, testDispatcherProvider),
             dispatcherProvider = testDispatcherProvider,
         )

@@ -5,8 +5,11 @@ import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.logs.LogPasteRepository
+import dev.hridaya.kubenexus.domain.logs.ObserveLogPasteSettingsUseCase
 import dev.hridaya.kubenexus.domain.logs.UploadLogsUseCase
+import dev.hridaya.kubenexus.domain.pods.GetPodLogsUseCase
 import dev.hridaya.kubenexus.domain.pods.PodRepository
+import dev.hridaya.kubenexus.domain.pods.StreamPodLogsUseCase
 import dev.hridaya.kubenexus.domain.testing.FakeLogPasteRepository
 import dev.hridaya.kubenexus.presentation.logs.LogReader
 import kotlinx.coroutines.CoroutineDispatcher
@@ -25,8 +28,9 @@ internal fun logReadersOf(
             scope = scope,
             sources = sources,
             activeCluster = activeCluster,
-            podRepository = pods,
-            logPasteRepository = pastes,
+            getPodLogs = GetPodLogsUseCase(pods),
+            streamPodLogs = StreamPodLogsUseCase(pods),
+            observeLogPasteSettings = ObserveLogPasteSettingsUseCase(pastes),
             networkMonitor = network,
             uploadLogs = UploadLogsUseCase(pastes, dispatchers),
             dispatcherProvider = dispatchers,

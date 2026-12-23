@@ -10,8 +10,8 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.onError
 import dev.hridaya.kubenexus.core.security.LogSanitizer
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
+import dev.hridaya.kubenexus.domain.resources.ObserveLastSyncedUseCase
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
-import dev.hridaya.kubenexus.domain.resources.ResourceRepository
 import dev.hridaya.kubenexus.presentation.resources.CustomResourceCatalog
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -32,7 +32,7 @@ import javax.inject.Inject
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val activeCluster: ActiveCluster,
-    private val resourceRepository: ResourceRepository,
+    private val observeLastSynced: ObserveLastSyncedUseCase,
     customResourceCatalog: CustomResourceCatalog,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
@@ -58,7 +58,7 @@ class HomeViewModel @Inject constructor(
                 _uiState.update { it.copy(isRefreshing = false, lastRefreshedAt = null) }
                 if (clusterId == null) return@collectLatest
                 val lastRefresh =
-                    resourceRepository.observeLastSynced(clusterId, ResourceKinds.Pods).catch { t ->
+                    observeLastSynced(clusterId, ResourceKinds.Pods).catch { t ->
                         Log.w(TAG, LogSanitizer.withStackTrace("Could not load workloads", t))
                     }
                 if (lastRefresh.firstOrNull() == null) refresh(showIndicator = false)

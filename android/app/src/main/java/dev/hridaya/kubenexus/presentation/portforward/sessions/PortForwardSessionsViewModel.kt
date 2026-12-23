@@ -4,7 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.di.ApplicationScope
-import dev.hridaya.kubenexus.domain.portforward.PortForwardSessionRepository
+import dev.hridaya.kubenexus.domain.portforward.DismissPortForwardUseCase
+import dev.hridaya.kubenexus.domain.portforward.ObservePortForwardSessionsUseCase
+import dev.hridaya.kubenexus.domain.portforward.RestartPortForwardUseCase
+import dev.hridaya.kubenexus.domain.portforward.StopPortForwardUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,7 +18,10 @@ import javax.inject.Inject
 /** The app-wide port-forward list and what can be done to its rows. */
 @HiltViewModel
 class PortForwardSessionsViewModel @Inject constructor(
-    private val portForwardSessionRepository: PortForwardSessionRepository,
+    observeSessions: ObservePortForwardSessionsUseCase,
+    private val stopPortForward: StopPortForwardUseCase,
+    private val restartPortForward: RestartPortForwardUseCase,
+    private val dismissPortForward: DismissPortForwardUseCase,
     // Not viewModelScope: leaving the screen mid-restart would leave a tunnel nothing tracks.
     @param:ApplicationScope private val externalScope: CoroutineScope,
 ) : ViewModel() {
@@ -25,7 +31,7 @@ class PortForwardSessionsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            portForwardSessionRepository.sessions.collect { _uiState.value = PortForwardSessionsUiState(it) }
+            observeSessions().collect { _uiState.value = PortForwardSessionsUiState(it) }
         }
     }
 
@@ -33,15 +39,15 @@ class PortForwardSessionsViewModel @Inject constructor(
         when (action) {
             is PortForwardSessionsUiAction.Stop -> stop(action.handleId)
             is PortForwardSessionsUiAction.Restart ->
-                externalScope.launch { portForwardSessionRepository.restart(action.handleId) }
+                externalScope.launch { restartPortForward(action.handleId) }
 
-            is PortForwardSessionsUiAction.Dismiss -> portForwardSessionRepository.dismiss(action.handleId)
+            is PortForwardSessionsUiAction.Dismiss -> dismissPortForward(action.handleId)
             PortForwardSessionsUiAction.StopAllActive ->
                 _uiState.value.sessions.filter { it.isActive }.forEach { stop(it.handleId) }
         }
     }
 
     private fun stop(handleId: String) {
-        externalScope.launch { portForwardSessionRepository.stop(handleId) }
+        externalScope.launch { stopPortForward(handleId) }
     }
 }

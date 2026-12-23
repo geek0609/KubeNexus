@@ -3,7 +3,7 @@ package dev.hridaya.kubenexus.presentation.resources
 import dev.hridaya.kubenexus.core.di.ApplicationScope
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.explore.APIResource
-import dev.hridaya.kubenexus.domain.explore.ExploreRepository
+import dev.hridaya.kubenexus.domain.explore.GetAPIResourcesUseCase
 import dev.hridaya.kubenexus.domain.explore.RefreshStaleAPIResourcesUseCase
 import dev.hridaya.kubenexus.domain.resources.BUILT_IN_API_GROUPS
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
@@ -70,7 +70,7 @@ fun customResourcePresentations(apiResources: List<APIResource>): List<GenericPr
 @Singleton
 class CustomResourceCatalog @Inject constructor(
     activeCluster: ActiveCluster,
-    exploreRepository: ExploreRepository,
+    getAPIResources: GetAPIResourcesUseCase,
     private val refreshStale: RefreshStaleAPIResourcesUseCase,
     @ApplicationScope scope: CoroutineScope,
 ) {
@@ -78,7 +78,7 @@ class CustomResourceCatalog @Inject constructor(
 
     val presentations: StateFlow<List<GenericPresentation>> = clusterId
         .flatMapLatest { id ->
-            exploreRepository.getAPIResourcesStream(id).map(::customResourcePresentations)
+            getAPIResources.getStream(id).map(::customResourcePresentations)
         }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
 

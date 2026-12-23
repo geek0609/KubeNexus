@@ -1,6 +1,10 @@
 package dev.hridaya.kubenexus.presentation.portforward.sessions
 
+import dev.hridaya.kubenexus.domain.portforward.DismissPortForwardUseCase
+import dev.hridaya.kubenexus.domain.portforward.ObservePortForwardSessionsUseCase
+import dev.hridaya.kubenexus.domain.portforward.RestartPortForwardUseCase
 import dev.hridaya.kubenexus.domain.portforward.ServiceForwardTarget
+import dev.hridaya.kubenexus.domain.portforward.StopPortForwardUseCase
 import dev.hridaya.kubenexus.presentation.testing.FakePortForwardSessionRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,7 +31,13 @@ class PortForwardSessionsViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        viewModel = PortForwardSessionsViewModel(sessions, TestScope(testDispatcher))
+        viewModel = PortForwardSessionsViewModel(
+            observeSessions = ObservePortForwardSessionsUseCase(sessions),
+            stopPortForward = StopPortForwardUseCase(sessions),
+            restartPortForward = RestartPortForwardUseCase(sessions),
+            dismissPortForward = DismissPortForwardUseCase(sessions),
+            externalScope = TestScope(testDispatcher),
+        )
     }
 
     @After

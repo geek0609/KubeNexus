@@ -11,7 +11,8 @@ import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.pods.ContainerRef
-import dev.hridaya.kubenexus.domain.pods.PodRepository
+import dev.hridaya.kubenexus.domain.pods.GetPodMetricsUseCase
+import dev.hridaya.kubenexus.domain.pods.StartExecSessionUseCase
 import dev.hridaya.kubenexus.domain.resources.DeleteResourceUseCase
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 import dev.hridaya.kubenexus.presentation.logs.LogReader
@@ -45,7 +46,8 @@ class PodDetailViewModel @AssistedInject constructor(
     @Assisted("namespace") private val namespace: String,
     private val activeCluster: ActiveCluster,
     detailLoaders: DetailLoaders,
-    private val podRepository: PodRepository,
+    private val getPodMetrics: GetPodMetricsUseCase,
+    startExecSession: StartExecSessionUseCase,
     private val deleteResource: DeleteResourceUseCase,
     logReaders: LogReader.Factory,
     private val networkMonitor: NetworkMonitor,
@@ -89,7 +91,7 @@ class PodDetailViewModel @AssistedInject constructor(
         scope = viewModelScope,
         dispatcherProvider = dispatcherProvider,
         engine = terminalEngine,
-        podRepository = podRepository,
+        startExecSession = startExecSession,
         state = _uiState,
         namespace = namespace,
         podName = podName,
@@ -139,7 +141,7 @@ class PodDetailViewModel @AssistedInject constructor(
     /** Returns true when the endpoint responded, regardless of whether it had a sample. */
     private suspend fun fetchMetricsSample(): Boolean {
         val clusterId = activeClusterId ?: return false
-        return when (val result = podRepository.getSinglePodMetrics(clusterId, namespace, podName)) {
+        return when (val result = getPodMetrics(clusterId, namespace, podName)) {
             is Result.Success -> {
                 result.data?.let { sample ->
                     _uiState.update { state ->

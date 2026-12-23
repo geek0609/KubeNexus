@@ -3,7 +3,7 @@ package dev.hridaya.kubenexus.presentation.pods.detail
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.pods.ContainerRef
-import dev.hridaya.kubenexus.domain.pods.PodRepository
+import dev.hridaya.kubenexus.domain.pods.StartExecSessionUseCase
 import dev.hridaya.kubenexus.domain.pods.TerminalListener
 import dev.hridaya.kubenexus.domain.pods.TerminalSession
 import dev.hridaya.kubenexus.presentation.pods.components.terminal.GhosttyTerminalEngine
@@ -23,7 +23,7 @@ internal class PodTerminalController(
     private val scope: CoroutineScope,
     private val dispatcherProvider: DispatcherProvider,
     private val engine: GhosttyTerminalEngine,
-    private val podRepository: PodRepository,
+    private val startExecSession: StartExecSessionUseCase,
     private val state: MutableStateFlow<PodDetailUiState>,
     private val namespace: String,
     private val podName: String,
@@ -94,7 +94,7 @@ internal class PodTerminalController(
         val probeOutput = StringBuilder()
         var live = false
 
-        val sessionResult = podRepository.startExecSession(
+        val sessionResult = startExecSession(
             clusterId = clusterId,
             container = ContainerRef(namespace, podName, container),
             command = command,

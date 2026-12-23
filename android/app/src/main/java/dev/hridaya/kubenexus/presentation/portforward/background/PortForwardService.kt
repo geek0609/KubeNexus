@@ -9,7 +9,9 @@ import androidx.core.app.ServiceCompat
 import dagger.hilt.android.AndroidEntryPoint
 import dev.hridaya.kubenexus.core.common.log.APP_LOG_TAG_PREFIX
 import dev.hridaya.kubenexus.core.security.LogSanitizer
-import dev.hridaya.kubenexus.domain.portforward.PortForwardSessionRepository
+import dev.hridaya.kubenexus.domain.portforward.ObserveIsForwardingUseCase
+import dev.hridaya.kubenexus.domain.portforward.ObservePortForwardSessionsUseCase
+import dev.hridaya.kubenexus.domain.portforward.StopAllPortForwardsUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,7 +33,13 @@ import javax.inject.Inject
 class PortForwardService : Service() {
 
     @Inject
-    lateinit var portForwards: PortForwardSessionRepository
+    lateinit var observeSessions: ObservePortForwardSessionsUseCase
+
+    @Inject
+    lateinit var observeIsForwarding: ObserveIsForwardingUseCase
+
+    @Inject
+    lateinit var stopAllPortForwards: StopAllPortForwardsUseCase
 
     @Inject
     lateinit var notificationManager: PortForwardNotificationManager
@@ -52,8 +60,8 @@ class PortForwardService : Service() {
         if (observeJob == null) {
             observeJob = serviceScope.launch {
                 combine(
-                    portForwards.sessions,
-                    portForwards.isForwarding,
+                    observeSessions(),
+                    observeIsForwarding(),
                 ) { sessions, forwarding ->
                     sessions.filter { it.isActive } to forwarding
                 }.collect { (activeSessions, forwarding) ->
@@ -71,7 +79,7 @@ class PortForwardService : Service() {
 
     override fun onTimeout(startId: Int, fgsType: Int) {
         Log.w(TAG, "Port forwarding reached Android's daily limit for background data sync")
-        portForwards.stopAll("Closed by Android's daily limit for background work")
+        stopAllPortForwards("Closed by Android's daily limit for background work")
         notificationManager.showTimeLimitReached()
         stop()
     }
@@ -83,7 +91,7 @@ class PortForwardService : Service() {
     }
 
     private fun promoteToForeground() {
-        val activeSessions = portForwards.sessions.value.filter { it.isActive }
+        val activeSessions = observeSessions().value.filter { it.isActive }
         try {
             ServiceCompat.startForeground(
                 this,

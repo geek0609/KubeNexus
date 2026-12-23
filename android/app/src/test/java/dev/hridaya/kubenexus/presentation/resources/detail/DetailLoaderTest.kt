@@ -3,11 +3,10 @@ package dev.hridaya.kubenexus.presentation.resources.detail
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
-import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.resources.GenericObjectDetails
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
-import dev.hridaya.kubenexus.domain.testing.activeClusterOf
+import dev.hridaya.kubenexus.presentation.testing.detailLoadersOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -46,12 +45,8 @@ class DetailLoaderTest {
     private fun TestScope.loader(
         withEvents: Boolean = false,
         onLoaded: suspend (String?, GenericObjectDetails) -> Unit = { _, _ -> },
-    ) = DetailLoaders(
-        activeCluster = activeClusterOf(dispatcher),
-        resourceRepository = resources,
-        networkMonitor = network,
-        dispatcherProvider = TestDispatcherProvider(dispatcher),
-    ).create(backgroundScope, ResourceKinds.Secrets, "default", "db", withEvents, onLoaded)
+    ) = detailLoadersOf(dispatcher, resources, network = network)
+        .create(backgroundScope, ResourceKinds.Secrets, "default", "db", withEvents, onLoaded)
 
     @Test
     fun `loading ends with the object`() = runTest(dispatcher) {

@@ -1,11 +1,10 @@
 package dev.hridaya.kubenexus.domain.deployments
 
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.resources.ResourceRepository
 
 /**
  * Deployment rollout operations. Listing, describing, creating and deleting
- * Deployments go through [ResourceRepository].
+ * Deployments go through `ResourceRepository`.
  */
 interface DeploymentRepository {
 

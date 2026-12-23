@@ -5,15 +5,24 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
+import dev.hridaya.kubenexus.domain.namespaces.GetNamespacesUseCase
+import dev.hridaya.kubenexus.domain.namespaces.ObserveNamespaceFilterUseCase
+import dev.hridaya.kubenexus.domain.namespaces.SelectNamespacesUseCase
+import dev.hridaya.kubenexus.domain.namespaces.SetNamespacePinnedUseCase
+import dev.hridaya.kubenexus.domain.namespaces.SetShowSystemNamespacesUseCase
 import dev.hridaya.kubenexus.domain.resources.DeleteResourceUseCase
 import dev.hridaya.kubenexus.domain.resources.NamespaceScope
+import dev.hridaya.kubenexus.domain.resources.ObserveLiveIssueUseCase
+import dev.hridaya.kubenexus.domain.resources.ObserveResourcesUseCase
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 import dev.hridaya.kubenexus.domain.resources.ServicePortDetail
 import dev.hridaya.kubenexus.domain.resources.ServiceSummary
+import dev.hridaya.kubenexus.domain.resources.SyncResourcesUseCase
 import dev.hridaya.kubenexus.domain.testing.FakeNamespaceRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
+import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
 import dev.hridaya.kubenexus.presentation.resources.kinds.ServicesPresentation
 import dev.hridaya.kubenexus.presentation.testing.FakeNamespaceFilterRepository
 import kotlinx.coroutines.CompletableDeferred
@@ -59,6 +68,22 @@ class ResourceListViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private fun viewModelOf(presentation: ResourcePresentation<*>) = ResourceListViewModel(
+        presentation = presentation,
+        activeCluster = activeCluster,
+        observeResources = ObserveResourcesUseCase(resources),
+        observeLiveIssue = ObserveLiveIssueUseCase(resources),
+        syncResources = SyncResourcesUseCase(resources),
+        deleteResource = DeleteResourceUseCase(resources),
+        getNamespaces = GetNamespacesUseCase(namespaces),
+        observeNamespaceFilter = ObserveNamespaceFilterUseCase(filter),
+        selectNamespaces = SelectNamespacesUseCase(filter),
+        setNamespacePinned = SetNamespacePinnedUseCase(filter),
+        setShowSystemNamespaces = SetShowSystemNamespacesUseCase(filter),
+        networkMonitor = network,
+        dispatcherProvider = TestDispatcherProvider(testDispatcher),
+    )
+
     /** Stands in for the screen collecting the state; cancel it to leave the screen. */
     private lateinit var screen: Job
 
@@ -69,16 +94,7 @@ class ResourceListViewModelTest {
     ) = runTest(testDispatcher) {
         if (cached.isNotEmpty()) resources.givenCached(ResourceKinds.Services, cached)
         initialNamespace?.let { filter.select(CLUSTER, setOf(it)) }
-        val viewModel = ResourceListViewModel(
-            presentation = ServicesPresentation,
-            activeCluster = activeCluster,
-            resourceRepository = resources,
-            namespaceRepository = namespaces,
-            namespaceFilterRepository = filter,
-            networkMonitor = network,
-            deleteResource = DeleteResourceUseCase(resources),
-            dispatcherProvider = TestDispatcherProvider(testDispatcher),
-        )
+        val viewModel = viewModelOf(ServicesPresentation)
         try {
             screen = backgroundScope.launch { viewModel.uiState.collect {} }
             advanceUntilIdle()
@@ -338,16 +354,8 @@ class ResourceListViewModelTest {
     fun `a cluster-scoped kind ignores the cluster's namespace selection`() =
         runTest(testDispatcher) {
             filter.select(CLUSTER, setOf("team-a", "team-b"))
-            val viewModel = ResourceListViewModel(
-                presentation = ResourceCatalog.of(ResourceKinds.Namespaces.type.key),
-                activeCluster = activeCluster,
-                resourceRepository = resources,
-                namespaceRepository = namespaces,
-                namespaceFilterRepository = filter,
-                networkMonitor = network,
-                deleteResource = DeleteResourceUseCase(resources),
-                dispatcherProvider = TestDispatcherProvider(testDispatcher),
-            )
+            val viewModel =
+                viewModelOf(ResourceCatalog.of(ResourceKinds.Namespaces.type.key))
             try {
                 backgroundScope.launch { viewModel.uiState.collect {} }
                 advanceUntilIdle()

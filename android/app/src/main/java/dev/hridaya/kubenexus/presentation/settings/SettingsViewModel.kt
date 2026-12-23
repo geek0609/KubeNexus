@@ -3,8 +3,10 @@ package dev.hridaya.kubenexus.presentation.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dev.hridaya.kubenexus.domain.logs.LogPasteRepository
+import dev.hridaya.kubenexus.domain.logs.DetectLogPasteServerUseCase
 import dev.hridaya.kubenexus.domain.logs.LogPasteSettings
+import dev.hridaya.kubenexus.domain.logs.ObserveLogPasteSettingsUseCase
+import dev.hridaya.kubenexus.domain.logs.SaveLogPasteSettingsUseCase
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -13,19 +15,21 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val logPasteRepository: LogPasteRepository,
+    observeLogPasteSettings: ObserveLogPasteSettingsUseCase,
+    private val detectServer: DetectLogPasteServerUseCase,
+    private val saveSettings: SaveLogPasteSettingsUseCase,
 ) : ViewModel() {
 
     val logPasteSettings: StateFlow<LogPasteSettings> =
-        logPasteRepository.settings.stateIn(
+        observeLogPasteSettings().stateIn(
             viewModelScope,
             SharingStarted.Eagerly,
             LogPasteSettings.DEFAULT
         )
 
-    suspend fun detectLogPasteServer(host: String) = logPasteRepository.detect(host)
+    suspend fun detectLogPasteServer(host: String) = detectServer(host)
 
     fun saveLogPasteSettings(settings: LogPasteSettings) {
-        viewModelScope.launch { logPasteRepository.save(settings) }
+        viewModelScope.launch { saveSettings(settings) }
     }
 }

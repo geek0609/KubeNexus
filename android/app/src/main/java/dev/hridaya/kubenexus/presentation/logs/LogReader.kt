@@ -10,10 +10,11 @@ import dev.hridaya.kubenexus.core.common.result.onError
 import dev.hridaya.kubenexus.core.common.result.onSuccess
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.logs.LogPasteProvider
-import dev.hridaya.kubenexus.domain.logs.LogPasteRepository
+import dev.hridaya.kubenexus.domain.logs.ObserveLogPasteSettingsUseCase
 import dev.hridaya.kubenexus.domain.logs.UploadLogsUseCase
 import dev.hridaya.kubenexus.domain.pods.ContainerRef
-import dev.hridaya.kubenexus.domain.pods.PodRepository
+import dev.hridaya.kubenexus.domain.pods.GetPodLogsUseCase
+import dev.hridaya.kubenexus.domain.pods.StreamPodLogsUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -50,8 +51,9 @@ class LogReader @AssistedInject constructor(
     @Assisted private val scope: CoroutineScope,
     @Assisted private val sources: LogSources,
     private val activeCluster: ActiveCluster,
-    private val podRepository: PodRepository,
-    logPasteRepository: LogPasteRepository,
+    private val getPodLogs: GetPodLogsUseCase,
+    private val streamPodLogs: StreamPodLogsUseCase,
+    observeLogPasteSettings: ObserveLogPasteSettingsUseCase,
     networkMonitor: NetworkMonitor,
     private val uploadLogs: UploadLogsUseCase,
     private val dispatcherProvider: DispatcherProvider,
@@ -77,7 +79,7 @@ class LogReader @AssistedInject constructor(
 
     init {
         scope.launch(dispatcherProvider.main) {
-            logPasteRepository.settings.collect { settings ->
+            observeLogPasteSettings().collect { settings ->
                 _state.update { it.copy(pasteProvider = settings.selected) }
             }
         }
@@ -141,7 +143,7 @@ class LogReader @AssistedInject constructor(
             val found = findSources(clusterId)
             val tail = tailFor(found, all)
             val logs = found
-                .map { async { podRepository.getPodLogs(clusterId, it.container, tail) } }
+                .map { async { getPodLogs(clusterId, it.container, tail) } }
                 .awaitAll()
             val lines = found.zip(logs).flatMap { (source, log) ->
                 log.onError { addNotice("${source.tag}Error reading logs: ${it.message}") }
@@ -183,7 +185,7 @@ class LogReader @AssistedInject constructor(
     }
 
     private fun follow(clusterId: String?, source: LogSource, tail: Long): Flow<String> =
-        podRepository.streamPodLogs(clusterId, source.container, tail)
+        streamPodLogs(clusterId, source.container, tail)
             .map { source.tag + it }
             .onCompletion { cause -> if (cause == null) addNotice("${source.tag}Log stream ended") }
             .catch { addNotice("${source.tag}Log stream closed: ${it.message}") }

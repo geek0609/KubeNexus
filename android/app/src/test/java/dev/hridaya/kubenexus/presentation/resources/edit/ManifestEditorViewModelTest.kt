@@ -4,7 +4,9 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.resources.EditableManifest
+import dev.hridaya.kubenexus.domain.resources.GetEditableManifestUseCase
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
+import dev.hridaya.kubenexus.domain.resources.UpdateManifestUseCase
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +60,8 @@ class ManifestEditorViewModelTest {
             namespace = "ns",
             name = "j",
             activeCluster = activeClusterOf(dispatcher),
-            resourceRepository = repository,
+            getEditableManifest = GetEditableManifestUseCase(repository),
+            updateManifest = UpdateManifestUseCase(repository),
             dispatcherProvider = TestDispatcherProvider(dispatcher),
         )
     }

@@ -1,7 +1,11 @@
 package dev.hridaya.kubenexus.presentation.favourites
 
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
+import dev.hridaya.kubenexus.domain.favourites.AddFavouriteResourceUseCase
 import dev.hridaya.kubenexus.domain.favourites.FavouriteResourcesRepository
+import dev.hridaya.kubenexus.domain.favourites.MoveFavouriteResourceUseCase
+import dev.hridaya.kubenexus.domain.favourites.ObserveFavouriteResourcesUseCase
+import dev.hridaya.kubenexus.domain.favourites.RemoveFavouriteResourceUseCase
 import dev.hridaya.kubenexus.presentation.resources.kinds.DeploymentsPresentation
 import dev.hridaya.kubenexus.presentation.resources.kinds.PodsPresentation
 import dev.hridaya.kubenexus.presentation.resources.kinds.ServicesPresentation
@@ -41,9 +45,12 @@ class FavouritesViewModelTest {
     }
 
     private fun favouritesViewModel(repository: FavouriteResourcesRepository) = FavouritesViewModel(
-        repository,
-        customResourceCatalogOf(testDispatcher),
-        TestDispatcherProvider(testDispatcher),
+        observeFavouriteResources = ObserveFavouriteResourcesUseCase(repository),
+        addFavouriteResource = AddFavouriteResourceUseCase(repository),
+        removeFavouriteResource = RemoveFavouriteResourceUseCase(repository),
+        moveFavouriteResource = MoveFavouriteResourceUseCase(repository),
+        customResourceCatalog = customResourceCatalogOf(testDispatcher),
+        dispatcherProvider = TestDispatcherProvider(testDispatcher),
     )
 
     @Test

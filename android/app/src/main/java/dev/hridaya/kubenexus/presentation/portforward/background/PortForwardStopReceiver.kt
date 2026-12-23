@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import dagger.hilt.android.AndroidEntryPoint
-import dev.hridaya.kubenexus.domain.portforward.PortForwardSessionRepository
+import dev.hridaya.kubenexus.domain.portforward.StopAllPortForwardsUseCase
 import javax.inject.Inject
 
 /** Closes every port forward when "Stop" is tapped on the notification. */
@@ -12,7 +12,7 @@ import javax.inject.Inject
 class PortForwardStopReceiver : BroadcastReceiver() {
 
     @Inject
-    lateinit var portForwards: PortForwardSessionRepository
+    lateinit var stopAllPortForwards: StopAllPortForwardsUseCase
 
-    override fun onReceive(context: Context, intent: Intent) = portForwards.stopAll()
+    override fun onReceive(context: Context, intent: Intent) = stopAllPortForwards()
 }

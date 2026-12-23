@@ -3,6 +3,8 @@ package dev.hridaya.kubenexus.presentation.explore
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.clusters.Cluster
 import dev.hridaya.kubenexus.domain.explore.APIResource
+import dev.hridaya.kubenexus.domain.explore.ExplainResourceUseCase
+import dev.hridaya.kubenexus.domain.explore.GetAPIResourcesUseCase
 import dev.hridaya.kubenexus.domain.explore.ResourceExplain
 import dev.hridaya.kubenexus.domain.explore.ResourceField
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
@@ -56,7 +58,8 @@ class ExploreViewModelTest {
 
         viewModel = ExploreViewModel(
             activeCluster = activeClusterOf(testDispatcher, fakeClusterRepository),
-            exploreRepository = fakeExploreRepository,
+            getAPIResources = GetAPIResourcesUseCase(fakeExploreRepository),
+            explainResource = ExplainResourceUseCase(fakeExploreRepository),
             dispatcherProvider = testDispatcherProvider,
         )
     }

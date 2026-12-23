@@ -10,8 +10,9 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.create.CreateDraft
-import dev.hridaya.kubenexus.domain.namespaces.NamespaceRepository
-import dev.hridaya.kubenexus.domain.resources.ResourceRepository
+import dev.hridaya.kubenexus.domain.create.CreateResourceUseCase
+import dev.hridaya.kubenexus.domain.namespaces.CreateNamespaceUseCase
+import dev.hridaya.kubenexus.domain.namespaces.GetNamespacesUseCase
 import dev.hridaya.kubenexus.presentation.common.NamespaceNameValidator
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -30,8 +31,9 @@ import kotlinx.coroutines.launch
 class CreateResourceViewModel @AssistedInject constructor(
     @Assisted blank: CreateDraft,
     private val activeCluster: ActiveCluster,
-    private val namespaceRepository: NamespaceRepository,
-    private val resourceRepository: ResourceRepository,
+    private val getNamespaces: GetNamespacesUseCase,
+    private val createNewNamespace: CreateNamespaceUseCase,
+    private val createResource: CreateResourceUseCase,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
@@ -51,7 +53,7 @@ class CreateResourceViewModel @AssistedInject constructor(
 
     init {
         viewModelScope.launch(dispatcherProvider.main) {
-            namespaceRepository.observeNames(cluster?.id).collect { names ->
+            getNamespaces(cluster?.id).collect { names ->
                 _uiState.update { it.copy(namespaces = names) }
             }
         }
@@ -94,17 +96,16 @@ class CreateResourceViewModel @AssistedInject constructor(
         _uiState.update { it.copy(newNamespace = it.newNamespace?.let(change)) }
 
     private fun preview() = _uiState.update {
-        val errors = it.draft.validate()
-        if (errors.isEmpty()) {
-            it.copy(
+        when (val manifest = createResource.preview(it.draft)) {
+            is Result.Success -> it.copy(
                 step = CreateStep.REVIEW,
-                reviewedYaml = it.draft.manifest(),
+                reviewedYaml = manifest.data,
                 errorMessage = null,
             )
-        } else {
-            it.copy(
+
+            is Result.Error -> it.copy(
                 hasSubmitted = true,
-                fieldErrors = errors,
+                fieldErrors = it.draft.validate(),
                 errorMessage = "Fix the highlighted fields to continue",
             )
         }
@@ -118,7 +119,7 @@ class CreateResourceViewModel @AssistedInject constructor(
         _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
         viewModelScope.launch(dispatcherProvider.main) {
             val kind = state.draft.kind
-            when (val result = resourceRepository.create(cluster?.id, state.reviewedYaml)) {
+            when (val result = createResource(cluster?.id, state.reviewedYaml)) {
                 is Result.Success -> {
                     val message = "$kind '${state.draft.name}' created"
                     _effects.send(CreateResourceUiEffect.Created(message))
@@ -145,7 +146,7 @@ class CreateResourceViewModel @AssistedInject constructor(
         if (error != null) return
 
         viewModelScope.launch(dispatcherProvider.main) {
-            when (val result = namespaceRepository.create(cluster?.id, name)) {
+            when (val result = createNewNamespace(cluster?.id, name)) {
                 is Result.Success -> {
                     _uiState.update {
                         it.with(it.draft.inNamespace(name)).copy(

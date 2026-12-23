@@ -6,6 +6,8 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.clusters.ClusterHealth
+import dev.hridaya.kubenexus.domain.pods.GetPodMetricsUseCase
+import dev.hridaya.kubenexus.domain.pods.StartExecSessionUseCase
 import dev.hridaya.kubenexus.domain.resources.ContainerDetail
 import dev.hridaya.kubenexus.domain.resources.DeleteResourceUseCase
 import dev.hridaya.kubenexus.domain.resources.PodConditionDetail
@@ -17,8 +19,8 @@ import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import dev.hridaya.kubenexus.presentation.logs.LogsUiAction
-import dev.hridaya.kubenexus.presentation.resources.detail.DetailLoaders
 import dev.hridaya.kubenexus.presentation.testing.FakePodRepository
+import dev.hridaya.kubenexus.presentation.testing.detailLoadersOf
 import dev.hridaya.kubenexus.presentation.testing.logReadersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -79,8 +81,9 @@ class PodDetailViewModelTest {
             podName = "test-pod-1",
             namespace = "default",
             activeCluster = activeCluster,
-            detailLoaders = DetailLoaders(activeCluster, resources, network, testDispatcherProvider),
-            podRepository = fakePodRepository,
+            detailLoaders = detailLoadersOf(testDispatcher, resources, activeCluster, network),
+            getPodMetrics = GetPodMetricsUseCase(fakePodRepository),
+            startExecSession = StartExecSessionUseCase(fakePodRepository),
             deleteResource = DeleteResourceUseCase(resources),
             logReaders = logReadersOf(testDispatcher, activeCluster, fakePodRepository, network = network),
             networkMonitor = network,

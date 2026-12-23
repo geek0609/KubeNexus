@@ -7,7 +7,8 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.explore.APIResource
-import dev.hridaya.kubenexus.domain.explore.ExploreRepository
+import dev.hridaya.kubenexus.domain.explore.ExplainResourceUseCase
+import dev.hridaya.kubenexus.domain.explore.GetAPIResourcesUseCase
 import dev.hridaya.kubenexus.domain.explore.ResourceField
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -26,7 +27,8 @@ import javax.inject.Inject
 @HiltViewModel
 class ExploreViewModel @Inject constructor(
     private val activeCluster: ActiveCluster,
-    private val exploreRepository: ExploreRepository,
+    private val getAPIResources: GetAPIResourcesUseCase,
+    private val explainResource: ExplainResourceUseCase,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
@@ -77,7 +79,7 @@ class ExploreViewModel @Inject constructor(
             }
         }
         streamJob = viewModelScope.launch(dispatcherProvider.main) {
-            exploreRepository.getAPIResourcesStream(clusterId).collectLatest { list ->
+            getAPIResources.getStream(clusterId).collectLatest { list ->
                 _uiState.update { state ->
                     state.copy(
                         resources = list,
@@ -98,7 +100,7 @@ class ExploreViewModel @Inject constructor(
     private fun subscribeToLastRefreshed(clusterId: String?) {
         lastRefreshedJob?.cancel()
         lastRefreshedJob = viewModelScope.launch(dispatcherProvider.main) {
-            exploreRepository.getLastRefreshedStream(clusterId).collectLatest { timestamp ->
+            getAPIResources.getLastRefreshedStream(clusterId).collectLatest { timestamp ->
                 _uiState.update { it.copy(lastRefreshedAt = timestamp) }
             }
         }
@@ -170,7 +172,7 @@ class ExploreViewModel @Inject constructor(
                     errorMessage = null
                 )
             }
-            when (val result = exploreRepository.fetchAPIResources(clusterId)) {
+            when (val result = getAPIResources.refresh(clusterId)) {
                 is Result.Success -> {
                     _uiState.update { state ->
                         state.copy(
@@ -214,7 +216,7 @@ class ExploreViewModel @Inject constructor(
 
         explainJob = viewModelScope.launch(dispatcherProvider.main) {
             val cached =
-                exploreRepository.getCachedExplainedResource(clusterId, resource.name, resource.groupVersion)
+                explainResource.getCached(clusterId, resource.name, resource.groupVersion)
             if (cached != null && !forceRefresh) {
                 _uiState.update { state ->
                     state.copy(
@@ -240,7 +242,7 @@ class ExploreViewModel @Inject constructor(
                 )
             }
 
-            val result = exploreRepository.explainResource(
+            val result = explainResource(
                 clusterId,
                 resource.name,
                 resource.groupVersion,

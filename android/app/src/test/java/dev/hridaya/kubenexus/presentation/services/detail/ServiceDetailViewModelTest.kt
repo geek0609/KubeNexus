@@ -3,7 +3,6 @@ package dev.hridaya.kubenexus.presentation.services.detail
 import androidx.lifecycle.viewModelScope
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.clusters.Cluster
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
@@ -12,8 +11,8 @@ import dev.hridaya.kubenexus.domain.resources.ServicePortDetail
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
-import dev.hridaya.kubenexus.presentation.resources.detail.DetailLoaders
 import dev.hridaya.kubenexus.presentation.resources.detail.DetailState
+import dev.hridaya.kubenexus.presentation.testing.detailLoadersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -89,11 +88,10 @@ class ServiceDetailViewModelTest {
         return ServiceDetailViewModel(
             serviceName = "web",
             namespace = "default",
-            detailLoaders = DetailLoaders(
-                activeCluster = activeClusterOf(testDispatcher, fakeClusterRepository),
-                resourceRepository = resources,
-                networkMonitor = FakeNetworkMonitor(),
-                dispatcherProvider = testDispatcherProvider,
+            detailLoaders = detailLoadersOf(
+                testDispatcher,
+                resources,
+                activeClusterOf(testDispatcher, fakeClusterRepository),
             ),
             dispatcherProvider = testDispatcherProvider,
         )

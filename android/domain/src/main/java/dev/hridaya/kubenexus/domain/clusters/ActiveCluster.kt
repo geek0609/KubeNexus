@@ -39,7 +39,10 @@ data class ActiveClusterState(
  */
 @Singleton
 class ActiveCluster @Inject constructor(
-    private val clusterRepository: ClusterRepository,
+    private val getActiveCluster: GetActiveClusterUseCase,
+    private val setActiveCluster: SetActiveClusterUseCase,
+    private val testConnection: TestClusterConnectionUseCase,
+    private val checkHealth: CheckClusterHealthUseCase,
     private val refreshWorkloads: RefreshWorkloadsUseCase,
     private val networkMonitor: NetworkMonitor,
     private val dispatcherProvider: DispatcherProvider,
@@ -59,7 +62,7 @@ class ActiveCluster @Inject constructor(
     init {
         scope.launch(dispatcherProvider.main) {
             try {
-                clusterRepository.getActiveClusterStream().collect { cluster ->
+                getActiveCluster().collect { cluster ->
                     if (cluster?.id == _state.value.cluster?.id) {
                         _state.update { it.copy(isLoaded = true, cluster = cluster) }
                     } else {
@@ -93,12 +96,12 @@ class ActiveCluster @Inject constructor(
     /** Makes [clusterId] the active cluster if it answers. If not, the current one stays. */
     suspend fun switchTo(clusterId: String): Result<Unit> = toTheEnd {
         awaitAnswer()
-        ask(clusterId) { clusterRepository.setActiveCluster(clusterId) }.onError { check() }
+        ask(clusterId) { setActiveCluster(clusterId) }.onError { check() }
     }
 
     /** Tries to connect to any saved cluster, active or not. */
     suspend fun test(clusterId: String): Result<String> = toTheEnd {
-        ask(clusterId) { clusterRepository.testClusterById(clusterId) }
+        ask(clusterId) { testConnection(clusterId) }
     }
 
     /** Asks the active cluster again whether it answers. What is shown stays until it does. */
@@ -125,7 +128,7 @@ class ActiveCluster @Inject constructor(
     }
 
     private suspend fun askHealth(clusterId: String) = ask(clusterId) {
-        clusterRepository.checkClusterHealth(clusterId).flatMap { health ->
+        checkHealth(clusterId).flatMap { health ->
             if (health.livez && health.readyz) {
                 Result.Success(health)
             } else {

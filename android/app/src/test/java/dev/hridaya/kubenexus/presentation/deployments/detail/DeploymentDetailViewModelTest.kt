@@ -3,13 +3,13 @@ package dev.hridaya.kubenexus.presentation.deployments.detail
 import androidx.lifecycle.viewModelScope
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.clusters.Cluster
 import dev.hridaya.kubenexus.domain.deployments.RestartDeploymentUseCase
 import dev.hridaya.kubenexus.domain.deployments.ScaleDeploymentUseCase
 import dev.hridaya.kubenexus.domain.resources.DeleteResourceUseCase
 import dev.hridaya.kubenexus.domain.resources.DeploymentDetails
+import dev.hridaya.kubenexus.domain.resources.ListResourcesUseCase
 import dev.hridaya.kubenexus.domain.resources.Pod
 import dev.hridaya.kubenexus.domain.resources.PodStatus
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
@@ -17,8 +17,8 @@ import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeDeploymentRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
-import dev.hridaya.kubenexus.presentation.resources.detail.DetailLoaders
 import dev.hridaya.kubenexus.presentation.resources.detail.DetailState
+import dev.hridaya.kubenexus.presentation.testing.detailLoadersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -107,13 +107,8 @@ class DeploymentDetailViewModelTest {
             deploymentName = "nginx",
             namespace = "default",
             activeCluster = activeCluster,
-            detailLoaders = DetailLoaders(
-                activeCluster = activeCluster,
-                resourceRepository = resources,
-                networkMonitor = FakeNetworkMonitor(),
-                dispatcherProvider = testDispatcherProvider,
-            ),
-            resourceRepository = resources,
+            detailLoaders = detailLoadersOf(testDispatcher, resources, activeCluster),
+            listResources = ListResourcesUseCase(resources),
             deleteResource = DeleteResourceUseCase(resources),
             scaleDeploymentUseCase = ScaleDeploymentUseCase(fakeDeploymentRepository, resources),
             restartDeploymentUseCase = RestartDeploymentUseCase(

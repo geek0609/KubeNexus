@@ -4,10 +4,12 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
+import dev.hridaya.kubenexus.domain.resources.DescribeResourceUseCase
+import dev.hridaya.kubenexus.domain.resources.GetEventsUseCase
+import dev.hridaya.kubenexus.domain.resources.GetRelatedPodsUseCase
 import dev.hridaya.kubenexus.domain.resources.K8sEventSummary
 import dev.hridaya.kubenexus.domain.resources.Pod
 import dev.hridaya.kubenexus.domain.resources.ResourceKind
-import dev.hridaya.kubenexus.domain.resources.ResourceRepository
 import dev.hridaya.kubenexus.presentation.common.onReconnected
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -35,7 +37,9 @@ data class DetailState<D : Any>(
 /** Makes the [DetailLoader] of an object of any kind. */
 class DetailLoaders @Inject constructor(
     private val activeCluster: ActiveCluster,
-    private val resourceRepository: ResourceRepository,
+    private val describeResource: DescribeResourceUseCase,
+    private val getEvents: GetEventsUseCase,
+    private val getRelatedPods: GetRelatedPodsUseCase,
     private val networkMonitor: NetworkMonitor,
     private val dispatcherProvider: DispatcherProvider,
 ) {
@@ -58,7 +62,9 @@ class DetailLoaders @Inject constructor(
         withEvents,
         onLoaded,
         activeCluster,
-        resourceRepository,
+        describeResource,
+        getEvents,
+        getRelatedPods,
         networkMonitor,
         dispatcherProvider,
     )
@@ -78,7 +84,9 @@ class DetailLoader<D : Any> internal constructor(
     private val withEvents: Boolean,
     private val onLoaded: suspend (clusterId: String?, details: D) -> Unit,
     private val activeCluster: ActiveCluster,
-    private val resourceRepository: ResourceRepository,
+    private val describeResource: DescribeResourceUseCase,
+    private val getEvents: GetEventsUseCase,
+    private val getRelatedPods: GetRelatedPodsUseCase,
     networkMonitor: NetworkMonitor,
     private val dispatcherProvider: DispatcherProvider,
 ) {
@@ -101,7 +109,7 @@ class DetailLoader<D : Any> internal constructor(
         loadJob?.cancel()
         loadJob = scope.launch(dispatcherProvider.main) {
             val clusterId = activeCluster.id()
-            when (val result = resourceRepository.describe(clusterId, kind, namespace, name)) {
+            when (val result = describeResource(clusterId, kind, namespace, name)) {
                 is Result.Success -> {
                     _state.update { it.copy(details = result.data, isLoading = false, error = null) }
                     onLoaded(clusterId, result.data)
@@ -117,7 +125,7 @@ class DetailLoader<D : Any> internal constructor(
     fun loadEvents() {
         eventsJob?.cancel()
         eventsJob = scope.launch(dispatcherProvider.main) {
-            val events = resourceRepository.events(activeCluster.id(), kind.type, namespace, name)
+            val events = getEvents(activeCluster.id(), kind.type, namespace, name)
             _state.update { it.copy(events = events) }
         }
     }
@@ -130,7 +138,7 @@ class DetailLoader<D : Any> internal constructor(
     private fun readPods() {
         podsJob?.cancel()
         podsJob = scope.launch(dispatcherProvider.main) {
-            val pods = resourceRepository.relatedPods(activeCluster.id(), kind.type, namespace, name)
+            val pods = getRelatedPods(activeCluster.id(), kind.type, namespace, name)
             _state.update { it.copy(pods = pods) }
         }
     }

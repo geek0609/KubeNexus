@@ -5,10 +5,13 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.resources.GenericObjectSummary
+import dev.hridaya.kubenexus.domain.resources.GetNamespaceEventsUseCase
 import dev.hridaya.kubenexus.domain.resources.NamespaceScope
+import dev.hridaya.kubenexus.domain.resources.ObserveResourcesUseCase
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 import dev.hridaya.kubenexus.domain.resources.ServicePortDetail
 import dev.hridaya.kubenexus.domain.resources.ServiceSummary
+import dev.hridaya.kubenexus.domain.resources.SyncResourcesUseCase
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
@@ -52,7 +55,9 @@ class NamespaceResourcesViewModelTest {
             val viewModel = NamespaceResourcesViewModel(
                 namespace = "team-a",
                 activeCluster = activeCluster,
-                resourceRepository = resources,
+                observeResources = ObserveResourcesUseCase(resources),
+                syncResources = SyncResourcesUseCase(resources),
+                getNamespaceEvents = GetNamespaceEventsUseCase(resources),
                 customResourceCatalog = customResourceCatalogOf(testDispatcher),
                 dispatcherProvider = TestDispatcherProvider(testDispatcher),
             )

@@ -2,8 +2,10 @@ package dev.hridaya.kubenexus.presentation.services.detail
 
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
+import dev.hridaya.kubenexus.domain.portforward.ObservePortForwardSessionsUseCase
 import dev.hridaya.kubenexus.domain.portforward.ResolveServiceForwardTargetUseCase
 import dev.hridaya.kubenexus.domain.portforward.ServiceForwardTarget
+import dev.hridaya.kubenexus.domain.portforward.StartServicePortForwardUseCase
 import dev.hridaya.kubenexus.domain.resources.Pod
 import dev.hridaya.kubenexus.domain.resources.PodStatus
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
@@ -42,8 +44,9 @@ class ServicePortForwardViewModelTest {
         viewModel = ServicePortForwardViewModel(
             serviceName = "web-svc",
             namespace = "default",
-            portForwardSessionRepository = sessions,
+            observeSessions = ObservePortForwardSessionsUseCase(sessions),
             resolveServiceForwardTargetUseCase = ResolveServiceForwardTargetUseCase(resources),
+            startServicePortForward = StartServicePortForwardUseCase(sessions),
             activeCluster = activeClusterOf(testDispatcher),
             externalScope = TestScope(testDispatcher),
             dispatcherProvider = dispatcherProvider,

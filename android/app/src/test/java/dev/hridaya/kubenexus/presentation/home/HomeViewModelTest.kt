@@ -6,6 +6,7 @@ import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.clusters.Cluster
 import dev.hridaya.kubenexus.domain.resources.NamespaceScope
+import dev.hridaya.kubenexus.domain.resources.ObserveLastSyncedUseCase
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
@@ -51,7 +52,7 @@ class HomeViewModelTest {
         }
         viewModel = HomeViewModel(
             activeCluster = activeClusterOf(testDispatcher, clusters, resources, network = network),
-            resourceRepository = resources,
+            observeLastSynced = ObserveLastSyncedUseCase(resources),
             customResourceCatalog = customResourceCatalogOf(testDispatcher),
             dispatcherProvider = TestDispatcherProvider(testDispatcher),
         )

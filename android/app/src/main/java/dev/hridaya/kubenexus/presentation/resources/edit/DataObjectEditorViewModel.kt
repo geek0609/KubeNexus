@@ -10,13 +10,13 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.common.util.K8sNames
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
-import dev.hridaya.kubenexus.domain.namespaces.NamespaceRepository
+import dev.hridaya.kubenexus.domain.namespaces.GetNamespacesUseCase
 import dev.hridaya.kubenexus.domain.resources.CreateDataObjectUseCase
 import dev.hridaya.kubenexus.domain.resources.DataEntryDraft
 import dev.hridaya.kubenexus.domain.resources.DataObjectDraft
+import dev.hridaya.kubenexus.domain.resources.DescribeResourceUseCase
 import dev.hridaya.kubenexus.domain.resources.GenericKind
 import dev.hridaya.kubenexus.domain.resources.GenericObjectDetails
-import dev.hridaya.kubenexus.domain.resources.ResourceRepository
 import dev.hridaya.kubenexus.domain.resources.UpdateDataObjectUseCase
 import dev.hridaya.kubenexus.presentation.common.diffJson
 import kotlinx.coroutines.channels.Channel
@@ -42,8 +42,8 @@ class DataObjectEditorViewModel @AssistedInject constructor(
     @Assisted("namespace") editNamespace: String?,
     @Assisted("name") private val editName: String?,
     activeCluster: ActiveCluster,
-    private val namespaceRepository: NamespaceRepository,
-    private val resourceRepository: ResourceRepository,
+    private val getNamespaces: GetNamespacesUseCase,
+    private val describeResource: DescribeResourceUseCase,
     private val createDataObject: CreateDataObjectUseCase,
     private val updateDataObject: UpdateDataObjectUseCase,
     private val dispatcherProvider: DispatcherProvider,
@@ -87,7 +87,7 @@ class DataObjectEditorViewModel @AssistedInject constructor(
 
     private fun observeNamespaces() {
         viewModelScope.launch(dispatcherProvider.main) {
-            namespaceRepository.observeNames(clusterId).collect { names ->
+            getNamespaces(clusterId).collect { names ->
                 _uiState.update { it.copy(availableNamespaces = names) }
             }
         }
@@ -141,7 +141,7 @@ class DataObjectEditorViewModel @AssistedInject constructor(
         val name = editName ?: return
         _uiState.update { it.copy(isLoading = true, loadFailed = false, errorMessage = null) }
         viewModelScope.launch(dispatcherProvider.main) {
-            val result = resourceRepository.describe(clusterId, kind, _uiState.value.namespace, name)
+            val result = describeResource(clusterId, kind, _uiState.value.namespace, name)
             when (result) {
                 is Result.Success -> {
                     val details = result.data

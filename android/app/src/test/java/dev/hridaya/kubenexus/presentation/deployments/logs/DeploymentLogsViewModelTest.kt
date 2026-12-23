@@ -4,6 +4,8 @@ import androidx.lifecycle.viewModelScope
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.resources.DeploymentDetails
+import dev.hridaya.kubenexus.domain.resources.DescribeResourceUseCase
+import dev.hridaya.kubenexus.domain.resources.ListResourcesUseCase
 import dev.hridaya.kubenexus.domain.resources.Pod
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
@@ -125,7 +127,8 @@ class DeploymentLogsViewModelTest {
                 namespace = "default",
                 activeCluster = activeCluster,
                 logReaders = logReadersOf(dispatcher, activeCluster, pods),
-                resourceRepository = resources,
+                describeResource = DescribeResourceUseCase(resources),
+                listResources = ListResourcesUseCase(resources),
             )
             advanceTimeBy(1_000)
             shown = viewModel.logs.state.value

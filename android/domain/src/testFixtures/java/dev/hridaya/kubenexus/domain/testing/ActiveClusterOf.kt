@@ -4,8 +4,12 @@ import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
+import dev.hridaya.kubenexus.domain.clusters.CheckClusterHealthUseCase
 import dev.hridaya.kubenexus.domain.clusters.ClusterRepository
+import dev.hridaya.kubenexus.domain.clusters.GetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.clusters.RefreshWorkloadsUseCase
+import dev.hridaya.kubenexus.domain.clusters.SetActiveClusterUseCase
+import dev.hridaya.kubenexus.domain.clusters.TestClusterConnectionUseCase
 import dev.hridaya.kubenexus.domain.namespaces.NamespaceRepository
 import dev.hridaya.kubenexus.domain.resources.ResourceRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -21,7 +25,10 @@ fun activeClusterOf(
     network: NetworkMonitor = FakeNetworkMonitor(),
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + dispatcher),
 ): ActiveCluster = ActiveCluster(
-    clusterRepository = clusters,
+    getActiveCluster = GetActiveClusterUseCase(clusters),
+    setActiveCluster = SetActiveClusterUseCase(clusters),
+    testConnection = TestClusterConnectionUseCase(clusters),
+    checkHealth = CheckClusterHealthUseCase(clusters),
     refreshWorkloads = RefreshWorkloadsUseCase(namespaces, resources),
     networkMonitor = network,
     dispatcherProvider = TestDispatcherProvider(dispatcher),

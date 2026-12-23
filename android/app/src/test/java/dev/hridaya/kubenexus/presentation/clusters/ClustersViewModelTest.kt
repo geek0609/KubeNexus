@@ -5,9 +5,14 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
+import dev.hridaya.kubenexus.domain.clusters.ClearCachedDataUseCase
 import dev.hridaya.kubenexus.domain.clusters.Cluster
 import dev.hridaya.kubenexus.domain.clusters.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.clusters.ClusterInfo
+import dev.hridaya.kubenexus.domain.clusters.DeleteClusterUseCase
+import dev.hridaya.kubenexus.domain.clusters.GetClusterInfoUseCase
+import dev.hridaya.kubenexus.domain.clusters.GetClustersUseCase
+import dev.hridaya.kubenexus.domain.clusters.UpdateClusterNameUseCase
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
@@ -46,7 +51,15 @@ class ClustersViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         activeCluster = activeClusterOf(testDispatcher, clusters, resources, network = network)
-        viewModel = ClustersViewModel(activeCluster, clusters, TestDispatcherProvider(testDispatcher))
+        viewModel = ClustersViewModel(
+            activeCluster = activeCluster,
+            getClusters = GetClustersUseCase(clusters),
+            getClusterInfo = GetClusterInfoUseCase(clusters),
+            updateClusterName = UpdateClusterNameUseCase(clusters),
+            deleteCluster = DeleteClusterUseCase(clusters),
+            clearCachedClusterData = ClearCachedDataUseCase(clusters),
+            dispatcherProvider = TestDispatcherProvider(testDispatcher),
+        )
     }
 
     @After

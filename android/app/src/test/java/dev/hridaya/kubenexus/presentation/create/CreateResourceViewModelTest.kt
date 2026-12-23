@@ -5,7 +5,10 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.create.CreateDraft
+import dev.hridaya.kubenexus.domain.create.CreateResourceUseCase
 import dev.hridaya.kubenexus.domain.create.PodDraft
+import dev.hridaya.kubenexus.domain.namespaces.CreateNamespaceUseCase
+import dev.hridaya.kubenexus.domain.namespaces.GetNamespacesUseCase
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeNamespaceRepository
@@ -60,8 +63,9 @@ class CreateResourceViewModelTest {
         val viewModel = CreateResourceViewModel(
             blank = PodDraft(),
             activeCluster = activeCluster,
-            namespaceRepository = namespaces,
-            resourceRepository = resources,
+            getNamespaces = GetNamespacesUseCase(namespaces),
+            createNewNamespace = CreateNamespaceUseCase(namespaces),
+            createResource = CreateResourceUseCase(resources),
             dispatcherProvider = TestDispatcherProvider(testDispatcher),
         )
         if (draft != PodDraft()) viewModel.onAction(CreateResourceUiAction.DraftChanged(draft))

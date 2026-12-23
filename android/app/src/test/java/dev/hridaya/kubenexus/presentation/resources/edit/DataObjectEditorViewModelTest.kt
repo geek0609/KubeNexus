@@ -3,8 +3,10 @@ package dev.hridaya.kubenexus.presentation.resources.edit
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
+import dev.hridaya.kubenexus.domain.namespaces.GetNamespacesUseCase
 import dev.hridaya.kubenexus.domain.resources.CreateDataObjectUseCase
 import dev.hridaya.kubenexus.domain.resources.DataEntry
+import dev.hridaya.kubenexus.domain.resources.DescribeResourceUseCase
 import dev.hridaya.kubenexus.domain.resources.GenericKind
 import dev.hridaya.kubenexus.domain.resources.GenericObjectDetails
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
@@ -67,8 +69,8 @@ class DataObjectEditorViewModelTest {
             editNamespace = editName?.let { "prod" },
             editName = editName,
             activeCluster = activeCluster,
-            namespaceRepository = FakeNamespaceRepository(listOf("default", "prod")),
-            resourceRepository = resources,
+            getNamespaces = GetNamespacesUseCase(FakeNamespaceRepository(listOf("default", "prod"))),
+            describeResource = DescribeResourceUseCase(resources),
             createDataObject = CreateDataObjectUseCase(resources),
             updateDataObject = UpdateDataObjectUseCase(resources),
             dispatcherProvider = TestDispatcherProvider(testDispatcher),

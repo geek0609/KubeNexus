@@ -8,7 +8,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.explore.ExploreRepository
+import dev.hridaya.kubenexus.domain.explore.ExplainResourceUseCase
 import dev.hridaya.kubenexus.domain.resources.GenericObjectDetails
 import dev.hridaya.kubenexus.domain.resources.GenericObjectSummary
 import dev.hridaya.kubenexus.domain.resources.ResourceKind
@@ -26,7 +26,7 @@ class GenericDetailViewModel @AssistedInject constructor(
     @Assisted("namespace") namespace: String,
     @Assisted("name") name: String,
     detailLoaders: DetailLoaders,
-    private val exploreRepository: ExploreRepository,
+    private val explainResource: ExplainResourceUseCase,
     dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
@@ -80,7 +80,7 @@ class GenericDetailViewModel @AssistedInject constructor(
      */
     private suspend fun chooseEditor(clusterId: String?, details: GenericObjectDetails) {
         if (schemaChecked) return
-        val result = exploreRepository.explainResource(clusterId, kind.type.kind, kind.type.apiVersion)
+        val result = explainResource(clusterId, kind.type.kind, kind.type.apiVersion)
         schemaChecked = true
         val hasData = result is Result.Success &&
                 result.data.fields.any { it.name == "data" && it.type.startsWith("object") }

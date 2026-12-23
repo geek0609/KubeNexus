@@ -12,9 +12,9 @@ import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.deployments.RestartDeploymentUseCase
 import dev.hridaya.kubenexus.domain.deployments.ScaleDeploymentUseCase
 import dev.hridaya.kubenexus.domain.resources.DeleteResourceUseCase
+import dev.hridaya.kubenexus.domain.resources.ListResourcesUseCase
 import dev.hridaya.kubenexus.domain.resources.NamespaceScope
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
-import dev.hridaya.kubenexus.domain.resources.ResourceRepository
 import dev.hridaya.kubenexus.presentation.resources.detail.DetailLoaders
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -32,7 +32,7 @@ class DeploymentDetailViewModel @AssistedInject constructor(
     @Assisted("namespace") val namespace: String,
     private val activeCluster: ActiveCluster,
     detailLoaders: DetailLoaders,
-    private val resourceRepository: ResourceRepository,
+    private val listResources: ListResourcesUseCase,
     private val deleteResource: DeleteResourceUseCase,
     private val scaleDeploymentUseCase: ScaleDeploymentUseCase,
     private val restartDeploymentUseCase: RestartDeploymentUseCase,
@@ -115,7 +115,7 @@ class DeploymentDetailViewModel @AssistedInject constructor(
             return
         }
         _uiState.update { it.copy(isPodsLoading = true, podsErrorMessage = null) }
-        val podsResult = resourceRepository.list(
+        val podsResult = listResources(
             clusterId = clusterId,
             kind = ResourceKinds.Pods,
             scope = NamespaceScope.Only(namespace),

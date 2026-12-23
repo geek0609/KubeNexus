@@ -4,7 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
-import dev.hridaya.kubenexus.domain.favourites.FavouriteResourcesRepository
+import dev.hridaya.kubenexus.domain.favourites.AddFavouriteResourceUseCase
+import dev.hridaya.kubenexus.domain.favourites.MoveFavouriteResourceUseCase
+import dev.hridaya.kubenexus.domain.favourites.ObserveFavouriteResourcesUseCase
+import dev.hridaya.kubenexus.domain.favourites.RemoveFavouriteResourceUseCase
 import dev.hridaya.kubenexus.presentation.resources.CustomResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
@@ -19,13 +22,16 @@ import javax.inject.Inject
 
 @HiltViewModel
 class FavouritesViewModel @Inject constructor(
-    private val favouriteResourcesRepository: FavouriteResourcesRepository,
+    private val observeFavouriteResources: ObserveFavouriteResourcesUseCase,
+    private val addFavouriteResource: AddFavouriteResourceUseCase,
+    private val removeFavouriteResource: RemoveFavouriteResourceUseCase,
+    private val moveFavouriteResource: MoveFavouriteResourceUseCase,
     customResourceCatalog: CustomResourceCatalog,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
     /** Null until loaded, so the screen does not flash its empty state. */
-    val favourites: StateFlow<List<ResourcePresentation<*>>?> = favouriteResourcesRepository.getFavouritesStream()
+    val favourites: StateFlow<List<ResourcePresentation<*>>?> = observeFavouriteResources()
         .combine(customResourceCatalog.presentations) { keys, discovered ->
             val known = ResourceCatalog.allWith(discovered)
             keys.mapNotNull { key -> known.find { it.key == key } }
@@ -45,13 +51,13 @@ class FavouritesViewModel @Inject constructor(
 
     private fun addFavourite(presentation: ResourcePresentation<*>) {
         viewModelScope.launch(dispatcherProvider.main) {
-            favouriteResourcesRepository.addFavourite(presentation.key)
+            addFavouriteResource(presentation.key)
         }
     }
 
     private fun removeFavourite(presentation: ResourcePresentation<*>) {
         viewModelScope.launch(dispatcherProvider.main) {
-            favouriteResourcesRepository.removeFavourite(presentation.key)
+            removeFavouriteResource(presentation.key)
         }
     }
 
@@ -60,8 +66,8 @@ class FavouritesViewModel @Inject constructor(
             // A favourite the cluster does not serve is hidden but still stored, so the
             // position on screen is translated to the stored one.
             val target = favourites.value?.getOrNull(toIndex) ?: return@launch
-            val storedIndex = favouriteResourcesRepository.getFavouritesStream().first().indexOf(target.key)
-            favouriteResourcesRepository.moveFavourite(presentation.key, storedIndex)
+            val storedIndex = observeFavouriteResources().first().indexOf(target.key)
+            moveFavouriteResource(presentation.key, storedIndex)
         }
     }
 }

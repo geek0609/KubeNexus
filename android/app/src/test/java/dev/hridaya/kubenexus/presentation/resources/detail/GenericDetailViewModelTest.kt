@@ -2,8 +2,8 @@ package dev.hridaya.kubenexus.presentation.resources.detail
 
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
+import dev.hridaya.kubenexus.domain.explore.ExplainResourceUseCase
 import dev.hridaya.kubenexus.domain.explore.ResourceExplain
 import dev.hridaya.kubenexus.domain.explore.ResourceField
 import dev.hridaya.kubenexus.domain.resources.DataEntry
@@ -12,7 +12,7 @@ import dev.hridaya.kubenexus.domain.resources.GenericObjectDetails
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeExploreRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
-import dev.hridaya.kubenexus.domain.testing.activeClusterOf
+import dev.hridaya.kubenexus.presentation.testing.detailLoadersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -59,13 +59,8 @@ class GenericDetailViewModelTest {
         kind = kind,
         namespace = "default",
         name = "db",
-        detailLoaders = DetailLoaders(
-            activeCluster = activeClusterOf(testDispatcher),
-            resourceRepository = resources,
-            networkMonitor = FakeNetworkMonitor(),
-            dispatcherProvider = TestDispatcherProvider(testDispatcher),
-        ),
-        exploreRepository = explore,
+        detailLoaders = detailLoadersOf(testDispatcher, resources),
+        explainResource = ExplainResourceUseCase(explore),
         dispatcherProvider = TestDispatcherProvider(testDispatcher),
     )
 

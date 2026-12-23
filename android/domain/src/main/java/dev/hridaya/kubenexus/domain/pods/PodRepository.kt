@@ -1,12 +1,11 @@
 package dev.hridaya.kubenexus.domain.pods
 
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.resources.ResourceRepository
 import kotlinx.coroutines.flow.Flow
 
 /**
  * Pod behavior that has no generic counterpart: metrics, logs and exec.
- * Listing, describing, creating and deleting pods go through [ResourceRepository].
+ * Listing, describing, creating and deleting pods go through `ResourceRepository`.
  */
 interface PodRepository {
 

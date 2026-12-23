@@ -11,10 +11,11 @@ import dev.hridaya.kubenexus.core.common.result.flatMap
 import dev.hridaya.kubenexus.core.common.result.map
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.pods.ContainerRef
+import dev.hridaya.kubenexus.domain.resources.DescribeResourceUseCase
+import dev.hridaya.kubenexus.domain.resources.ListResourcesUseCase
 import dev.hridaya.kubenexus.domain.resources.NamespaceScope
 import dev.hridaya.kubenexus.domain.resources.Pod
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
-import dev.hridaya.kubenexus.domain.resources.ResourceRepository
 import dev.hridaya.kubenexus.presentation.logs.LogReader
 import dev.hridaya.kubenexus.presentation.logs.LogSource
 
@@ -25,7 +26,8 @@ class DeploymentLogsViewModel @AssistedInject constructor(
     @Assisted("namespace") val namespace: String,
     activeCluster: ActiveCluster,
     logReaders: LogReader.Factory,
-    private val resourceRepository: ResourceRepository,
+    private val describeResource: DescribeResourceUseCase,
+    private val listResources: ListResourcesUseCase,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -46,12 +48,11 @@ class DeploymentLogsViewModel @AssistedInject constructor(
     }
 
     private suspend fun listPods(clusterId: String?): Result<List<Pod>> =
-        resourceRepository
-            .describe(clusterId, ResourceKinds.Deployments, namespace, deploymentName)
+        describeResource(clusterId, ResourceKinds.Deployments, namespace, deploymentName)
             .flatMap { details ->
                 // An empty selector would list every pod in the namespace.
                 if (details.selectorMatchLabels.isEmpty()) return Result.Success(emptyList())
-                resourceRepository.list(
+                listResources(
                     clusterId = clusterId,
                     kind = ResourceKinds.Pods,
                     scope = NamespaceScope.Only(namespace),
