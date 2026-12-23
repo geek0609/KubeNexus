@@ -39,12 +39,23 @@ class ThemePreferencesRepositoryImplTest {
         assertEquals(true, repository.getAmoledDarkStream().first())
     }
 
+    @Test
+    fun `setDynamicColor updates dynamic color stream`() = runTest {
+        assertEquals(false, repository.getDynamicColorStream().first())
+
+        repository.setDynamicColor(true)
+
+        assertEquals(true, repository.getDynamicColorStream().first())
+    }
+
     private class FakeThemePreferencesLocalDataSource : ThemePreferencesLocalDataSource {
         private val themeModeFlow = MutableStateFlow(ThemeMode.LIGHT)
         private val amoledDarkFlow = MutableStateFlow(false)
+        private val dynamicColorFlow = MutableStateFlow(false)
 
         override fun getThemeModeStream(): Flow<ThemeMode> = themeModeFlow
         override fun getAmoledDarkStream(): Flow<Boolean> = amoledDarkFlow
+        override fun getDynamicColorStream(): Flow<Boolean> = dynamicColorFlow
 
         override suspend fun setThemeMode(mode: ThemeMode) {
             themeModeFlow.value = mode
@@ -52,6 +63,10 @@ class ThemePreferencesRepositoryImplTest {
 
         override suspend fun setAmoledDark(enabled: Boolean) {
             amoledDarkFlow.value = enabled
+        }
+
+        override suspend fun setDynamicColor(enabled: Boolean) {
+            dynamicColorFlow.value = enabled
         }
     }
 }

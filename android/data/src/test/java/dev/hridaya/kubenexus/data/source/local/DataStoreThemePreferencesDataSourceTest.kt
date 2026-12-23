@@ -79,4 +79,14 @@ class DataStoreThemePreferencesDataSourceTest {
         val amoledFalse = dataSource.getAmoledDarkStream().first()
         assertEquals(false, amoledFalse)
     }
+
+    @Test
+    fun `setDynamicColor persists and leaves amoled dark alone`() = testScope.runTest {
+        assertEquals(false, dataSource.getDynamicColorStream().first())
+
+        dataSource.setDynamicColor(true)
+
+        assertEquals(true, dataSource.getDynamicColorStream().first())
+        assertEquals(false, dataSource.getAmoledDarkStream().first())
+    }
 }

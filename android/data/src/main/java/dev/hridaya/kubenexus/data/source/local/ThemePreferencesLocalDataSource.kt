@@ -20,8 +20,10 @@ import javax.inject.Singleton
 interface ThemePreferencesLocalDataSource {
     fun getThemeModeStream(): Flow<ThemeMode>
     fun getAmoledDarkStream(): Flow<Boolean>
+    fun getDynamicColorStream(): Flow<Boolean>
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setAmoledDark(enabled: Boolean)
+    suspend fun setDynamicColor(enabled: Boolean)
 }
 
 @Singleton
@@ -61,6 +63,21 @@ class DataStoreThemePreferencesDataSource @Inject constructor(
             .flowOn(dispatcherProvider.io)
     }
 
+    override fun getDynamicColorStream(): Flow<Boolean> {
+        return dataStore.data
+            .catch { exception ->
+                if (exception is IOException) {
+                    emit(emptyPreferences())
+                } else {
+                    throw exception
+                }
+            }
+            .map { preferences ->
+                preferences[KEY_DYNAMIC_COLOR] ?: false
+            }
+            .flowOn(dispatcherProvider.io)
+    }
+
     override suspend fun setThemeMode(mode: ThemeMode) {
         withContext(dispatcherProvider.io) {
             dataStore.edit { preferences ->
@@ -77,8 +94,17 @@ class DataStoreThemePreferencesDataSource @Inject constructor(
         }
     }
 
+    override suspend fun setDynamicColor(enabled: Boolean) {
+        withContext(dispatcherProvider.io) {
+            dataStore.edit { preferences ->
+                preferences[KEY_DYNAMIC_COLOR] = enabled
+            }
+        }
+    }
+
     companion object {
         val KEY_THEME_MODE = stringPreferencesKey("key_theme_mode")
         val KEY_AMOLED_DARK = booleanPreferencesKey("key_amoled_dark")
+        val KEY_DYNAMIC_COLOR = booleanPreferencesKey("key_dynamic_color")
     }
 }

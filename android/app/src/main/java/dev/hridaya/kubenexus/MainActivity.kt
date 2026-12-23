@@ -21,6 +21,7 @@ import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import dev.hridaya.kubenexus.domain.usecase.ObserveThemeSettingsUseCase
 import dev.hridaya.kubenexus.domain.usecase.SetAmoledDarkUseCase
+import dev.hridaya.kubenexus.domain.usecase.SetDynamicColorUseCase
 import dev.hridaya.kubenexus.domain.usecase.SetThemeModeUseCase
 import dev.hridaya.kubenexus.presentation.home.HomeViewModel
 import dev.hridaya.kubenexus.presentation.main.LaunchRequest
@@ -29,7 +30,9 @@ import dev.hridaya.kubenexus.presentation.main.toLaunchRequest
 import dev.hridaya.kubenexus.presentation.update.InAppUpdate
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.LocalAmoledDark
+import dev.hridaya.kubenexus.ui.theme.LocalDynamicColor
 import dev.hridaya.kubenexus.ui.theme.LocalOnAmoledDarkChange
+import dev.hridaya.kubenexus.ui.theme.LocalOnDynamicColorChange
 import dev.hridaya.kubenexus.ui.theme.LocalOnThemeModeChange
 import dev.hridaya.kubenexus.ui.theme.LocalThemeMode
 import dev.hridaya.kubenexus.ui.theme.applyToSystem
@@ -49,6 +52,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var setAmoledDark: SetAmoledDarkUseCase
+
+    @Inject
+    lateinit var setDynamicColor: SetDynamicColorUseCase
 
     private val viewModel: HomeViewModel by viewModels()
 
@@ -79,6 +85,7 @@ class MainActivity : ComponentActivity() {
             // waiting for the preferences write to finish before the screen changes.
             var themeMode by rememberSaveable(stored.mode) { mutableStateOf(stored.mode) }
             var amoledDark by rememberSaveable(stored.amoledDark) { mutableStateOf(stored.amoledDark) }
+            var dynamicColor by rememberSaveable(stored.dynamicColor) { mutableStateOf(stored.dynamicColor) }
 
             // The activity is not recreated on uiMode changes, so the bar icons follow the
             // app theme from here.
@@ -97,10 +104,16 @@ class MainActivity : ComponentActivity() {
                     amoledDark = newAmoled
                     lifecycleScope.launch { setAmoledDark(newAmoled) }
                 },
+                LocalDynamicColor provides dynamicColor,
+                LocalOnDynamicColorChange provides { newDynamic ->
+                    dynamicColor = newDynamic
+                    lifecycleScope.launch { setDynamicColor(newDynamic) }
+                },
             ) {
                 KubeNexusTheme(
                     themeMode = themeMode,
                     amoledDark = amoledDark,
+                    dynamicColor = dynamicColor,
                 ) {
                     MainScreen(
                         homeViewModel = viewModel,

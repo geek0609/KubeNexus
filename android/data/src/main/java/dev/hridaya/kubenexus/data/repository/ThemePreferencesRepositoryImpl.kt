@@ -11,6 +11,8 @@ class ThemePreferencesRepositoryImpl @Inject constructor(
 ) : ThemePreferencesRepository {
     override fun getThemeModeStream(): Flow<ThemeMode> = localDataSource.getThemeModeStream()
     override fun getAmoledDarkStream(): Flow<Boolean> = localDataSource.getAmoledDarkStream()
+    override fun getDynamicColorStream(): Flow<Boolean> = localDataSource.getDynamicColorStream()
     override suspend fun setThemeMode(mode: ThemeMode) = localDataSource.setThemeMode(mode)
     override suspend fun setAmoledDark(enabled: Boolean) = localDataSource.setAmoledDark(enabled)
+    override suspend fun setDynamicColor(enabled: Boolean) = localDataSource.setDynamicColor(enabled)
 }

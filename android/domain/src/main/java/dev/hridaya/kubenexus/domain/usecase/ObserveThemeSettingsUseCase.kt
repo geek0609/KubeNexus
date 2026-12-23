@@ -10,5 +10,10 @@ class ObserveThemeSettingsUseCase @Inject constructor(
     private val repository: ThemePreferencesRepository,
 ) {
     operator fun invoke(): Flow<ThemeSettings> =
-        combine(repository.getThemeModeStream(), repository.getAmoledDarkStream(), ::ThemeSettings)
+        combine(
+            repository.getThemeModeStream(),
+            repository.getAmoledDarkStream(),
+            repository.getDynamicColorStream(),
+            ::ThemeSettings,
+        )
 }

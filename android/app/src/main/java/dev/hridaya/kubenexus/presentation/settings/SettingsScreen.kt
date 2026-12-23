@@ -46,6 +46,7 @@ import dev.hridaya.kubenexus.presentation.common.components.TileColors
 import dev.hridaya.kubenexus.presentation.common.components.collapsedAppBarScrollBehavior
 import dev.hridaya.kubenexus.presentation.common.withConfirmHaptic
 import dev.hridaya.kubenexus.presentation.settings.components.AboutHero
+import dev.hridaya.kubenexus.presentation.settings.components.AppColorPreferenceWidget
 import dev.hridaya.kubenexus.presentation.settings.components.AppThemeModePreferenceWidget
 import dev.hridaya.kubenexus.presentation.settings.components.LogPasteProviderDialog
 import dev.hridaya.kubenexus.presentation.settings.components.ModuleInfo
@@ -55,7 +56,9 @@ import dev.hridaya.kubenexus.presentation.settings.components.PreferenceSwitchIt
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.LocalAmoledDark
+import dev.hridaya.kubenexus.ui.theme.LocalDynamicColor
 import dev.hridaya.kubenexus.ui.theme.LocalOnAmoledDarkChange
+import dev.hridaya.kubenexus.ui.theme.LocalOnDynamicColorChange
 import dev.hridaya.kubenexus.ui.theme.LocalOnThemeModeChange
 import dev.hridaya.kubenexus.ui.theme.LocalThemeMode
 import dev.hridaya.kubenexus.ui.theme.appBarColors
@@ -156,6 +159,11 @@ fun SettingsScreen(
                     AppThemeModePreferenceWidget(
                         value = currentThemeMode,
                         onItemClick = onThemeModeChange,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                    AppColorPreferenceWidget(
+                        dynamicColor = LocalDynamicColor.current,
+                        onDynamicColorChange = LocalOnDynamicColorChange.current,
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
                     PreferenceSwitchItem(
