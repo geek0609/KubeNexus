@@ -18,7 +18,13 @@ fun AppThemeModePreferenceWidget(
     SingleChoiceButtonGroup(
         options = listOf(ThemeMode.DARK, ThemeMode.SYSTEM, ThemeMode.LIGHT),
         selected = value,
-        label = { it.title },
+        label = { mode ->
+            when (mode) {
+                ThemeMode.DARK -> "Dark"
+                ThemeMode.SYSTEM -> "System"
+                ThemeMode.LIGHT -> "Light"
+            }
+        },
         onSelect = onItemClick,
         modifier = modifier,
         buttonSize = ToggleButtonSize.Medium,

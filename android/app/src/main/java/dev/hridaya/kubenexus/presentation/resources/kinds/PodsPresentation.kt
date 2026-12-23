@@ -28,16 +28,26 @@ object PodsPresentation : ResourcePresentation<Pod> {
             name = item.name,
             namespace = item.namespace,
             status = tone,
-            statusLabel = if (item.status == PodStatus.RUNNING && tone == StatusTone.Warning) "Running, not ready" else item.status.title,
+            statusLabel = if (item.status == PodStatus.RUNNING && tone == StatusTone.Warning) "Running, not ready" else item.status.label,
             details = listOfNotNull(
                 RowDetail("${item.readyContainers}/${item.totalContainers} ready • ${item.restarts} restarts"),
                 item.ip?.let { RowDetail(it, label = "IP:", monospace = true) },
             ),
             createdAtMillis = item.creationTimestampMillis,
-            searchTerms = listOfNotNull(item.ip, item.node, item.status.title),
+            searchTerms = listOfNotNull(item.ip, item.node, item.status.label),
         )
     }
 }
+
+val PodStatus.label: String
+    get() = when (this) {
+        PodStatus.RUNNING -> "Running"
+        PodStatus.PENDING -> "Pending"
+        PodStatus.COMPLETED -> "Completed"
+        PodStatus.FAILED -> "Failed"
+        PodStatus.CRASH_LOOP -> "CrashLoopBackOff"
+        PodStatus.UNKNOWN -> "Unknown"
+    }
 
 /** A running pod is only healthy once [allReady]; one that keeps crashing is a warning. */
 fun PodStatus.tone(allReady: Boolean): StatusTone = when (this) {

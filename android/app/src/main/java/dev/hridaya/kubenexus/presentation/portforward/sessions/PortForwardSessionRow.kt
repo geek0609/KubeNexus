@@ -85,7 +85,7 @@ internal fun PortForwardSessionRow(
                     CustomAccessibilityAction(removeLabel) { remove(); true },
                 )
             },
-            overline = if (showTarget) "Service · ${session.title}" else null,
+            overline = if (showTarget) "Service · ${session.namespace}/${session.serviceName}" else null,
         )
     }
 }

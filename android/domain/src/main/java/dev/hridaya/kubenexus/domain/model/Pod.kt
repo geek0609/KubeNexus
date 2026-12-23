@@ -2,14 +2,7 @@ package dev.hridaya.kubenexus.domain.model
 
 import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 
-enum class PodStatus(val title: String) {
-    RUNNING("Running"),
-    PENDING("Pending"),
-    COMPLETED("Completed"),
-    FAILED("Failed"),
-    CRASH_LOOP("CrashLoopBackOff"),
-    UNKNOWN("Unknown"),
-}
+enum class PodStatus { RUNNING, PENDING, COMPLETED, FAILED, CRASH_LOOP, UNKNOWN }
 
 data class Pod(
     override val id: String,

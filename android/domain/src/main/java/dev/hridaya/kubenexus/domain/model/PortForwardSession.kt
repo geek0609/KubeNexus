@@ -36,7 +36,4 @@ data class ActivePortForwardSession(
 ) {
     val isStopped: Boolean get() = status == PortForwardSessionStatus.STOPPED
     val isActive: Boolean get() = !isStopped
-
-    /** Row headline, e.g. "default/nginx". */
-    val title: String get() = "$namespace/$serviceName"
 }

@@ -18,6 +18,7 @@ import dev.hridaya.kubenexus.presentation.common.components.Fact
 import dev.hridaya.kubenexus.presentation.common.components.FactGrid
 import dev.hridaya.kubenexus.presentation.common.components.HeroCard
 import dev.hridaya.kubenexus.presentation.common.components.StatusShape
+import dev.hridaya.kubenexus.presentation.resources.kinds.label
 import dev.hridaya.kubenexus.presentation.resources.kinds.tone
 
 /** The pod's status, large, over where it runs. */
@@ -38,7 +39,7 @@ internal fun PodStatusCard(details: PodDetails, modifier: Modifier = Modifier) {
             Column {
                 Text(text = "Status", style = MaterialTheme.typography.labelLarge)
                 Text(
-                    text = details.status.title,
+                    text = details.status.label,
                     style = MaterialTheme.typography.headlineLargeEmphasized,
                 )
             }

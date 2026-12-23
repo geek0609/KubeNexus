@@ -1,13 +1,13 @@
 package dev.hridaya.kubenexus.domain.model
 
-enum class LogLevel(val code: String, val label: String, val priority: Int) {
-    VERBOSE("V", "Verbose", 2),
-    DEBUG("D", "Debug", 3),
-    INFO("I", "Info", 4),
-    WARN("W", "Warn", 5),
-    ERROR("E", "Error", 6),
-    FATAL("F", "Fatal", 7),
-    UNKNOWN("?", "Unknown", 0),
+enum class LogLevel(val code: String, val priority: Int) {
+    VERBOSE("V", 2),
+    DEBUG("D", 3),
+    INFO("I", 4),
+    WARN("W", 5),
+    ERROR("E", 6),
+    FATAL("F", 7),
+    UNKNOWN("?", 0),
     ;
 
     companion object {
