@@ -47,7 +47,7 @@ internal fun PortForwardSessionRow(
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
     val canOpen = session.status == PortForwardSessionStatus.READY
-    val open = { uriHandler.openUri("http://127.0.0.1:${session.localPort}") }
+    val open = { uriHandler.openUri(session.localUrl) }
     fun close() {
         scope.launch { reveal.animateTo(RevealValue.Closed) }
     }

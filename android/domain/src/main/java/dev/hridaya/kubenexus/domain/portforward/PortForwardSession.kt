@@ -36,4 +36,7 @@ data class ActivePortForwardSession(
 ) {
     val isStopped: Boolean get() = status == PortForwardSessionStatus.STOPPED
     val isActive: Boolean get() = !isStopped
+
+    /** Address of the local listener for a browser on this device. */
+    val localUrl: String get() = "http://127.0.0.1:$localPort"
 }

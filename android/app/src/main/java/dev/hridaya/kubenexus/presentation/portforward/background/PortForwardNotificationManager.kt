@@ -94,7 +94,7 @@ class PortForwardNotificationManager @Inject constructor(
                     val openIntent = PendingIntent.getActivity(
                         context,
                         3,
-                        Intent(Intent.ACTION_VIEW, "http://127.0.0.1:${single.localPort}".toUri()),
+                        Intent(Intent.ACTION_VIEW, single.localUrl.toUri()),
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                     )
                     builder.addAction(
