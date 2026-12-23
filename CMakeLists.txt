@@ -11,8 +11,13 @@ cmake_path(ABSOLUTE_PATH LICENSES_DIR BASE_DIRECTORY ${CMAKE_SOURCE_DIR} NORMALI
 set(JNI_LIBS ${CMAKE_SOURCE_DIR}/android/app/src/main/jniLibs)
 set(GO_AAR ${CMAKE_SOURCE_DIR}/android/data/libs/kubenexus.aar)
 set(NDK_PROPS ${ANDROID_NDK_HOME}/source.properties)
-set(TOOLS ${CMAKE_BINARY_DIR}/tools)
+set(STAMPS ${CMAKE_SOURCE_DIR}/build/native)
+set(TOOLS ${CMAKE_SOURCE_DIR}/build/tools)
 set(SDK_ENV ${CMAKE_COMMAND} -E env ANDROID_HOME=${ANDROID_HOME} ANDROID_NDK_HOME=${ANDROID_NDK_HOME})
+set(GRADLE ${CMAKE_SOURCE_DIR}/android/gradlew -p ${CMAKE_SOURCE_DIR}/android)
+if(NOT EXISTS ${CMAKE_SOURCE_DIR}/android/local.properties)
+  set(GRADLE ${SDK_ENV} ${GRADLE})
+endif()
 
 foreach(abi ${ABIS})
   list(APPEND ZIG_SO ${JNI_LIBS}/${abi}/libghostty_jni.so)
@@ -39,10 +44,10 @@ function(native_stamp out lib tool salt)
     endforeach()
   endforeach()
   string(SHA256 digest "${blob}")
-  set(stamp ${CMAKE_BINARY_DIR}/native/${lib}/${digest})
+  set(stamp ${STAMPS}/${lib}/${digest})
   add_custom_command(OUTPUT ${stamp}
-    COMMAND ${CMAKE_COMMAND} -E rm -rf ${CMAKE_BINARY_DIR}/native/${lib}
-    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/native/${lib}
+    COMMAND ${CMAKE_COMMAND} -E rm -rf ${STAMPS}/${lib}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${STAMPS}/${lib}
     COMMAND ${CMAKE_COMMAND} -E touch ${stamp}
     VERBATIM)
   set(${out} ${stamp} PARENT_SCOPE)
@@ -87,14 +92,14 @@ add_custom_target(notices
   WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} VERBATIM)
 
 add_custom_target(licenses
-  COMMAND ${SDK_ENV} android/gradlew -p android :app:exportComplianceLibrariesRelease
+  COMMAND ${GRADLE} :app:exportComplianceLibrariesRelease
           -PaboutLibraries.exportPath=${LICENSES_OUT}
   COMMAND scripts/summarize_licenses.sh ${LICENSES_OUT}
   WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} USES_TERMINAL VERBATIM)
 
 function(app name task)
   add_custom_target(${name}
-    COMMAND ${SDK_ENV} android/gradlew -p android ${task}
+    COMMAND ${GRADLE} ${task}
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} USES_TERMINAL VERBATIM)
   add_dependencies(${name} jni-go jni-zig notices)
 endfunction()
@@ -107,7 +112,7 @@ app(install-release installRelease)
 
 add_custom_target(lint
   COMMAND go vet ./...
-  COMMAND ${SDK_ENV} ${CMAKE_SOURCE_DIR}/android/gradlew -p ${CMAKE_SOURCE_DIR}/android lint
+  COMMAND ${GRADLE} lint
   WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/k8s-engine USES_TERMINAL VERBATIM)
 
 add_custom_target(fmt
