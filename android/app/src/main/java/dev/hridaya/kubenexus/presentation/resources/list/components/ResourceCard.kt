@@ -90,8 +90,8 @@ private fun FooterLine(row: ResourceRow, showNamespace: Boolean) {
         row.badge?.let { badge ->
             Tag(
                 text = badge,
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (showNamespace && row.namespace.isNotEmpty()) {
