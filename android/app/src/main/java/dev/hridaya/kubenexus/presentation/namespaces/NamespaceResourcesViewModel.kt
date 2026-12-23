@@ -40,6 +40,7 @@ class NamespaceResourcesViewModel @AssistedInject constructor(
     @Assisted private val namespace: String,
     activeCluster: ActiveCluster,
     private val resourceRepository: ResourceRepository,
+    customResourceCatalog: CustomResourceCatalog,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
@@ -50,7 +51,7 @@ class NamespaceResourcesViewModel @AssistedInject constructor(
 
     private val clusterId = activeCluster.state.value.cluster?.id
     private val presentations = ResourceCatalog
-        .allWith(CustomResourceCatalog.presentations.value)
+        .allWith(customResourceCatalog.presentations.value)
         .filter { it.namespaced }
     private val scope = NamespaceScope.Only(namespace)
 

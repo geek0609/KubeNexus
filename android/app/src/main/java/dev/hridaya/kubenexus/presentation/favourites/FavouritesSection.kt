@@ -70,17 +70,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.presentation.common.components.defaultTileColors
 import dev.hridaya.kubenexus.presentation.common.components.iconShape
 import dev.hridaya.kubenexus.presentation.common.components.segmentedListItemColors
 import dev.hridaya.kubenexus.presentation.home.components.ResourceGroupHeader
 import dev.hridaya.kubenexus.presentation.home.components.ResourcePreferenceCard
-import dev.hridaya.kubenexus.presentation.resources.CustomResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceGroup
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
 import dev.hridaya.kubenexus.presentation.resources.groupsWith
+import dev.hridaya.kubenexus.presentation.resources.kinds.GenericPresentation
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import kotlinx.coroutines.launch
@@ -95,6 +94,7 @@ private const val DRAG_SCALE = 1.1f
 @Composable
 fun FavouritesSection(
     favourites: List<ResourcePresentation<*>>?,
+    customResources: List<GenericPresentation>,
     lastRefreshedAt: Long?,
     onOpenResources: (ResourcePresentation<*>) -> Unit,
     onAddFavourite: (ResourcePresentation<*>) -> Unit,
@@ -108,6 +108,7 @@ fun FavouritesSection(
     if (showEditSheet) {
         EditFavouritesSheet(
             favourites = favourites,
+            customResources = customResources,
             onAddFavourite = onAddFavourite,
             onRemoveFavourite = onRemoveFavourite,
             onDismiss = { showEditSheet = false },
@@ -423,6 +424,7 @@ private fun EditTile(
 @Composable
 private fun EditFavouritesSheet(
     favourites: List<ResourcePresentation<*>>,
+    customResources: List<GenericPresentation>,
     onAddFavourite: (ResourcePresentation<*>) -> Unit,
     onRemoveFavourite: (ResourcePresentation<*>) -> Unit,
     onDismiss: () -> Unit,
@@ -433,7 +435,6 @@ private fun EditFavouritesSheet(
     )
     val scope = rememberCoroutineScope()
     val favouriteKeys = favourites.mapTo(HashSet()) { it.key }
-    val discovered by CustomResourceCatalog.presentations.collectAsStateWithLifecycle()
 
     ModalBottomSheet(
         onDismissRequest = {
@@ -456,7 +457,7 @@ private fun EditFavouritesSheet(
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
             SheetMessage("${favourites.size} selected")
-            ResourceCatalog.groupsWith(discovered).forEach { group ->
+            ResourceCatalog.groupsWith(customResources).forEach { group ->
                 EditableGroup(
                     group = group,
                     favouriteKeys = favouriteKeys,
@@ -571,6 +572,7 @@ private fun FavouritesSectionPreview() {
     KubeNexusTheme {
         FavouritesSection(
             favourites = ResourceCatalog.all,
+            customResources = emptyList(),
             lastRefreshedAt = System.currentTimeMillis(),
             onOpenResources = {},
             onAddFavourite = {},
@@ -586,6 +588,7 @@ private fun FavouritesSectionEmptyPreview() {
     KubeNexusTheme {
         FavouritesSection(
             favourites = emptyList(),
+            customResources = emptyList(),
             lastRefreshedAt = null,
             onOpenResources = {},
             onAddFavourite = {},

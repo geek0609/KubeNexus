@@ -13,6 +13,7 @@ import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeNamespaceRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
+import dev.hridaya.kubenexus.presentation.testing.customResourceCatalogOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -66,6 +67,7 @@ class HomeViewModelTest {
             clusterRepository = fakeClusterRepository,
             namespaceRepository = namespaces,
             resourceRepository = resources,
+            customResourceCatalog = customResourceCatalogOf(testDispatcher),
             dispatcherProvider = testDispatcherProvider,
         )
     }

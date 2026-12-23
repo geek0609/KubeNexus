@@ -68,7 +68,6 @@ import dev.hridaya.kubenexus.presentation.navigation.Screen
 import dev.hridaya.kubenexus.presentation.navigation.isClusterBound
 import dev.hridaya.kubenexus.presentation.portforward.sessions.PortForwardSessionsViewModel
 import dev.hridaya.kubenexus.presentation.portforward.sessions.rememberPortForwardSessionsState
-import dev.hridaya.kubenexus.presentation.resources.CustomResourcesViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -92,8 +91,7 @@ fun MainScreen(
     // Only the cluster id, so MainScreen does not recompose on every Home state change.
     val activeClusterId by homeViewModel.activeClusterId.collectAsStateWithLifecycle()
     val clustersLoaded by homeViewModel.clustersLoaded.collectAsStateWithLifecycle()
-    val customResourcesViewModel: CustomResourcesViewModel = hiltViewModel()
-    LaunchedEffect(activeClusterId) { customResourcesViewModel.setCluster(activeClusterId) }
+    val customResources by homeViewModel.customResources.collectAsStateWithLifecycle()
 
     // The active cluster is not known until the clusters load, so a change is only a change
     // once they have; before that a restored screen must be left alone.
@@ -234,6 +232,7 @@ fun MainScreen(
                         ClustersLoadedGate(clustersLoaded) {
                             ResourceListDestination(
                                 screen = screen,
+                                customResources = customResources,
                                 onNavigateBack = goBack,
                                 onOpen = openFromList,
                                 modifier = Modifier.fillMaxSize(),
@@ -245,6 +244,7 @@ fun MainScreen(
                         ClustersLoadedGate(clustersLoaded) {
                             ResourceDetailDestination(
                                 screen = screen,
+                                customResources = customResources,
                                 onNavigateBack = goBack,
                                 onOpen = openScreen,
                                 modifier = Modifier.fillMaxSize(),
@@ -278,6 +278,7 @@ fun MainScreen(
                         ClustersLoadedGate(clustersLoaded) {
                             EditResourceDestination(
                                 screen = screen,
+                                customResources = customResources,
                                 homeViewModel = homeViewModel,
                                 onDismiss = goBack,
                                 modifier = Modifier.fillMaxSize(),

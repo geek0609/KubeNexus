@@ -20,12 +20,13 @@ import javax.inject.Inject
 @HiltViewModel
 class FavouritesViewModel @Inject constructor(
     private val favouriteResourcesRepository: FavouriteResourcesRepository,
+    customResourceCatalog: CustomResourceCatalog,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
     /** Null until loaded, so the screen does not flash its empty state. */
     val favourites: StateFlow<List<ResourcePresentation<*>>?> = favouriteResourcesRepository.getFavouritesStream()
-        .combine(CustomResourceCatalog.presentations) { keys, discovered ->
+        .combine(customResourceCatalog.presentations) { keys, discovered ->
             val known = ResourceCatalog.allWith(discovered)
             keys.mapNotNull { key -> known.find { it.key == key } }
         }

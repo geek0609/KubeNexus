@@ -18,6 +18,7 @@ import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import dev.hridaya.kubenexus.domain.repository.NamespaceRepository
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import dev.hridaya.kubenexus.presentation.common.namespaceFilterOptions
+import dev.hridaya.kubenexus.presentation.resources.CustomResourceCatalog
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -48,6 +49,7 @@ class HomeViewModel @Inject constructor(
     private val clusterRepository: ClusterRepository,
     private val namespaceRepository: NamespaceRepository,
     private val resourceRepository: ResourceRepository,
+    customResourceCatalog: CustomResourceCatalog,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
@@ -64,6 +66,8 @@ class HomeViewModel @Inject constructor(
         .map { !it.isLoading }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val customResources = customResourceCatalog.presentations
 
     private var refreshJob: Job? = null
     private var infoJob: Job? = null

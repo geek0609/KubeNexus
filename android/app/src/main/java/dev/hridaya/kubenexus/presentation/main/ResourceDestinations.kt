@@ -22,7 +22,6 @@ import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailRoute
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailTab
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailUiAction
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailViewModel
-import dev.hridaya.kubenexus.presentation.resources.CustomResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
 import dev.hridaya.kubenexus.presentation.resources.detail.GenericDetailRoute
@@ -56,20 +55,18 @@ private val SERVICES = ResourceKinds.Services.type.key
  * reported it. Null until then, for example when a custom resource screen is restored before the
  * cluster's API resources are, so the caller shows nothing for that moment.
  */
-@Composable
-private fun rememberPresentation(typeKey: String): ResourcePresentation<*>? {
-    val custom by CustomResourceCatalog.presentations.collectAsStateWithLifecycle()
-    return ResourceCatalog.find(typeKey) ?: custom.find { it.key == typeKey }
-}
+private fun List<GenericPresentation>.presentationOf(typeKey: String): ResourcePresentation<*>? =
+    ResourceCatalog.find(typeKey) ?: find { it.key == typeKey }
 
 @Composable
 internal fun ResourceListDestination(
     screen: Screen.ResourceList,
+    customResources: List<GenericPresentation>,
     onNavigateBack: () -> Unit,
     onOpen: (Screen) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val presentation = rememberPresentation(screen.typeKey) ?: return
+    val presentation = customResources.presentationOf(screen.typeKey) ?: return
     val viewModel: ResourceListViewModel = hiltViewModel(
         creationCallback = { factory: ResourceListViewModel.Factory -> factory.create(presentation) },
     )
@@ -101,6 +98,7 @@ internal fun ResourceListDestination(
 @Composable
 internal fun ResourceDetailDestination(
     screen: Screen.ResourceDetail,
+    customResources: List<GenericPresentation>,
     onNavigateBack: () -> Unit,
     onOpen: (Screen) -> Unit,
     modifier: Modifier = Modifier,
@@ -175,7 +173,7 @@ internal fun ResourceDetailDestination(
 
         else -> {
             val presentation =
-                rememberPresentation(screen.typeKey) as? GenericPresentation ?: return
+                customResources.presentationOf(screen.typeKey) as? GenericPresentation ?: return
             val viewModel: GenericDetailViewModel = hiltViewModel(
                 creationCallback = { factory: GenericDetailViewModel.Factory ->
                     factory.create(
@@ -251,11 +249,13 @@ internal fun CreateResourceDestination(
 @Composable
 internal fun EditResourceDestination(
     screen: Screen.EditResource,
+    customResources: List<GenericPresentation>,
     homeViewModel: HomeViewModel,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val presentation = rememberPresentation(screen.typeKey) as? GenericPresentation ?: return
+    val presentation =
+        customResources.presentationOf(screen.typeKey) as? GenericPresentation ?: return
     if (screen.asManifest) {
         ManifestEditorDestination(
             kind = presentation.kind,

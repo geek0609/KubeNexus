@@ -5,6 +5,7 @@ import dev.hridaya.kubenexus.domain.repository.FavouriteResourcesRepository
 import dev.hridaya.kubenexus.presentation.resources.kinds.DeploymentsPresentation
 import dev.hridaya.kubenexus.presentation.resources.kinds.PodsPresentation
 import dev.hridaya.kubenexus.presentation.resources.kinds.ServicesPresentation
+import dev.hridaya.kubenexus.presentation.testing.customResourceCatalogOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -41,6 +42,7 @@ class FavouritesViewModelTest {
 
     private fun favouritesViewModel(repository: FavouriteResourcesRepository) = FavouritesViewModel(
         repository,
+        customResourceCatalogOf(testDispatcher),
         TestDispatcherProvider(testDispatcher),
     )
 

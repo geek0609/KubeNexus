@@ -1,14 +1,27 @@
 package dev.hridaya.kubenexus.presentation.resources
 
+import dev.hridaya.kubenexus.core.di.ApplicationScope
+import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.resource.BUILT_IN_API_GROUPS
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.model.resource.ResourceType
+import dev.hridaya.kubenexus.domain.usecase.GetAPIResourcesUseCase
 import dev.hridaya.kubenexus.presentation.resources.kinds.GenericPresentation
 import dev.hridaya.kubenexus.ui.icons.AppIcons
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /** API groups the Kubernetes distribution itself serves; everything else is taken to be a custom resource. */
 /**
@@ -49,17 +62,26 @@ fun customResourcePresentations(apiResources: List<APIResource>): List<GenericPr
         .toList()
 
 /**
- * The custom resources of the active cluster. Screens look kinds up here by
- * [ResourceType.key] because, unlike [ResourceCatalog], they are only known once the cluster has
- * been asked.
+ * The custom resources of the active cluster. Unlike the kinds in [ResourceCatalog] they are only
+ * known once the cluster has been asked: the cached API resources show at once, and asking again,
+ * whenever the cluster changes, brings in ones installed since. A failed refresh keeps the cache.
  */
-object CustomResourceCatalog {
+@OptIn(ExperimentalCoroutinesApi::class)
+@Singleton
+class CustomResourceCatalog @Inject constructor(
+    activeCluster: ActiveCluster,
+    private val apiResources: GetAPIResourcesUseCase,
+    @ApplicationScope scope: CoroutineScope,
+) {
+    private val clusterId = activeCluster.state.map { it.cluster?.id }.distinctUntilChanged()
 
-    private val current = MutableStateFlow<List<GenericPresentation>>(emptyList())
+    val presentations: StateFlow<List<GenericPresentation>> = clusterId
+        .flatMapLatest { id -> apiResources.getStream(id).map(::customResourcePresentations) }
+        .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-    val presentations: StateFlow<List<GenericPresentation>> = current.asStateFlow()
-
-    fun update(presentations: List<GenericPresentation>) {
-        current.value = presentations
+    init {
+        scope.launch {
+            clusterId.filterNotNull().collectLatest { apiResources.refreshIfStale(it) }
+        }
     }
 }

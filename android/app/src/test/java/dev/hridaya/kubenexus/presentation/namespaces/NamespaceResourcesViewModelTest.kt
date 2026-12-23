@@ -12,6 +12,7 @@ import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
+import dev.hridaya.kubenexus.presentation.testing.customResourceCatalogOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -52,6 +53,7 @@ class NamespaceResourcesViewModelTest {
                 namespace = "team-a",
                 activeCluster = activeCluster,
                 resourceRepository = resources,
+                customResourceCatalog = customResourceCatalogOf(testDispatcher),
                 dispatcherProvider = TestDispatcherProvider(testDispatcher),
             )
             try {
