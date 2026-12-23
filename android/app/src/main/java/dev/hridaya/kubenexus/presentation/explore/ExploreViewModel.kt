@@ -7,9 +7,9 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.ResourceField
-import dev.hridaya.kubenexus.domain.usecase.ExplainResourceUseCase
+import dev.hridaya.kubenexus.domain.repository.ClusterRepository
+import dev.hridaya.kubenexus.domain.repository.ExploreRepository
 import dev.hridaya.kubenexus.domain.usecase.GetAPIResourcesUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,9 +23,9 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ExploreViewModel @Inject constructor(
-    private val getActiveClusterUseCase: GetActiveClusterUseCase,
+    private val clusterRepository: ClusterRepository,
     private val getAPIResourcesUseCase: GetAPIResourcesUseCase,
-    private val explainResourceUseCase: ExplainResourceUseCase,
+    private val exploreRepository: ExploreRepository,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
@@ -48,7 +48,7 @@ class ExploreViewModel @Inject constructor(
 
     private fun observeActiveCluster() {
         viewModelScope.launch(dispatcherProvider.main) {
-            getActiveClusterUseCase().collectLatest { cluster ->
+            clusterRepository.getActiveClusterStream().collectLatest { cluster ->
                 _uiState.update { it.copy(activeCluster = cluster) }
                 subscribeToResources(cluster?.id)
                 subscribeToLastRefreshed(cluster?.id)
@@ -209,7 +209,7 @@ class ExploreViewModel @Inject constructor(
 
         explainJob = viewModelScope.launch(dispatcherProvider.main) {
             val cached =
-                explainResourceUseCase.getCached(clusterId, resource.name, resource.groupVersion)
+                exploreRepository.getCachedExplainedResource(clusterId, resource.name, resource.groupVersion)
             if (cached != null && !forceRefresh) {
                 _uiState.update { state ->
                     state.copy(
@@ -235,7 +235,7 @@ class ExploreViewModel @Inject constructor(
                 )
             }
 
-            val result = explainResourceUseCase(
+            val result = exploreRepository.explainResource(
                 clusterId,
                 resource.name,
                 resource.groupVersion,

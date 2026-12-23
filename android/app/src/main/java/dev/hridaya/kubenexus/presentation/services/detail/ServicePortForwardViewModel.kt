@@ -10,10 +10,9 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.di.ApplicationScope
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
-import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.ObservePortForwardSessionsUseCase
+import dev.hridaya.kubenexus.domain.repository.ClusterRepository
+import dev.hridaya.kubenexus.domain.repository.PortForwardSessionRepository
 import dev.hridaya.kubenexus.domain.usecase.ResolveServiceForwardTargetUseCase
-import dev.hridaya.kubenexus.domain.usecase.StartServicePortForwardUseCase
 import dev.hridaya.kubenexus.presentation.common.NO_ACTIVE_CLUSTER_MESSAGE
 import dev.hridaya.kubenexus.presentation.portforward.PortForwardUiState
 import dev.hridaya.kubenexus.presentation.portforward.takenLocalPorts
@@ -29,10 +28,9 @@ import kotlinx.coroutines.launch
 class ServicePortForwardViewModel @AssistedInject constructor(
     @Assisted("serviceName") private val serviceName: String,
     @Assisted("namespace") private val namespace: String,
-    observePortForwardSessions: ObservePortForwardSessionsUseCase,
-    private val startServicePortForward: StartServicePortForwardUseCase,
+    private val portForwardSessionRepository: PortForwardSessionRepository,
     private val resolveServiceForwardTargetUseCase: ResolveServiceForwardTargetUseCase,
-    private val getActiveClusterUseCase: GetActiveClusterUseCase,
+    private val clusterRepository: ClusterRepository,
     @param:ApplicationScope private val externalScope: CoroutineScope,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
@@ -52,12 +50,12 @@ class ServicePortForwardViewModel @AssistedInject constructor(
 
     init {
         viewModelScope.launch(dispatcherProvider.io) {
-            getActiveClusterUseCase().collect { cluster -> activeClusterId.value = cluster?.id }
+            clusterRepository.getActiveClusterStream().collect { cluster -> activeClusterId.value = cluster?.id }
         }
 
         viewModelScope.launch {
             // Forwards are tracked process-wide; only show the ones opened on this cluster.
-            combine(observePortForwardSessions(), activeClusterId) { sessions, clusterId ->
+            combine(portForwardSessionRepository.sessions, activeClusterId) { sessions, clusterId ->
                 sessions to clusterId
             }.collect { (sessions, clusterId) ->
                 val serviceForwards = sessions.filter {
@@ -89,7 +87,7 @@ class ServicePortForwardViewModel @AssistedInject constructor(
                 is Result.Success -> {
                     val target = targetResult.data
                     when (
-                        val startResult = startServicePortForward(
+                        val startResult = portForwardSessionRepository.start(
                             clusterId = clusterId,
                             namespace = namespace,
                             serviceName = serviceName,

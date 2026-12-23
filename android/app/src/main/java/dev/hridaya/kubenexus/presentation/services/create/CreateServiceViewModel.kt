@@ -6,7 +6,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.domain.model.ServiceDraft
-import dev.hridaya.kubenexus.domain.usecase.CreateNamespaceUseCase
+import dev.hridaya.kubenexus.domain.repository.NamespaceRepository
 import dev.hridaya.kubenexus.domain.usecase.CreateServiceUseCase
 import dev.hridaya.kubenexus.presentation.common.CreateFlowData
 import dev.hridaya.kubenexus.presentation.common.CreateFlowViewModel
@@ -18,13 +18,13 @@ class CreateServiceViewModel @AssistedInject constructor(
     @Assisted("namespace") initialNamespace: String,
     @Assisted("availableNamespaces") initialAvailableNamespaces: List<String>,
     private val createServiceUseCase: CreateServiceUseCase,
-    createNamespaceUseCase: CreateNamespaceUseCase,
+    namespaceRepository: NamespaceRepository,
     dispatcherProvider: DispatcherProvider,
 ) : CreateFlowViewModel<CreateServiceUiState, CreateServiceUiEffect>(
     clusterId,
     initialNamespace,
     initialAvailableNamespaces,
-    createNamespaceUseCase,
+    namespaceRepository,
     dispatcherProvider,
 ) {
 

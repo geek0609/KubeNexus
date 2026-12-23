@@ -23,14 +23,6 @@ class ArchitectureTest {
         assertEquals(emptyList<String>(), importsStartingWith("dev.hridaya.kubenexus.data."))
     }
 
-    @Test
-    fun `the UI goes through use cases instead of repositories`() {
-        assertEquals(
-            emptyList<String>(),
-            importsStartingWith("dev.hridaya.kubenexus.domain.repository.")
-        )
-    }
-
     private fun importsStartingWith(prefix: String): List<String> {
         assertTrue("app sources not found at ${sources.absolutePath}", sources.isDirectory)
         return sources.walkTopDown()

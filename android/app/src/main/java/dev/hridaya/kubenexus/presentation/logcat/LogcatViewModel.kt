@@ -8,9 +8,7 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.security.LogSanitizer
 import dev.hridaya.kubenexus.domain.model.LogLevel
 import dev.hridaya.kubenexus.domain.model.LogcatEntry
-import dev.hridaya.kubenexus.domain.usecase.ClearLogcatUseCase
-import dev.hridaya.kubenexus.domain.usecase.DumpLogcatUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetLogcatStreamUseCase
+import dev.hridaya.kubenexus.domain.repository.LogcatRepository
 import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -27,9 +25,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class LogcatViewModel @Inject constructor(
-    private val getLogcatStreamUseCase: GetLogcatStreamUseCase,
-    private val dumpLogcatUseCase: DumpLogcatUseCase,
-    private val clearLogcatUseCase: ClearLogcatUseCase,
+    private val logcatRepository: LogcatRepository,
     private val uploadLogsUseCase: UploadLogsUseCase,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
@@ -99,7 +95,7 @@ class LogcatViewModel @Inject constructor(
                     // The stream keeps its own rolling buffer and would re-send the old lines
                     // with the next new one, so it is stopped and started afresh around the clear.
                     logStreamJob?.cancel()
-                    val message = when (clearLogcatUseCase()) {
+                    val message = when (logcatRepository.clearLogs()) {
                         is Result.Success -> {
                             _uiState.update {
                                 it.copy(
@@ -121,7 +117,7 @@ class LogcatViewModel @Inject constructor(
             is LogcatUiAction.RefreshLogs -> {
                 viewModelScope.launch {
                     _uiState.update { it.copy(isLoading = true) }
-                    when (val result = dumpLogcatUseCase(2000)) {
+                    when (val result = logcatRepository.dumpLogs(2000)) {
                         is Result.Success -> {
                             updateLogsInternal(result.data)
                         }
@@ -217,7 +213,7 @@ class LogcatViewModel @Inject constructor(
         logStreamJob?.cancel()
         logStreamJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
-            getLogcatStreamUseCase(maxBufferSize = 2000).collect { newLogs ->
+            logcatRepository.streamLogs(maxBufferSize = 2000).collect { newLogs ->
                 updateLogsInternal(newLogs)
             }
         }

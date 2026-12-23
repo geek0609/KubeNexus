@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.usecase.AddClusterUseCase
+import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,7 +21,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class AddClusterViewModel @Inject constructor(
-    private val addClusterUseCase: AddClusterUseCase,
+    private val clusterRepository: ClusterRepository,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
@@ -75,7 +75,7 @@ class AddClusterViewModel @Inject constructor(
         _uiState.update { it.copy(isConnecting = true, kubeconfigError = null) }
 
         viewModelScope.launch(dispatcherProvider.main) {
-            val result = addClusterUseCase(
+            val result = clusterRepository.addCluster(
                 kubeconfigRaw = input,
                 customName = _uiState.value.customClusterName.ifBlank { null },
                 setAsActive = true,

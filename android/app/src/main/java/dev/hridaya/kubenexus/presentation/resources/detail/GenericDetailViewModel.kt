@@ -12,11 +12,9 @@ import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
 import dev.hridaya.kubenexus.domain.model.resource.GenericObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
 import dev.hridaya.kubenexus.domain.model.resource.podIntermediates
-import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.ExplainResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetEventsUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetRelatedPodsUseCase
+import dev.hridaya.kubenexus.domain.repository.ClusterRepository
+import dev.hridaya.kubenexus.domain.repository.ExploreRepository
+import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,11 +34,9 @@ class GenericDetailViewModel @AssistedInject constructor(
     @Assisted private val kind: ResourceKind<GenericObjectSummary, GenericObjectDetails>,
     @Assisted("namespace") private val namespace: String,
     @Assisted("name") private val name: String,
-    private val getActiveClusterUseCase: GetActiveClusterUseCase,
-    private val describeResource: DescribeResourceUseCase,
-    private val explainResource: ExplainResourceUseCase,
-    private val getEvents: GetEventsUseCase,
-    private val getRelatedPods: GetRelatedPodsUseCase,
+    private val clusterRepository: ClusterRepository,
+    private val resourceRepository: ResourceRepository,
+    private val exploreRepository: ExploreRepository,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
@@ -84,7 +80,7 @@ class GenericDetailViewModel @AssistedInject constructor(
     private fun loadEvents() {
         eventsJob?.cancel()
         eventsJob = viewModelScope.launch(dispatcherProvider.main) {
-            val result = getEvents(activeClusterId(), kind.type, namespace, name)
+            val result = resourceRepository.events(activeClusterId(), kind.type, namespace, name)
             _uiState.update { it.copy(events = result) }
         }
     }
@@ -92,12 +88,12 @@ class GenericDetailViewModel @AssistedInject constructor(
     private fun loadPods() {
         podsJob?.cancel()
         podsJob = viewModelScope.launch(dispatcherProvider.main) {
-            val result = getRelatedPods(activeClusterId(), kind.type, namespace, name)
+            val result = resourceRepository.relatedPods(activeClusterId(), kind.type, namespace, name)
             _uiState.update { it.copy(pods = result) }
         }
     }
 
-    private suspend fun activeClusterId() = getActiveClusterUseCase().firstOrNull()?.id
+    private suspend fun activeClusterId() = clusterRepository.getActiveClusterStream().firstOrNull()?.id
 
     private fun load() {
         _uiState.update {
@@ -109,8 +105,8 @@ class GenericDetailViewModel @AssistedInject constructor(
         }
         loadJob?.cancel()
         loadJob = viewModelScope.launch(dispatcherProvider.main) {
-            val clusterId = getActiveClusterUseCase().firstOrNull()?.id
-            when (val result = describeResource(clusterId, kind, namespace, name)) {
+            val clusterId = clusterRepository.getActiveClusterStream().firstOrNull()?.id
+            when (val result = resourceRepository.describe(clusterId, kind, namespace, name)) {
                 is Result.Success -> {
                     _uiState.update {
                         it.copy(
@@ -144,7 +140,7 @@ class GenericDetailViewModel @AssistedInject constructor(
         if (schemaChecked) return
         schemaChecked = true
         viewModelScope.launch(dispatcherProvider.main) {
-            val result = explainResource(clusterId, kind.type.kind, kind.type.apiVersion)
+            val result = exploreRepository.explainResource(clusterId, kind.type.kind, kind.type.apiVersion)
             val hasData = result is Result.Success &&
                     result.data.fields.any { it.name == "data" && it.type.startsWith("object") }
             val mode = when {

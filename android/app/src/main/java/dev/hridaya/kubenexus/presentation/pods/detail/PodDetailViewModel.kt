@@ -12,14 +12,10 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.model.LogPasteProvider
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.usecase.CheckClusterHealthUseCase
+import dev.hridaya.kubenexus.domain.repository.ClusterRepository
+import dev.hridaya.kubenexus.domain.repository.PodRepository
+import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetPodLogsUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetPodMetricsUseCase
-import dev.hridaya.kubenexus.domain.usecase.StartExecSessionUseCase
-import dev.hridaya.kubenexus.domain.usecase.StreamPodLogsUseCase
 import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
 import dev.hridaya.kubenexus.presentation.common.NO_ACTIVE_CLUSTER_MESSAGE
 import dev.hridaya.kubenexus.presentation.common.toConnectionStatus
@@ -53,14 +49,10 @@ private const val METRICS_MAX_BACKOFF_MS = 160_000L
 class PodDetailViewModel @AssistedInject constructor(
     @Assisted("podName") private val podName: String,
     @Assisted("namespace") private val namespace: String,
-    private val getActiveClusterUseCase: GetActiveClusterUseCase,
-    private val describeResource: DescribeResourceUseCase,
-    private val getPodMetricsUseCase: GetPodMetricsUseCase,
-    private val getPodLogsUseCase: GetPodLogsUseCase,
-    private val streamPodLogsUseCase: StreamPodLogsUseCase,
+    private val clusterRepository: ClusterRepository,
+    private val resourceRepository: ResourceRepository,
+    private val podRepository: PodRepository,
     private val deleteResource: DeleteResourceUseCase,
-    private val startExecSessionUseCase: StartExecSessionUseCase,
-    private val checkClusterHealthUseCase: CheckClusterHealthUseCase,
     private val uploadLogsUseCase: UploadLogsUseCase,
     private val networkMonitor: NetworkMonitor,
     private val dispatcherProvider: DispatcherProvider,
@@ -101,7 +93,7 @@ class PodDetailViewModel @AssistedInject constructor(
         scope = viewModelScope,
         dispatcherProvider = dispatcherProvider,
         engine = terminalEngine,
-        startExecSessionUseCase = startExecSessionUseCase,
+        podRepository = podRepository,
         state = _uiState,
         namespace = namespace,
         podName = podName,
@@ -169,7 +161,7 @@ class PodDetailViewModel @AssistedInject constructor(
     /** Returns true when the endpoint responded, regardless of whether it had a sample. */
     private suspend fun fetchMetricsSample(): Boolean {
         val clusterId = activeClusterId ?: return false
-        return when (val result = getPodMetricsUseCase.forPod(clusterId, namespace, podName)) {
+        return when (val result = podRepository.getSinglePodMetrics(clusterId, namespace, podName)) {
             is Result.Success -> {
                 result.data?.let { sample ->
                     _uiState.update { state ->
@@ -226,7 +218,7 @@ class PodDetailViewModel @AssistedInject constructor(
     private fun loadClusterAndDescribe() {
         if (clusterJob?.isActive == true) return
         clusterJob = viewModelScope.launch(dispatcherProvider.main) {
-            getActiveClusterUseCase().collect { cluster ->
+            clusterRepository.getActiveClusterStream().collect { cluster ->
                 activeClusterId = cluster?.id
                 _uiState.update { it.copy(clusterId = cluster?.id) }
                 if (cluster != null) {
@@ -251,7 +243,7 @@ class PodDetailViewModel @AssistedInject constructor(
             return
         }
         viewModelScope.launch(dispatcherProvider.io) {
-            val status = checkClusterHealthUseCase.checkHealth(clusterId).toConnectionStatus()
+            val status = clusterRepository.checkClusterHealth(clusterId).toConnectionStatus()
             _uiState.update { it.copy(clusterConnectionStatus = status) }
         }
     }
@@ -380,7 +372,7 @@ class PodDetailViewModel @AssistedInject constructor(
 
         describeJob?.cancel()
         describeJob = viewModelScope.launch(dispatcherProvider.main) {
-            when (val result = describeResource(cid, ResourceKinds.Pods, namespace, podName)) {
+            when (val result = resourceRepository.describe(cid, ResourceKinds.Pods, namespace, podName)) {
                 is Result.Success -> {
                     val details = result.data
                     val defaultContainer = details.containers.firstOrNull()?.name
@@ -419,7 +411,7 @@ class PodDetailViewModel @AssistedInject constructor(
         logsJob?.cancel()
         logsJob = viewModelScope.launch(dispatcherProvider.main) {
             when (val result =
-                getPodLogsUseCase(cid, namespace, podName, container, overrideTail)) {
+                podRepository.getPodLogs(cid, namespace, podName, container, overrideTail)) {
                 is Result.Success -> {
                     logsContainer = container
                     val lines = result.data.lines()
@@ -466,7 +458,7 @@ class PodDetailViewModel @AssistedInject constructor(
         }
 
         streamJob = viewModelScope.launch(dispatcherProvider.main) {
-            streamPodLogsUseCase(cid, namespace, podName, container, tail)
+            podRepository.streamPodLogs(cid, namespace, podName, container, tail)
                 .batched(LOG_BATCH_WINDOW_MS)
                 .onStart {
                     val tailDesc = if (tail != null && tail > 0) " (tail $tail lines)" else ""

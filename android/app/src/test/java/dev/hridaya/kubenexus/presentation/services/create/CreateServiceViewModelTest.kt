@@ -5,7 +5,6 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
-import dev.hridaya.kubenexus.domain.usecase.CreateNamespaceUseCase
 import dev.hridaya.kubenexus.domain.usecase.CreateServiceUseCase
 import dev.hridaya.kubenexus.presentation.common.CreateStep
 import dev.hridaya.kubenexus.presentation.testing.FakeNamespaceRepository
@@ -56,7 +55,7 @@ class CreateServiceViewModelTest {
                 initialNamespace = "team-a",
                 initialAvailableNamespaces = listOf("default", "team-a"),
                 createServiceUseCase = CreateServiceUseCase(resources),
-                createNamespaceUseCase = CreateNamespaceUseCase(namespaces),
+                namespaceRepository = namespaces,
                 dispatcherProvider = testDispatcherProvider,
             )
             try {

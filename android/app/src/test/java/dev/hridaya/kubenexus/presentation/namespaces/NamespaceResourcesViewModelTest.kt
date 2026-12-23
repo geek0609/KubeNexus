@@ -10,9 +10,6 @@ import dev.hridaya.kubenexus.domain.model.resource.GenericObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
-import dev.hridaya.kubenexus.domain.usecase.GetNamespaceEventsUseCase
-import dev.hridaya.kubenexus.domain.usecase.ObserveResourcesUseCase
-import dev.hridaya.kubenexus.domain.usecase.SyncResourcesUseCase
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,9 +49,7 @@ class NamespaceResourcesViewModelTest {
             val viewModel = NamespaceResourcesViewModel(
                 clusterId = "c-1",
                 namespace = "team-a",
-                observeResources = ObserveResourcesUseCase(resources),
-                syncResources = SyncResourcesUseCase(resources),
-                getNamespaceEvents = GetNamespaceEventsUseCase(resources),
+                resourceRepository = resources,
                 dispatcherProvider = TestDispatcherProvider(testDispatcher),
             )
             try {

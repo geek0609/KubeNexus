@@ -12,10 +12,6 @@ import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
-import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetEventsUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetRelatedPodsUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -101,13 +97,8 @@ class ServiceDetailViewModelTest {
         return ServiceDetailViewModel(
             serviceName = "web",
             namespace = "default",
-            getActiveClusterUseCase = GetActiveClusterUseCase(
-                fakeClusterRepository,
-                testDispatcherProvider
-            ),
-            describeResource = DescribeResourceUseCase(resources),
-            getRelatedPods = GetRelatedPodsUseCase(resources),
-            getEvents = GetEventsUseCase(resources),
+            clusterRepository = fakeClusterRepository,
+            resourceRepository = resources,
             networkMonitor = FakeNetworkMonitor(),
             dispatcherProvider = testDispatcherProvider,
         )

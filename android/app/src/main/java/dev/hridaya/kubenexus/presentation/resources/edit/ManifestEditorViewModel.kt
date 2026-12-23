@@ -11,8 +11,7 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.resource.EditableManifest
 import dev.hridaya.kubenexus.domain.model.resource.GenericKind
-import dev.hridaya.kubenexus.domain.usecase.GetEditableManifestUseCase
-import dev.hridaya.kubenexus.domain.usecase.UpdateManifestUseCase
+import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import dev.hridaya.kubenexus.presentation.common.diffJson
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,8 +36,7 @@ class ManifestEditorViewModel @AssistedInject constructor(
     @Assisted("clusterId") private val clusterId: String?,
     @Assisted("namespace") private val namespace: String,
     @Assisted("name") private val name: String,
-    private val getEditableManifest: GetEditableManifestUseCase,
-    private val updateManifest: UpdateManifestUseCase,
+    private val resourceRepository: ResourceRepository,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
@@ -114,7 +112,7 @@ class ManifestEditorViewModel @AssistedInject constructor(
     private fun load() {
         _uiState.update { it.copy(isLoading = true, loadFailed = false, errorMessage = null) }
         viewModelScope.launch(dispatcherProvider.main) {
-            when (val result = getEditableManifest(clusterId, kind, namespace, name)) {
+            when (val result = resourceRepository.editableManifest(clusterId, kind, namespace, name)) {
                 is Result.Success -> {
                     val root = parse(result.data)
                     if (root == null) {
@@ -160,17 +158,17 @@ class ManifestEditorViewModel @AssistedInject constructor(
         _uiState.update { it.copy(isSaving = true, errorMessage = null) }
         viewModelScope.launch(dispatcherProvider.main) {
             var result =
-                updateManifest(clusterId, kind, namespace, name, before, state.root.toString())
+                resourceRepository.patchManifest(clusterId, kind, namespace, name, before, state.root.toString())
             var outdated = false
             if ((result as? Result.Error)?.error is AppError.Conflict) {
                 // A version conflict would fail forever. A newer version that reads the same
                 // only had its status touched, so the edit is still safe to send against it.
                 val latest =
-                    (getEditableManifest(clusterId, kind, namespace, name) as? Result.Success)?.data
+                    (resourceRepository.editableManifest(clusterId, kind, namespace, name) as? Result.Success)?.data
                 if (latest != null) {
                     if (parse(latest) == originalRoot) {
                         original = latest
-                        result = updateManifest(
+                        result = resourceRepository.patchManifest(
                             clusterId,
                             kind,
                             namespace,

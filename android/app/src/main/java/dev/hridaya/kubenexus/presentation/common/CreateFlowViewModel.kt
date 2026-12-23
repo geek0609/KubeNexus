@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.usecase.CreateNamespaceUseCase
+import dev.hridaya.kubenexus.domain.repository.NamespaceRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,7 +65,7 @@ abstract class CreateFlowViewModel<S : CreateFlowState<S>, E>(
     private val clusterId: String?,
     private val initialNamespace: String,
     private val initialAvailableNamespaces: List<String>,
-    private val createNamespaceUseCase: CreateNamespaceUseCase,
+    private val namespaceRepository: NamespaceRepository,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
@@ -207,7 +207,7 @@ abstract class CreateFlowViewModel<S : CreateFlowState<S>, E>(
 
         updateFlow { it.copy(isCreatingNamespace = true, newNamespaceError = null) }
         viewModelScope.launch(dispatcherProvider.io) {
-            when (val result = createNamespaceUseCase(clusterId, name)) {
+            when (val result = namespaceRepository.create(clusterId, name)) {
                 is Result.Success -> {
                     // Append without refetching and land the draft in the new namespace.
                     reduceField { current ->

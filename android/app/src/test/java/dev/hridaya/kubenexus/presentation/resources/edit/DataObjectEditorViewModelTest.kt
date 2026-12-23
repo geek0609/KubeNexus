@@ -9,7 +9,6 @@ import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.CreateDataObjectUseCase
-import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.UpdateDataObjectUseCase
 import dev.hridaya.kubenexus.presentation.common.FieldChange
 import kotlinx.coroutines.Dispatchers
@@ -66,7 +65,7 @@ class DataObjectEditorViewModelTest {
             initialNamespace = "prod",
             availableNamespaces = listOf("default", "prod", "All Namespaces"),
             editName = editName,
-            describeResource = DescribeResourceUseCase(resources),
+            resourceRepository = resources,
             createDataObject = CreateDataObjectUseCase(resources),
             updateDataObject = UpdateDataObjectUseCase(resources),
             dispatcherProvider = TestDispatcherProvider(testDispatcher),

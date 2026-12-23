@@ -12,18 +12,10 @@ import dev.hridaya.kubenexus.core.security.LogSanitizer
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.usecase.CheckClusterHealthUseCase
-import dev.hridaya.kubenexus.domain.usecase.ClearCachedDataUseCase
-import dev.hridaya.kubenexus.domain.usecase.DeleteClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetClusterInfoUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetClustersUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetNamespacesUseCase
-import dev.hridaya.kubenexus.domain.usecase.ObserveLastSyncedUseCase
+import dev.hridaya.kubenexus.domain.repository.ClusterRepository
+import dev.hridaya.kubenexus.domain.repository.NamespaceRepository
+import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.RefreshWorkloadsUseCase
-import dev.hridaya.kubenexus.domain.usecase.SetActiveClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.TestClusterConnectionUseCase
-import dev.hridaya.kubenexus.domain.usecase.UpdateClusterNameUseCase
 import dev.hridaya.kubenexus.presentation.common.namespaceFilterOptions
 import dev.hridaya.kubenexus.presentation.common.toConnectionStatus
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -49,18 +41,10 @@ import javax.inject.Inject
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val getClustersUseCase: GetClustersUseCase,
-    private val getActiveClusterUseCase: GetActiveClusterUseCase,
-    private val getNamespacesUseCase: GetNamespacesUseCase,
-    private val observeLastSynced: ObserveLastSyncedUseCase,
+    private val clusterRepository: ClusterRepository,
+    private val namespaceRepository: NamespaceRepository,
+    private val resourceRepository: ResourceRepository,
     private val refreshWorkloadsUseCase: RefreshWorkloadsUseCase,
-    private val setActiveClusterUseCase: SetActiveClusterUseCase,
-    private val deleteClusterUseCase: DeleteClusterUseCase,
-    private val clearCachedDataUseCase: ClearCachedDataUseCase,
-    private val updateClusterNameUseCase: UpdateClusterNameUseCase,
-    private val testClusterConnectionUseCase: TestClusterConnectionUseCase,
-    private val checkClusterHealthUseCase: CheckClusterHealthUseCase,
-    private val getClusterInfoUseCase: GetClusterInfoUseCase,
     private val networkMonitor: NetworkMonitor,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
@@ -124,7 +108,7 @@ class HomeViewModel @Inject constructor(
     }
 
     private suspend fun loadUsage(clusterId: String) {
-        val info = getClusterInfoUseCase(clusterId).getOrNull()?.takeIf { it.metricsAvailable }
+        val info = clusterRepository.getClusterInfo(clusterId).getOrNull()?.takeIf { it.metricsAvailable }
         setUsage(clusterId, info?.usageStats().orEmpty())
     }
 
@@ -157,14 +141,14 @@ class HomeViewModel @Inject constructor(
     private fun observeLocalDatabase() {
         viewModelScope.launch(dispatcherProvider.main) {
             combine(
-                getClustersUseCase(),
-                getActiveClusterUseCase(),
+                clusterRepository.getClustersStream(),
+                clusterRepository.getActiveClusterStream(),
                 ::Pair,
             ).flatMapLatest { (clusters, activeCluster) ->
                 val clusterId = activeCluster?.id
                 combine(
-                    getNamespacesUseCase(clusterId),
-                    observeLastSynced(clusterId, ResourceKinds.Pods),
+                    namespaceRepository.observeNames(clusterId),
+                    resourceRepository.observeLastSynced(clusterId, ResourceKinds.Pods),
                 ) { namespaces, lastRefreshed ->
                     LocalWorkloadData(
                         clusters = clusters,
@@ -232,7 +216,7 @@ class HomeViewModel @Inject constructor(
         }
         healthJob?.cancel()
         healthJob = viewModelScope.launch(dispatcherProvider.io) {
-            val result = checkClusterHealthUseCase.checkHealth(clusterId)
+            val result = clusterRepository.checkClusterHealth(clusterId)
             if (!isActiveCluster(clusterId)) return@launch
             _uiState.update { it.copy(clusterConnectionStatus = result.toConnectionStatus()) }
         }
@@ -242,7 +226,7 @@ class HomeViewModel @Inject constructor(
         _uiState.update { it.copy(clusterInfo = ClusterInfoUiState(cluster)) }
         infoJob?.cancel()
         infoJob = viewModelScope.launch(dispatcherProvider.io) {
-            val result = getClusterInfoUseCase(cluster.id)
+            val result = clusterRepository.getClusterInfo(cluster.id)
             _uiState.update {
                 if (it.clusterInfo == null) return@update it
                 it.copy(
@@ -377,7 +361,7 @@ class HomeViewModel @Inject constructor(
         }
 
         viewModelScope.launch(dispatcherProvider.main) {
-            when (val result = setActiveClusterUseCase(clusterId)) {
+            when (val result = clusterRepository.setActiveCluster(clusterId)) {
                 is Result.Success -> {
                     _uiState.update {
                         it.copy(
@@ -420,7 +404,7 @@ class HomeViewModel @Inject constructor(
         }
 
         viewModelScope.launch(dispatcherProvider.main) {
-            when (val result = testClusterConnectionUseCase.testCluster(clusterId)) {
+            when (val result = clusterRepository.testClusterById(clusterId)) {
                 is Result.Success -> _uiState.update {
                     it.copy(
                         clusterTestStatuses = it.clusterTestStatuses + (clusterId to ClusterTestStatus.HEALTHY),
@@ -447,7 +431,7 @@ class HomeViewModel @Inject constructor(
 
     private fun saveClusterName(clusterId: String, newName: String) {
         viewModelScope.launch(dispatcherProvider.main) {
-            when (val result = updateClusterNameUseCase(clusterId, newName)) {
+            when (val result = clusterRepository.updateClusterName(clusterId, newName)) {
                 is Result.Success -> {
                     _uiState.update { it.copy(editingCluster = null) }
                 }
@@ -461,7 +445,7 @@ class HomeViewModel @Inject constructor(
 
     private fun deleteCluster(clusterId: String) {
         viewModelScope.launch(dispatcherProvider.main) {
-            when (val result = deleteClusterUseCase(clusterId)) {
+            when (val result = clusterRepository.deleteCluster(clusterId)) {
                 is Result.Success -> {
                     _effects.send(HomeUiEffect.ShowMessage("Cluster removed"))
                 }
@@ -475,7 +459,7 @@ class HomeViewModel @Inject constructor(
 
     private fun clearCachedData() {
         viewModelScope.launch(dispatcherProvider.main) {
-            when (clearCachedDataUseCase()) {
+            when (clusterRepository.clearCachedData()) {
                 is Result.Success -> _effects.send(
                     HomeUiEffect.ShowMessage("Cached cluster data cleared"),
                 )

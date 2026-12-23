@@ -13,11 +13,10 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.LogPasteProvider
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetPodLogsUseCase
+import dev.hridaya.kubenexus.domain.repository.ClusterRepository
+import dev.hridaya.kubenexus.domain.repository.PodRepository
+import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.ListResourcesUseCase
-import dev.hridaya.kubenexus.domain.usecase.StreamPodLogsUseCase
 import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
 import dev.hridaya.kubenexus.presentation.common.NO_ACTIVE_CLUSTER_MESSAGE
 import dev.hridaya.kubenexus.presentation.pods.detail.LOG_BATCH_WINDOW_MS
@@ -72,11 +71,10 @@ private data class LogSource(val podName: String, val container: String?, val ta
 class DeploymentLogsViewModel @AssistedInject constructor(
     @Assisted("deploymentName") private val deploymentName: String,
     @Assisted("namespace") private val namespace: String,
-    private val getActiveClusterUseCase: GetActiveClusterUseCase,
-    private val describeResource: DescribeResourceUseCase,
+    private val clusterRepository: ClusterRepository,
+    private val resourceRepository: ResourceRepository,
     private val listResources: ListResourcesUseCase,
-    private val getPodLogsUseCase: GetPodLogsUseCase,
-    private val streamPodLogsUseCase: StreamPodLogsUseCase,
+    private val podRepository: PodRepository,
     private val uploadLogsUseCase: UploadLogsUseCase,
     private val networkMonitor: NetworkMonitor,
     private val dispatcherProvider: DispatcherProvider,
@@ -130,7 +128,7 @@ class DeploymentLogsViewModel @AssistedInject constructor(
         logsJob?.cancel()
         _uiState.update { it.copy(isLoading = true, isStreaming = false) }
         logsJob = viewModelScope.launch(dispatcherProvider.main) {
-            val clusterId = getActiveClusterUseCase().firstOrNull()?.id
+            val clusterId = clusterRepository.getActiveClusterStream().firstOrNull()?.id
             val lines = when (val sources = findSources(clusterId)) {
                 is Result.Success -> readAll(clusterId, sources.data, all)
                 is Result.Error -> listOf("Error fetching logs: ${sources.error.message}")
@@ -152,7 +150,7 @@ class DeploymentLogsViewModel @AssistedInject constructor(
             )
         }
         logsJob = viewModelScope.launch(dispatcherProvider.main) {
-            val clusterId = getActiveClusterUseCase().firstOrNull()?.id
+            val clusterId = clusterRepository.getActiveClusterStream().firstOrNull()?.id
             when (val sources = findSources(clusterId)) {
                 is Result.Success -> {
                     if (sources.data.isEmpty()) append(listOf(NO_PODS_MESSAGE))
@@ -208,7 +206,7 @@ class DeploymentLogsViewModel @AssistedInject constructor(
         if (clusterId == null) return Result.Error(AppError.NotFound(NO_ACTIVE_CLUSTER_MESSAGE))
         val details = when (
             val result =
-                describeResource(clusterId, ResourceKinds.Deployments, namespace, deploymentName)
+                resourceRepository.describe(clusterId, ResourceKinds.Deployments, namespace, deploymentName)
         ) {
             is Result.Success -> result.data
             is Result.Error -> return result
@@ -248,7 +246,7 @@ class DeploymentLogsViewModel @AssistedInject constructor(
         sources.map { source ->
             async {
                 val result =
-                    getPodLogsUseCase(clusterId, namespace, source.podName, source.container, tail)
+                    podRepository.getPodLogs(clusterId, namespace, source.podName, source.container, tail)
                 when (result) {
                     is Result.Success -> result.data.lines().filter { it.isNotBlank() }
                     is Result.Error -> listOf("Error fetching logs: ${result.error.message}")
@@ -258,7 +256,7 @@ class DeploymentLogsViewModel @AssistedInject constructor(
     }
 
     private fun follow(clusterId: String?, source: LogSource, tail: Long): Flow<String> =
-        streamPodLogsUseCase(clusterId, namespace, source.podName, source.container, tail)
+        podRepository.streamPodLogs(clusterId, namespace, source.podName, source.container, tail)
             .onCompletion { cause -> if (cause == null) emit("[Log stream ended]") }
             .catch { emit("[Log stream closed: ${it.message}]") }
             .map { source.tag + it }

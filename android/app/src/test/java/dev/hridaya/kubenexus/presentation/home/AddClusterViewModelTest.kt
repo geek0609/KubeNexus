@@ -4,7 +4,6 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
-import dev.hridaya.kubenexus.domain.usecase.AddClusterUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -34,7 +33,7 @@ class AddClusterViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        viewModel = AddClusterViewModel(AddClusterUseCase(repository), dispatchers)
+        viewModel = AddClusterViewModel(repository, dispatchers)
     }
 
     @After

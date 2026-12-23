@@ -5,7 +5,7 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.ContainerRef
 import dev.hridaya.kubenexus.domain.model.TerminalListener
 import dev.hridaya.kubenexus.domain.model.TerminalSession
-import dev.hridaya.kubenexus.domain.usecase.StartExecSessionUseCase
+import dev.hridaya.kubenexus.domain.repository.PodRepository
 import dev.hridaya.kubenexus.presentation.pods.components.terminal.GhosttyTerminalEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -24,7 +24,7 @@ internal class PodTerminalController(
     private val scope: CoroutineScope,
     private val dispatcherProvider: DispatcherProvider,
     private val engine: GhosttyTerminalEngine,
-    private val startExecSessionUseCase: StartExecSessionUseCase,
+    private val podRepository: PodRepository,
     private val state: MutableStateFlow<PodDetailUiState>,
     private val namespace: String,
     private val podName: String,
@@ -104,7 +104,7 @@ internal class PodTerminalController(
             }
         }
 
-        val sessionResult = startExecSessionUseCase(
+        val sessionResult = podRepository.startExecSession(
             clusterId = clusterId,
             container = ContainerRef(namespace, podName, container),
             command = command,

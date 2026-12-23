@@ -11,19 +11,7 @@ import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
-import dev.hridaya.kubenexus.domain.usecase.AddClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.CheckClusterHealthUseCase
-import dev.hridaya.kubenexus.domain.usecase.ClearCachedDataUseCase
-import dev.hridaya.kubenexus.domain.usecase.DeleteClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetClusterInfoUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetClustersUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetNamespacesUseCase
-import dev.hridaya.kubenexus.domain.usecase.ObserveLastSyncedUseCase
 import dev.hridaya.kubenexus.domain.usecase.RefreshWorkloadsUseCase
-import dev.hridaya.kubenexus.domain.usecase.SetActiveClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.TestClusterConnectionUseCase
-import dev.hridaya.kubenexus.domain.usecase.UpdateClusterNameUseCase
 import dev.hridaya.kubenexus.presentation.testing.FakeNamespaceRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -66,28 +54,17 @@ class HomeViewModelTest {
             resources.syncResult
         }
         viewModel = HomeViewModel(
-            getClustersUseCase = GetClustersUseCase(fakeClusterRepository, testDispatcherProvider),
-            getActiveClusterUseCase = GetActiveClusterUseCase(
-                fakeClusterRepository,
-                testDispatcherProvider,
-            ),
-            getNamespacesUseCase = GetNamespacesUseCase(namespaces),
-            observeLastSynced = ObserveLastSyncedUseCase(resources),
+            clusterRepository = fakeClusterRepository,
+            namespaceRepository = namespaces,
+            resourceRepository = resources,
             refreshWorkloadsUseCase = RefreshWorkloadsUseCase(namespaces, resources),
-            setActiveClusterUseCase = SetActiveClusterUseCase(fakeClusterRepository),
-            deleteClusterUseCase = DeleteClusterUseCase(fakeClusterRepository),
-            clearCachedDataUseCase = ClearCachedDataUseCase(fakeClusterRepository),
-            updateClusterNameUseCase = UpdateClusterNameUseCase(fakeClusterRepository),
-            testClusterConnectionUseCase = TestClusterConnectionUseCase(fakeClusterRepository),
-            checkClusterHealthUseCase = CheckClusterHealthUseCase(fakeClusterRepository),
-            getClusterInfoUseCase = GetClusterInfoUseCase(fakeClusterRepository),
             networkMonitor = network,
             dispatcherProvider = testDispatcherProvider,
         )
     }
 
     private suspend fun addCluster(kubeconfig: String) {
-        AddClusterUseCase(fakeClusterRepository)(kubeconfig)
+        fakeClusterRepository.addCluster(kubeconfig, customName = null)
     }
 
     @After

@@ -23,14 +23,7 @@ import dev.hridaya.kubenexus.domain.repository.LogPasteRepository
 import dev.hridaya.kubenexus.domain.repository.PodRepository
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
-import dev.hridaya.kubenexus.domain.usecase.CheckClusterHealthUseCase
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetPodLogsUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetPodMetricsUseCase
-import dev.hridaya.kubenexus.domain.usecase.StartExecSessionUseCase
-import dev.hridaya.kubenexus.domain.usecase.StreamPodLogsUseCase
 import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -92,17 +85,10 @@ class PodDetailViewModelTest {
         viewModel = PodDetailViewModel(
             podName = "test-pod-1",
             namespace = "default",
-            getActiveClusterUseCase = GetActiveClusterUseCase(
-                fakeClusterRepository,
-                testDispatcherProvider,
-            ),
-            describeResource = DescribeResourceUseCase(resources),
-            getPodMetricsUseCase = GetPodMetricsUseCase(fakePodRepository),
-            getPodLogsUseCase = GetPodLogsUseCase(fakePodRepository),
-            streamPodLogsUseCase = StreamPodLogsUseCase(fakePodRepository),
+            clusterRepository = fakeClusterRepository,
+            resourceRepository = resources,
+            podRepository = fakePodRepository,
             deleteResource = DeleteResourceUseCase(resources),
-            startExecSessionUseCase = StartExecSessionUseCase(fakePodRepository),
-            checkClusterHealthUseCase = CheckClusterHealthUseCase(fakeClusterRepository),
             uploadLogsUseCase = UploadLogsUseCase(FakeLogPasteRepository(), testDispatcherProvider),
             networkMonitor = network,
             dispatcherProvider = testDispatcherProvider,

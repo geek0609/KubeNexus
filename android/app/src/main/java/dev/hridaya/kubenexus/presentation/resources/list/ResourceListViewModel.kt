@@ -11,15 +11,10 @@ import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
+import dev.hridaya.kubenexus.domain.repository.NamespaceFilterRepository
+import dev.hridaya.kubenexus.domain.repository.NamespaceRepository
+import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetNamespacesUseCase
-import dev.hridaya.kubenexus.domain.usecase.ObserveLiveIssueUseCase
-import dev.hridaya.kubenexus.domain.usecase.ObserveNamespaceFilterUseCase
-import dev.hridaya.kubenexus.domain.usecase.ObserveResourcesUseCase
-import dev.hridaya.kubenexus.domain.usecase.SelectNamespacesUseCase
-import dev.hridaya.kubenexus.domain.usecase.SetNamespacePinnedUseCase
-import dev.hridaya.kubenexus.domain.usecase.SetShowSystemNamespacesUseCase
-import dev.hridaya.kubenexus.domain.usecase.SyncResourcesUseCase
 import dev.hridaya.kubenexus.presentation.common.whileSubscribed
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
 import dev.hridaya.kubenexus.presentation.resources.ResourceRow
@@ -53,14 +48,9 @@ class ResourceListViewModel @AssistedInject constructor(
     @Assisted private val presentation: ResourcePresentation<*>,
     @Assisted("clusterId") private val clusterId: String?,
     @Assisted("namespace") initialNamespace: String?,
-    private val observeResources: ObserveResourcesUseCase,
-    private val observeLiveIssue: ObserveLiveIssueUseCase,
-    private val syncResources: SyncResourcesUseCase,
-    private val getNamespaces: GetNamespacesUseCase,
-    private val observeNamespaceFilter: ObserveNamespaceFilterUseCase,
-    private val selectNamespaces: SelectNamespacesUseCase,
-    private val setNamespacePinned: SetNamespacePinnedUseCase,
-    private val setShowSystemNamespaces: SetShowSystemNamespacesUseCase,
+    private val resourceRepository: ResourceRepository,
+    private val namespaceRepository: NamespaceRepository,
+    private val namespaceFilterRepository: NamespaceFilterRepository,
     private val networkMonitor: NetworkMonitor,
     private val deleteResource: DeleteResourceUseCase,
     private val dispatcherProvider: DispatcherProvider,
@@ -80,7 +70,7 @@ class ResourceListViewModel @AssistedInject constructor(
     /** A cluster-scoped kind has no namespaces, so the cluster's selection never applies to it. */
     private val selection: Flow<Set<String>> =
         if (namespaced) {
-            observeNamespaceFilter(clusterId).map { it.selected }.distinctUntilChanged()
+            namespaceFilterRepository.observe(clusterId).map { it.selected }.distinctUntilChanged()
         } else {
             flowOf(emptySet())
         }
@@ -94,7 +84,7 @@ class ResourceListViewModel @AssistedInject constructor(
 
     init {
         initialNamespace?.takeIf { namespaced && it.isNotBlank() }
-            ?.let { selectNamespaces(clusterId, setOf(it)) }
+            ?.let { namespaceFilterRepository.select(clusterId, setOf(it)) }
         observeFilter()
         observeRows()
         observeLiveIssues()
@@ -107,16 +97,16 @@ class ResourceListViewModel @AssistedInject constructor(
             ResourceListUiAction.Refresh -> sync()
             is ResourceListUiAction.Delete -> delete(action.namespace, action.name)
             ResourceListUiAction.MessageShown -> _uiState.update { it.copy(message = null) }
-            is ResourceListUiAction.ToggleNamespace -> selectNamespaces(
+            is ResourceListUiAction.ToggleNamespace -> namespaceFilterRepository.select(
                 clusterId,
                 _uiState.value.selectedNamespaces.let {
                     if (action.namespace in it) it - action.namespace else it + action.namespace
                 },
             )
 
-            is ResourceListUiAction.SetNamespaces -> selectNamespaces(clusterId, action.namespaces)
+            is ResourceListUiAction.SetNamespaces -> namespaceFilterRepository.select(clusterId, action.namespaces)
             is ResourceListUiAction.TogglePinned -> viewModelScope.launch(dispatcherProvider.main) {
-                setNamespacePinned(
+                namespaceFilterRepository.setPinned(
                     clusterId,
                     action.namespace,
                     action.namespace !in _uiState.value.pinnedNamespaces,
@@ -125,7 +115,7 @@ class ResourceListViewModel @AssistedInject constructor(
 
             is ResourceListUiAction.SetShowSystemNamespaces ->
                 viewModelScope.launch(dispatcherProvider.main) {
-                    setShowSystemNamespaces(clusterId, action.show)
+                    namespaceFilterRepository.setShowSystem(clusterId, action.show)
                 }
         }
     }
@@ -147,7 +137,7 @@ class ResourceListViewModel @AssistedInject constructor(
 
     private fun observeFilter() {
         viewModelScope.launch(dispatcherProvider.main) {
-            observeNamespaceFilter(clusterId).collect { filter ->
+            namespaceFilterRepository.observe(clusterId).collect { filter ->
                 val selected = if (namespaced) filter.selected else emptySet()
                 _uiState.update {
                     it.copy(
@@ -189,7 +179,7 @@ class ResourceListViewModel @AssistedInject constructor(
                         val scopes = selected.sorted().map(NamespaceScope::Only)
                             .ifEmpty { listOf(NamespaceScope.All) }
                         combine(scopes.map {
-                            observeLiveIssue(
+                            resourceRepository.observeLiveIssue(
                                 clusterId,
                                 presentation.kind,
                                 it
@@ -211,7 +201,7 @@ class ResourceListViewModel @AssistedInject constructor(
 
     private fun observeNamespaces() {
         viewModelScope.launch(dispatcherProvider.main) {
-            getNamespaces(clusterId).collect { namespaces ->
+            namespaceRepository.observeNames(clusterId).collect { namespaces ->
                 _uiState.update {
                     it.copy(namespaces = namespaces.filter(String::isNotBlank).distinct().sorted())
                 }
@@ -236,7 +226,7 @@ class ResourceListViewModel @AssistedInject constructor(
             val scopes =
                 selected.sorted().map(NamespaceScope::Only).ifEmpty { listOf(NamespaceScope.All) }
             val failures =
-                scopes.count { syncResources(clusterId, presentation.kind, it) is Result.Error }
+                scopes.count { resourceRepository.sync(clusterId, presentation.kind, it) is Result.Error }
             _uiState.update {
                 it.copy(
                     isSyncing = false,
@@ -264,7 +254,7 @@ class ResourceListViewModel @AssistedInject constructor(
         presentation: ResourcePresentation<S>,
         scope: NamespaceScope,
     ): Flow<List<ResourceRow>> =
-        observeResources(
+        resourceRepository.observe(
             clusterId,
             presentation.kind,
             scope

@@ -15,11 +15,7 @@ import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.repository.PodRepository
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
-import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetPodLogsUseCase
 import dev.hridaya.kubenexus.domain.usecase.ListResourcesUseCase
-import dev.hridaya.kubenexus.domain.usecase.StreamPodLogsUseCase
 import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
 import dev.hridaya.kubenexus.presentation.pods.detail.FakeLogPasteRepository
 import kotlinx.coroutines.Dispatchers
@@ -176,12 +172,10 @@ class DeploymentLogsViewModelTest {
             val vm = DeploymentLogsViewModel(
                 deploymentName = "web",
                 namespace = "default",
-                getActiveClusterUseCase =
-                    GetActiveClusterUseCase(FakeClusterRepository(), dispatchers),
-                describeResource = DescribeResourceUseCase(resources),
+                clusterRepository = FakeClusterRepository(),
+                resourceRepository = resources,
                 listResources = ListResourcesUseCase(resources),
-                getPodLogsUseCase = GetPodLogsUseCase(pods),
-                streamPodLogsUseCase = StreamPodLogsUseCase(pods),
+                podRepository = pods,
                 uploadLogsUseCase = UploadLogsUseCase(FakeLogPasteRepository(), dispatchers),
                 networkMonitor = network,
                 dispatcherProvider = dispatchers,

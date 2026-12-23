@@ -11,14 +11,6 @@ import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetNamespacesUseCase
-import dev.hridaya.kubenexus.domain.usecase.ObserveLiveIssueUseCase
-import dev.hridaya.kubenexus.domain.usecase.ObserveNamespaceFilterUseCase
-import dev.hridaya.kubenexus.domain.usecase.ObserveResourcesUseCase
-import dev.hridaya.kubenexus.domain.usecase.SelectNamespacesUseCase
-import dev.hridaya.kubenexus.domain.usecase.SetNamespacePinnedUseCase
-import dev.hridaya.kubenexus.domain.usecase.SetShowSystemNamespacesUseCase
-import dev.hridaya.kubenexus.domain.usecase.SyncResourcesUseCase
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.kinds.ServicesPresentation
 import dev.hridaya.kubenexus.presentation.testing.FakeNamespaceFilterRepository
@@ -78,14 +70,9 @@ class ResourceListViewModelTest {
             presentation = ServicesPresentation,
             clusterId = CLUSTER,
             initialNamespace = initialNamespace,
-            observeResources = ObserveResourcesUseCase(resources),
-            observeLiveIssue = ObserveLiveIssueUseCase(resources),
-            syncResources = SyncResourcesUseCase(resources),
-            getNamespaces = GetNamespacesUseCase(namespaces),
-            observeNamespaceFilter = ObserveNamespaceFilterUseCase(filter),
-            selectNamespaces = SelectNamespacesUseCase(filter),
-            setNamespacePinned = SetNamespacePinnedUseCase(filter),
-            setShowSystemNamespaces = SetShowSystemNamespacesUseCase(filter),
+            resourceRepository = resources,
+            namespaceRepository = namespaces,
+            namespaceFilterRepository = filter,
             networkMonitor = network,
             deleteResource = DeleteResourceUseCase(resources),
             dispatcherProvider = TestDispatcherProvider(testDispatcher),
@@ -353,14 +340,9 @@ class ResourceListViewModelTest {
                 presentation = ResourceCatalog.of(ResourceKinds.Namespaces.type.key),
                 clusterId = CLUSTER,
                 initialNamespace = "team-a",
-                observeResources = ObserveResourcesUseCase(resources),
-                observeLiveIssue = ObserveLiveIssueUseCase(resources),
-                syncResources = SyncResourcesUseCase(resources),
-                getNamespaces = GetNamespacesUseCase(namespaces),
-                observeNamespaceFilter = ObserveNamespaceFilterUseCase(filter),
-                selectNamespaces = SelectNamespacesUseCase(filter),
-                setNamespacePinned = SetNamespacePinnedUseCase(filter),
-                setShowSystemNamespaces = SetShowSystemNamespacesUseCase(filter),
+                resourceRepository = resources,
+                namespaceRepository = namespaces,
+                namespaceFilterRepository = filter,
                 networkMonitor = network,
                 deleteResource = DeleteResourceUseCase(resources),
                 dispatcherProvider = TestDispatcherProvider(testDispatcher),

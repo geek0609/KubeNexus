@@ -10,9 +10,7 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
-import dev.hridaya.kubenexus.domain.usecase.GetNamespaceEventsUseCase
-import dev.hridaya.kubenexus.domain.usecase.ObserveResourcesUseCase
-import dev.hridaya.kubenexus.domain.usecase.SyncResourcesUseCase
+import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import dev.hridaya.kubenexus.presentation.common.whileSubscribed
 import dev.hridaya.kubenexus.presentation.resources.CustomResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
@@ -40,9 +38,7 @@ import kotlinx.coroutines.launch
 class NamespaceResourcesViewModel @AssistedInject constructor(
     @Assisted("clusterId") private val clusterId: String?,
     @Assisted("namespace") private val namespace: String,
-    private val observeResources: ObserveResourcesUseCase,
-    private val syncResources: SyncResourcesUseCase,
-    private val getNamespaceEvents: GetNamespaceEventsUseCase,
+    private val resourceRepository: ResourceRepository,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
@@ -107,7 +103,7 @@ class NamespaceResourcesViewModel @AssistedInject constructor(
         eventsJob?.cancel()
         eventsJob = viewModelScope.launch(dispatcherProvider.main) {
             _uiState.update { it.copy(isLoadingEvents = true) }
-            val result = getNamespaceEvents(clusterId, namespace)
+            val result = resourceRepository.namespaceEvents(clusterId, namespace)
             _uiState.update { it.copy(events = result, isLoadingEvents = false) }
         }
     }
@@ -120,7 +116,7 @@ class NamespaceResourcesViewModel @AssistedInject constructor(
             val failed = presentations
                 .map { presentation ->
                     async {
-                        syncResources(
+                        resourceRepository.sync(
                             clusterId,
                             presentation.kind,
                             scope
@@ -137,6 +133,6 @@ class NamespaceResourcesViewModel @AssistedInject constructor(
         typedRowsOf(presentation)
 
     private fun <S : KubeObjectSummary> typedRowsOf(presentation: ResourcePresentation<S>): Flow<List<ResourceRow>> =
-        observeResources(clusterId, presentation.kind, scope)
+        resourceRepository.observe(clusterId, presentation.kind, scope)
             .map { items -> items.map(presentation::row) }
 }

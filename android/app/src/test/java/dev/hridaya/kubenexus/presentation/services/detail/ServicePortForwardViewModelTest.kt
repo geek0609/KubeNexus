@@ -10,10 +10,7 @@ import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
-import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.ObservePortForwardSessionsUseCase
 import dev.hridaya.kubenexus.domain.usecase.ResolveServiceForwardTargetUseCase
-import dev.hridaya.kubenexus.domain.usecase.StartServicePortForwardUseCase
 import dev.hridaya.kubenexus.presentation.testing.FakePortForwardSessionRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,13 +42,9 @@ class ServicePortForwardViewModelTest {
         viewModel = ServicePortForwardViewModel(
             serviceName = "web-svc",
             namespace = "default",
-            observePortForwardSessions = ObservePortForwardSessionsUseCase(sessions),
-            startServicePortForward = StartServicePortForwardUseCase(sessions),
+            portForwardSessionRepository = sessions,
             resolveServiceForwardTargetUseCase = ResolveServiceForwardTargetUseCase(resources),
-            getActiveClusterUseCase = GetActiveClusterUseCase(
-                FakeClusterRepository(),
-                dispatcherProvider,
-            ),
+            clusterRepository = FakeClusterRepository(),
             externalScope = TestScope(testDispatcher),
             dispatcherProvider = dispatcherProvider,
         )

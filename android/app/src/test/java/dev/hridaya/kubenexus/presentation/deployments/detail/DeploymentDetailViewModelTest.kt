@@ -14,8 +14,6 @@ import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeDeploymentRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.ListResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.RestartDeploymentUseCase
 import dev.hridaya.kubenexus.domain.usecase.ScaleDeploymentUseCase
@@ -105,11 +103,8 @@ class DeploymentDetailViewModelTest {
         return DeploymentDetailViewModel(
             deploymentName = "nginx",
             namespace = "default",
-            getActiveClusterUseCase = GetActiveClusterUseCase(
-                fakeClusterRepository,
-                testDispatcherProvider
-            ),
-            describeResource = DescribeResourceUseCase(resources),
+            clusterRepository = fakeClusterRepository,
+            resourceRepository = resources,
             listResources = ListResourcesUseCase(resources),
             deleteResource = DeleteResourceUseCase(resources),
             scaleDeploymentUseCase = ScaleDeploymentUseCase(fakeDeploymentRepository, resources),

@@ -12,11 +12,6 @@ import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeExploreRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
-import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.ExplainResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetEventsUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetRelatedPodsUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -65,14 +60,9 @@ class GenericDetailViewModelTest {
         kind = kind,
         namespace = "default",
         name = "db",
-        getActiveClusterUseCase = GetActiveClusterUseCase(
-            FakeClusterRepository(),
-            TestDispatcherProvider(testDispatcher),
-        ),
-        describeResource = DescribeResourceUseCase(resources),
-        explainResource = ExplainResourceUseCase(explore),
-        getEvents = GetEventsUseCase(resources),
-        getRelatedPods = GetRelatedPodsUseCase(resources),
+        clusterRepository = FakeClusterRepository(),
+        resourceRepository = resources,
+        exploreRepository = explore,
         dispatcherProvider = TestDispatcherProvider(testDispatcher),
     )
 

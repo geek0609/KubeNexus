@@ -6,7 +6,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.domain.model.PodDraft
-import dev.hridaya.kubenexus.domain.usecase.CreateNamespaceUseCase
+import dev.hridaya.kubenexus.domain.repository.NamespaceRepository
 import dev.hridaya.kubenexus.domain.usecase.CreatePodUseCase
 import dev.hridaya.kubenexus.presentation.common.CreateFlowData
 import dev.hridaya.kubenexus.presentation.common.CreateFlowViewModel
@@ -18,13 +18,13 @@ class CreatePodViewModel @AssistedInject constructor(
     @Assisted("namespace") initialNamespace: String,
     @Assisted("availableNamespaces") initialAvailableNamespaces: List<String>,
     private val createPodUseCase: CreatePodUseCase,
-    createNamespaceUseCase: CreateNamespaceUseCase,
+    namespaceRepository: NamespaceRepository,
     dispatcherProvider: DispatcherProvider,
 ) : CreateFlowViewModel<CreatePodUiState, CreatePodUiEffect>(
     clusterId,
     initialNamespace,
     initialAvailableNamespaces,
-    createNamespaceUseCase,
+    namespaceRepository,
     dispatcherProvider,
 ) {
 

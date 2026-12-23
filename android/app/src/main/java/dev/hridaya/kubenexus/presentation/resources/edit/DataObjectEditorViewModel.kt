@@ -12,8 +12,8 @@ import dev.hridaya.kubenexus.domain.model.DataEntryDraft
 import dev.hridaya.kubenexus.domain.model.DataObjectDraft
 import dev.hridaya.kubenexus.domain.model.resource.GenericKind
 import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
+import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.CreateDataObjectUseCase
-import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.UpdateDataObjectUseCase
 import dev.hridaya.kubenexus.presentation.common.ALL_NAMESPACES_FILTER
 import dev.hridaya.kubenexus.presentation.common.diffJson
@@ -41,7 +41,7 @@ class DataObjectEditorViewModel @AssistedInject constructor(
     @Assisted("namespace") initialNamespace: String,
     @Assisted("availableNamespaces") availableNamespaces: List<String>,
     @Assisted("name") private val editName: String?,
-    private val describeResource: DescribeResourceUseCase,
+    private val resourceRepository: ResourceRepository,
     private val createDataObject: CreateDataObjectUseCase,
     private val updateDataObject: UpdateDataObjectUseCase,
     private val dispatcherProvider: DispatcherProvider,
@@ -134,7 +134,7 @@ class DataObjectEditorViewModel @AssistedInject constructor(
         val name = editName ?: return
         _uiState.update { it.copy(isLoading = true, loadFailed = false, errorMessage = null) }
         viewModelScope.launch(dispatcherProvider.main) {
-            val result = describeResource(clusterId, kind, _uiState.value.namespace, name)
+            val result = resourceRepository.describe(clusterId, kind, _uiState.value.namespace, name)
             when (result) {
                 is Result.Success -> {
                     val details = result.data

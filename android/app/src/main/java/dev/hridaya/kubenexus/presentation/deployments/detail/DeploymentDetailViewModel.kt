@@ -11,9 +11,9 @@ import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.repository.ClusterRepository
+import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.DescribeResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.ListResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.RestartDeploymentUseCase
 import dev.hridaya.kubenexus.domain.usecase.ScaleDeploymentUseCase
@@ -38,8 +38,8 @@ import kotlinx.coroutines.launch
 class DeploymentDetailViewModel @AssistedInject constructor(
     @Assisted("deploymentName") val deploymentName: String,
     @Assisted("namespace") val namespace: String,
-    private val getActiveClusterUseCase: GetActiveClusterUseCase,
-    private val describeResource: DescribeResourceUseCase,
+    private val clusterRepository: ClusterRepository,
+    private val resourceRepository: ResourceRepository,
     private val listResources: ListResourcesUseCase,
     private val deleteResource: DeleteResourceUseCase,
     private val scaleDeploymentUseCase: ScaleDeploymentUseCase,
@@ -129,9 +129,9 @@ class DeploymentDetailViewModel @AssistedInject constructor(
         }
         loadJob?.cancel()
         loadJob = viewModelScope.launch(dispatcherProvider.main) {
-            val clusterId = getActiveClusterUseCase().firstOrNull()?.id
+            val clusterId = clusterRepository.getActiveClusterStream().firstOrNull()?.id
             when (val result =
-                describeResource(clusterId, ResourceKinds.Deployments, namespace, deploymentName)) {
+                resourceRepository.describe(clusterId, ResourceKinds.Deployments, namespace, deploymentName)) {
                 is Result.Success -> {
                     _uiState.update { it.copy(isLoading = false, deployment = result.data) }
                     loadPodsForSelector(clusterId, result.data.selectorMatchLabels)
@@ -219,7 +219,7 @@ class DeploymentDetailViewModel @AssistedInject constructor(
         if (_uiState.value.isMutating) return
         _uiState.update { closeDialog(it).copy(isMutating = true, mutationErrorMessage = null) }
         viewModelScope.launch {
-            val clusterId = getActiveClusterUseCase().firstOrNull()?.id
+            val clusterId = clusterRepository.getActiveClusterStream().firstOrNull()?.id
             when (val result = call(clusterId)) {
                 is Result.Success -> {
                     _uiState.update { it.copy(isMutating = false) }
