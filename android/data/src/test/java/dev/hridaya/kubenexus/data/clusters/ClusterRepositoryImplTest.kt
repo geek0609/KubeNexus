@@ -149,58 +149,6 @@ class ClusterRepositoryImplTest {
         }
 
     @Test
-    fun `migratePlaintextClusters encrypts all plaintext records without losing data`() =
-        runTest(testDispatcher) {
-            // Insert legacy plaintext clusters
-            val legacy1 = ClusterEntity(
-                id = "c-legacy-1",
-                name = "Legacy Cluster 1",
-                serverUrl = "https://10.0.0.1:6443",
-                rawKubeconfig = sampleKubeconfig,
-                contextName = "ctx-1",
-                userName = "user-1",
-                namespace = "default",
-                isActive = true,
-                createdAt = 1000L,
-            )
-            val legacy2 = ClusterEntity(
-                id = "c-legacy-2",
-                name = "Legacy Cluster 2",
-                serverUrl = "https://10.0.0.2:6443",
-                rawKubeconfig = sampleKubeconfig,
-                contextName = "ctx-2",
-                userName = "user-2",
-                namespace = "kube-system",
-                isActive = false,
-                createdAt = 2000L,
-            )
-            fakeDao.insertCluster(legacy1)
-            fakeDao.insertCluster(legacy2)
-
-            // Prior to migration, DAO stores plaintext
-            assertEquals(sampleKubeconfig, fakeDao.getClusterById("c-legacy-1")!!.rawKubeconfig)
-
-            // Run migration
-            val migrationResult = repository.migratePlaintextClusters()
-            assertTrue(migrationResult is Result.Success)
-            assertEquals(2, (migrationResult as Result.Success).data)
-
-            // After migration, both records in DAO are encrypted at rest
-            val entity1 = fakeDao.getClusterById("c-legacy-1")!!
-            val entity2 = fakeDao.getClusterById("c-legacy-2")!!
-            assertTrue(entity1.rawKubeconfig.startsWith("enc:v1:"))
-            assertTrue(entity2.rawKubeconfig.startsWith("enc:v1:"))
-
-            assertEquals(sampleKubeconfig, encryptor.decrypt(entity1.rawKubeconfig))
-            assertEquals(sampleKubeconfig, encryptor.decrypt(entity2.rawKubeconfig))
-
-            // Running migration again is idempotent (0 records migrated)
-            val secondMigration = repository.migratePlaintextClusters()
-            assertTrue(secondMigration is Result.Success)
-            assertEquals(0, (secondMigration as Result.Success).data)
-        }
-
-    @Test
     fun `checkClusterHealth queries health status successfully`() = runTest(testDispatcher) {
         val addResult = repository.addCluster(sampleKubeconfig, "Test Cluster")
         assertTrue(addResult is Result.Success)

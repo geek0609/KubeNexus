@@ -124,20 +124,6 @@ internal class ClusterRepositoryImpl @Inject constructor(
             Result.Success(Unit)
         }
 
-    /** Encrypts kubeconfigs stored by versions that kept them in plain text. */
-    suspend fun migratePlaintextClusters(): Result<Int> =
-        guarded(prefixed("Failed to migrate plaintext clusters")) {
-            var migratedCount = 0
-            for (entity in clusterDao.getAllClusters()) {
-                if (!encryptor.isEncrypted(entity.rawKubeconfig)) {
-                    val encryptedKubeconfig = encryptor.encrypt(entity.rawKubeconfig)
-                    clusterDao.updateCluster(entity.copy(rawKubeconfig = encryptedKubeconfig))
-                    migratedCount++
-                }
-            }
-            Result.Success(migratedCount)
-        }
-
     private fun ResolvedCluster.parsed() = KubeconfigParser.parse(kubeconfig, name)
 
     /**
