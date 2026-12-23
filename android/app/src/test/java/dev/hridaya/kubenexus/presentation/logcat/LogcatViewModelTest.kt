@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -208,4 +209,43 @@ class LogcatViewModelTest {
         viewModel.onAction(LogcatUiAction.TogglePause)
         assertTrue(viewModel.uiState.value.isPaused)
     }
+
+    @Test
+    fun `with no lines on screen there is nothing to share, copy or upload`() = runTest(testDispatcher) {
+        advanceUntilIdle()
+        viewModel.onAction(LogcatUiAction.UpdateSearchQuery("matches nothing"))
+        val events = mutableListOf<LogcatUiEvent>()
+        val job = launch { viewModel.events.collect { events.add(it) } }
+
+        viewModel.onAction(LogcatUiAction.ShareLogs)
+        viewModel.onAction(LogcatUiAction.CopyLogs)
+        viewModel.onAction(LogcatUiAction.PrepareUpload)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf("share", "copy", "upload").map { LogcatUiEvent.ShowMessage("No logs to $it") },
+            events,
+        )
+        assertNull(viewModel.uiState.value.pendingUpload)
+        job.cancel()
+    }
+
+    @Test
+    fun `the lines on screen are uploaded only once confirmed, and the link is copied`() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            val events = mutableListOf<LogcatUiEvent>()
+            val job = launch { viewModel.events.collect { events.add(it) } }
+
+            viewModel.onAction(LogcatUiAction.PrepareUpload)
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.pendingUpload!!.contains(sampleLogs.first().raw))
+            assertTrue(events.isEmpty())
+
+            viewModel.onAction(LogcatUiAction.ConfirmUpload)
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.pendingUpload)
+            assertEquals("Log link", (events.first() as LogcatUiEvent.CopyToClipboard).label)
+            job.cancel()
+        }
 }

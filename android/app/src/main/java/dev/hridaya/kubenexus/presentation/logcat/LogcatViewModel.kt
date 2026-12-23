@@ -51,171 +51,119 @@ class LogcatViewModel @Inject constructor(
 
     fun onAction(action: LogcatUiAction) {
         when (action) {
-            is LogcatUiAction.UpdateSearchQuery -> {
-                _uiState.update { state ->
-                    val filtered = applyFilter(state.logs, action.query, state.selectedLogLevel)
-                    state.copy(searchQuery = action.query, filteredLogs = filtered)
-                }
+            is LogcatUiAction.UpdateSearchQuery -> updateFilter { it.copy(searchQuery = action.query) }
+            is LogcatUiAction.SelectLogLevel -> updateFilter { it.copy(selectedLogLevel = action.level) }
+            is LogcatUiAction.ToggleSearch -> updateFilter {
+                val expanded = !it.isSearchExpanded
+                it.copy(
+                    isSearchExpanded = expanded,
+                    searchQuery = if (expanded) it.searchQuery else "",
+                )
             }
 
-            is LogcatUiAction.SelectLogLevel -> {
-                _uiState.update { state ->
-                    val filtered = applyFilter(state.logs, state.searchQuery, action.level)
-                    state.copy(selectedLogLevel = action.level, filteredLogs = filtered)
-                }
-            }
+            is LogcatUiAction.ToggleAutoScroll -> _uiState.update { it.copy(autoScroll = !it.autoScroll) }
+            is LogcatUiAction.TogglePause -> togglePause()
+            is LogcatUiAction.ClearLogs -> clearLogs()
+            is LogcatUiAction.RefreshLogs -> refreshLogs()
+            is LogcatUiAction.ShareLogs -> withShownLogs("share") { _events.send(LogcatUiEvent.ShareText(it)) }
+            is LogcatUiAction.CopyLogs -> withShownLogs("copy") { copy(it, "KubeNexus Logcat") }
+            is LogcatUiAction.CopyLogEntry ->
+                viewModelScope.launch { copy(action.entry.raw, "Log Entry") }
 
-            is LogcatUiAction.ToggleAutoScroll -> {
-                _uiState.update { it.copy(autoScroll = !it.autoScroll) }
-            }
-
-            is LogcatUiAction.TogglePause -> {
-                val newPaused = !_uiState.value.isPaused
-                _uiState.update { it.copy(isPaused = newPaused) }
-                if (newPaused) {
-                    logStreamJob?.cancel()
-                } else {
-                    startLogStream()
-                }
-            }
-
-            is LogcatUiAction.ToggleSearch -> {
-                _uiState.update { state ->
-                    val expanded = !state.isSearchExpanded
-                    val query = if (expanded) state.searchQuery else ""
-                    val filtered = applyFilter(state.logs, query, state.selectedLogLevel)
-                    state.copy(
-                        isSearchExpanded = expanded,
-                        searchQuery = query,
-                        filteredLogs = filtered,
-                    )
-                }
-            }
-
-            is LogcatUiAction.ClearLogs -> {
-                viewModelScope.launch {
-                    // The stream keeps its own rolling buffer and would re-send the old lines
-                    // with the next new one, so it is stopped and started afresh around the clear.
-                    logStreamJob?.cancel()
-                    val message = when (logcatRepository.clearLogs()) {
-                        is Result.Success -> {
-                            _uiState.update {
-                                it.copy(
-                                    logs = emptyList(),
-                                    filteredLogs = emptyList(),
-                                    levelCounts = emptyMap(),
-                                )
-                            }
-                            "Logs cleared"
-                        }
-
-                        is Result.Error -> "Couldn't clear the logs."
-                    }
-                    if (!_uiState.value.isPaused) startLogStream()
-                    _events.send(LogcatUiEvent.ShowMessage(message))
-                }
-            }
-
-            is LogcatUiAction.RefreshLogs -> {
-                viewModelScope.launch {
-                    _uiState.update { it.copy(isLoading = true) }
-                    when (val result = logcatRepository.dumpLogs(2000)) {
-                        is Result.Success -> {
-                            updateLogsInternal(result.data)
-                        }
-
-                        is Result.Error -> {
-                            _uiState.update { it.copy(isLoading = false) }
-                            _events.send(
-                                LogcatUiEvent.ShowMessage(
-                                    "Couldn't refresh your logs.",
-                                ),
-                            )
-                        }
-                    }
-                }
-            }
-
-            is LogcatUiAction.ShareLogs -> {
-                viewModelScope.launch {
-                    val textToShare = buildFormattedLogText(_uiState.value.filteredLogs)
-                    if (textToShare.isNotBlank()) {
-                        _events.send(LogcatUiEvent.ShareText(textToShare))
-                    } else {
-                        _events.send(LogcatUiEvent.ShowMessage("No logs to share"))
-                    }
-                }
-            }
-
-            is LogcatUiAction.CopyLogs -> {
-                viewModelScope.launch {
-                    val textToCopy = buildFormattedLogText(_uiState.value.filteredLogs)
-                    if (textToCopy.isNotBlank()) {
-                        _events.send(
-                            LogcatUiEvent.CopyToClipboard(
-                                withContext(dispatcherProvider.default) {
-                                    LogSanitizer.sanitize(
-                                        textToCopy
-                                    )
-                                },
-                                "KubeNexus Logcat",
-                            )
-                        )
-                    } else {
-                        _events.send(LogcatUiEvent.ShowMessage("No logs to copy"))
-                    }
-                }
-            }
-
-            is LogcatUiAction.PrepareUpload -> {
-                val logs = _uiState.value.filteredLogs
-                if (logs.isEmpty()) {
-                    viewModelScope.launch { _events.send(LogcatUiEvent.ShowMessage("No logs to upload")) }
-                } else {
-                    _uiState.update { it.copy(pendingUpload = buildFormattedLogText(logs)) }
-                }
+            is LogcatUiAction.PrepareUpload -> withShownLogs("upload") { text ->
+                _uiState.update { it.copy(pendingUpload = text) }
             }
 
             is LogcatUiAction.DismissUpload -> _uiState.update { it.copy(pendingUpload = null) }
+            is LogcatUiAction.ConfirmUpload -> upload()
+        }
+    }
 
-            is LogcatUiAction.ConfirmUpload -> {
-                val state = _uiState.value
-                val text = state.pendingUpload ?: return
-                _uiState.update { it.copy(pendingUpload = null) }
-                viewModelScope.launch {
-                    when (val result = uploadLogs(state.pasteProvider, text)) {
-                        is Result.Success -> {
-                            _events.send(LogcatUiEvent.CopyToClipboard(result.data, "Log link"))
-                            _events.send(
-                                LogcatUiEvent.ShowMessage("Uploaded. Link copied: ${result.data}"),
-                            )
-                        }
+    /** Applies [change] to the filter and picks the lines again. */
+    private fun updateFilter(change: (LogcatUiState) -> LogcatUiState) = _uiState.update {
+        val state = change(it)
+        state.copy(filteredLogs = applyFilter(state.logs, state.searchQuery, state.selectedLogLevel))
+    }
 
-                        is Result.Error -> _events.send(
-                            LogcatUiEvent.ShowMessage("Upload failed: ${result.error.message}"),
+    private fun togglePause() {
+        _uiState.update { it.copy(isPaused = !it.isPaused) }
+        if (_uiState.value.isPaused) logStreamJob?.cancel() else startLogStream()
+    }
+
+    private fun clearLogs() {
+        viewModelScope.launch {
+            // The stream keeps its own rolling buffer and would re-send the old lines
+            // with the next new one, so it is stopped and started afresh around the clear.
+            logStreamJob?.cancel()
+            val message = when (logcatRepository.clearLogs()) {
+                is Result.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            logs = emptyList(),
+                            filteredLogs = emptyList(),
+                            levelCounts = emptyMap(),
                         )
                     }
+                    "Logs cleared"
                 }
-            }
 
-            is LogcatUiAction.CopyLogEntry -> {
-                viewModelScope.launch {
-                    _events.send(
-                        LogcatUiEvent.CopyToClipboard(
-                            LogSanitizer.sanitize(action.entry.raw),
-                            "Log Entry"
-                        )
-                    )
+                is Result.Error -> "Couldn't clear the logs."
+            }
+            if (!_uiState.value.isPaused) startLogStream()
+            showMessage(message)
+        }
+    }
+
+    private fun refreshLogs() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            when (val result = logcatRepository.dumpLogs(MAX_LINES)) {
+                is Result.Success -> updateLogsInternal(result.data)
+                is Result.Error -> {
+                    _uiState.update { it.copy(isLoading = false) }
+                    showMessage("Couldn't refresh your logs.")
                 }
             }
         }
     }
 
+    /** Gives the lines on screen to [export] as one text, or says there are none to [verb]. */
+    private fun withShownLogs(verb: String, export: suspend (String) -> Unit) {
+        viewModelScope.launch {
+            val logs = _uiState.value.filteredLogs
+            if (logs.isEmpty()) showMessage("No logs to $verb") else export(buildFormattedLogText(logs))
+        }
+    }
+
+    private suspend fun copy(text: String, label: String) {
+        val sanitized = withContext(dispatcherProvider.default) { LogSanitizer.sanitize(text) }
+        _events.send(LogcatUiEvent.CopyToClipboard(sanitized, label))
+    }
+
+    private fun upload() {
+        val state = _uiState.value
+        val text = state.pendingUpload ?: return
+        _uiState.update { it.copy(pendingUpload = null) }
+        viewModelScope.launch {
+            when (val result = uploadLogs(state.pasteProvider, text)) {
+                is Result.Success -> {
+                    _events.send(LogcatUiEvent.CopyToClipboard(result.data, "Log link"))
+                    showMessage("Uploaded. Link copied: ${result.data}")
+                }
+
+                is Result.Error -> showMessage("Upload failed: ${result.error.message}")
+            }
+        }
+    }
+
+    private suspend fun showMessage(message: String) =
+        _events.send(LogcatUiEvent.ShowMessage(message))
+
     private fun startLogStream() {
         logStreamJob?.cancel()
         logStreamJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
-            logcatRepository.streamLogs(maxBufferSize = 2000).collect { newLogs ->
+            logcatRepository.streamLogs(maxBufferSize = MAX_LINES).collect { newLogs ->
                 updateLogsInternal(newLogs)
             }
         }
@@ -279,5 +227,9 @@ class LogcatViewModel @Inject constructor(
                 appendLine(entry.raw)
             }
         }
+    }
+
+    private companion object {
+        const val MAX_LINES = 2000
     }
 }
