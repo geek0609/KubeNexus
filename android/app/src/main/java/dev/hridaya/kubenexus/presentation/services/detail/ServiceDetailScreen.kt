@@ -45,6 +45,7 @@ import dev.hridaya.kubenexus.presentation.common.components.ObjectMetadataCard
 import dev.hridaya.kubenexus.presentation.common.components.PodsAccordion
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
+import dev.hridaya.kubenexus.presentation.common.components.collapsedAppBarScrollBehavior
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.common.rememberNotificationPermissionRequest
 import dev.hridaya.kubenexus.presentation.portforward.ForwardedPortsSection
@@ -111,7 +112,9 @@ fun ServiceDetailScreen(
     onPortForwardDismissError: () -> Unit = {},
     onOpenPod: (Pod) -> Unit = {},
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = collapsedAppBarScrollBehavior(
+        TopAppBarDefaults.MediumFlexibleAppBarWithSubtitleExpandedHeight,
+    )
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {

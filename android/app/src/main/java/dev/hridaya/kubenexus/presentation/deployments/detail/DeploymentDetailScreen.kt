@@ -42,6 +42,7 @@ import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.DeleteResourceButton
 import dev.hridaya.kubenexus.presentation.common.components.LargeActionButton
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
+import dev.hridaya.kubenexus.presentation.common.components.collapsedAppBarScrollBehavior
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.DeleteDeploymentDialog
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.DeploymentDetailsSection
@@ -94,7 +95,9 @@ fun DeploymentDetailScreen(
     onPodClick: (Pod) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = collapsedAppBarScrollBehavior(
+        TopAppBarDefaults.MediumFlexibleAppBarWithSubtitleExpandedHeight,
+    )
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },

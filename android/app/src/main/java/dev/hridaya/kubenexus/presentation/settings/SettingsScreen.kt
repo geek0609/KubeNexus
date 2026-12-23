@@ -43,6 +43,7 @@ import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.OnTabReselect
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
 import dev.hridaya.kubenexus.presentation.common.components.TileColors
+import dev.hridaya.kubenexus.presentation.common.components.collapsedAppBarScrollBehavior
 import dev.hridaya.kubenexus.presentation.common.withConfirmHaptic
 import dev.hridaya.kubenexus.presentation.settings.components.AboutHero
 import dev.hridaya.kubenexus.presentation.settings.components.AppThemeModePreferenceWidget
@@ -118,10 +119,11 @@ fun SettingsScreen(
 
     val isDark = currentThemeMode.isDark()
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = collapsedAppBarScrollBehavior(
+        TopAppBarDefaults.LargeFlexibleAppBarWithoutSubtitleExpandedHeight,
+    )
     val listState = rememberLazyListState()
     OnTabReselect {
-        scrollBehavior.state.heightOffset = 0f
         listState.animateScrollToItem(0)
     }
     Scaffold(

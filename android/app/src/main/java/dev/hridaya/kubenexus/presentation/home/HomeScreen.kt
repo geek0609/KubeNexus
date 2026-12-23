@@ -31,6 +31,7 @@ import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.presentation.common.OnTabReselect
 import dev.hridaya.kubenexus.presentation.common.components.LoadingContent
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
+import dev.hridaya.kubenexus.presentation.common.components.collapsedAppBarScrollBehavior
 import dev.hridaya.kubenexus.presentation.common.rememberFabVisible
 import dev.hridaya.kubenexus.presentation.favourites.FavouritesSection
 import dev.hridaya.kubenexus.presentation.favourites.FavouritesUiAction
@@ -226,12 +227,12 @@ fun HomeScreen(
     onOpenPortForwardSessions: () -> Unit = {},
     content: @Composable (LazyListState) -> Unit,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = collapsedAppBarScrollBehavior(
+        TopAppBarDefaults.LargeFlexibleAppBarWithSubtitleExpandedHeight,
+    )
     val listState = rememberLazyListState()
     val fabVisible = listState.rememberFabVisible()
     OnTabReselect {
-        // A scroll made in code does not bring the app bar back by itself.
-        scrollBehavior.state.heightOffset = 0f
         listState.animateScrollToItem(0)
     }
     Scaffold(

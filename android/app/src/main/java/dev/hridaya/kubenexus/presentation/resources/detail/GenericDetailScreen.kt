@@ -53,6 +53,7 @@ import dev.hridaya.kubenexus.presentation.common.components.JsonFields
 import dev.hridaya.kubenexus.presentation.common.components.ObjectMetadataCard
 import dev.hridaya.kubenexus.presentation.common.components.PodsAccordion
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
+import dev.hridaya.kubenexus.presentation.common.components.collapsedAppBarScrollBehavior
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.appBarColors
@@ -89,7 +90,9 @@ fun GenericDetailScreen(
     modifier: Modifier = Modifier,
     onOpenPod: (Pod) -> Unit = {},
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = collapsedAppBarScrollBehavior(
+        TopAppBarDefaults.MediumFlexibleAppBarWithSubtitleExpandedHeight,
+    )
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {

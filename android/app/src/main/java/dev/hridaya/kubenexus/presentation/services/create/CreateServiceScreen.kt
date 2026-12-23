@@ -27,6 +27,7 @@ import dev.hridaya.kubenexus.presentation.common.CreateStep
 import dev.hridaya.kubenexus.presentation.common.components.CreateNamespaceDialog
 import dev.hridaya.kubenexus.presentation.common.components.CreateReviewFields
 import dev.hridaya.kubenexus.presentation.common.components.PreviewManifestBar
+import dev.hridaya.kubenexus.presentation.common.components.collapsedAppBarScrollBehavior
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
@@ -58,7 +59,9 @@ fun CreateServiceScreen(
     modifier: Modifier = Modifier,
     targetClusterName: String? = null,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = collapsedAppBarScrollBehavior(
+        TopAppBarDefaults.MediumFlexibleAppBarWithSubtitleExpandedHeight,
+    )
     Scaffold(
         modifier = modifier
             .fillMaxSize()

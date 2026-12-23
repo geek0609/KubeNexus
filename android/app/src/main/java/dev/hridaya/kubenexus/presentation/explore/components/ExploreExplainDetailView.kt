@@ -26,6 +26,7 @@ import dev.hridaya.kubenexus.domain.model.ResourceField
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.SearchField
 import dev.hridaya.kubenexus.presentation.common.components.SectionTitle
+import dev.hridaya.kubenexus.presentation.common.components.collapsedAppBarScrollBehavior
 import dev.hridaya.kubenexus.presentation.common.components.itemMotion
 import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
 import dev.hridaya.kubenexus.presentation.explore.ExploreUiAction
@@ -40,7 +41,9 @@ fun ExploreExplainDetailView(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = collapsedAppBarScrollBehavior(
+        TopAppBarDefaults.MediumFlexibleAppBarWithSubtitleExpandedHeight,
+    )
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent,

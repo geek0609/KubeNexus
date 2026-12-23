@@ -46,6 +46,7 @@ import dev.hridaya.kubenexus.presentation.common.components.NamespaceFilterButto
 import dev.hridaya.kubenexus.presentation.common.components.NamespaceFilterSheet
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.SearchField
+import dev.hridaya.kubenexus.presentation.common.components.collapsedAppBarScrollBehavior
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.common.components.itemMotion
 import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
@@ -165,7 +166,9 @@ fun ResourceListScreen(
         append("${visibleRows.size} ${presentation.title.lowercase()}")
     }
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = collapsedAppBarScrollBehavior(
+        TopAppBarDefaults.MediumFlexibleAppBarWithSubtitleExpandedHeight,
+    )
     val listState = rememberLazyListState()
     val fabVisible = listState.rememberFabVisible()
     Scaffold(

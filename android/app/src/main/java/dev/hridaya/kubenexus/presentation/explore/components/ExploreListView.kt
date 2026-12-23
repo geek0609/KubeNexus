@@ -49,6 +49,7 @@ import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.ChoiceToggleButton
 import dev.hridaya.kubenexus.presentation.common.components.LoadingContent
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
+import dev.hridaya.kubenexus.presentation.common.components.collapsedAppBarScrollBehavior
 import dev.hridaya.kubenexus.presentation.common.components.itemMotion
 import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
 import dev.hridaya.kubenexus.presentation.explore.ExploreCategory
@@ -67,9 +68,10 @@ fun ExploreListView(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = collapsedAppBarScrollBehavior(
+        TopAppBarDefaults.LargeFlexibleAppBarWithSubtitleExpandedHeight,
+    )
     OnTabReselect {
-        scrollBehavior.state.heightOffset = 0f
         listState.animateScrollToItem(0)
     }
     // Scrolls in the same composition that brings the new rows. Saved, so that coming back
