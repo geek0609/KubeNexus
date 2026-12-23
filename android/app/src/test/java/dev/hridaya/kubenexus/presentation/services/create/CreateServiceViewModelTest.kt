@@ -97,6 +97,17 @@ class CreateServiceViewModelTest {
         }
 
     @Test
+    fun `text in a port field is reported as not a whole number`() = vmTest { viewModel ->
+        fillValidForm(viewModel)
+        viewModel.onAction(CreateServiceUiAction.PortChanged("abc"))
+        viewModel.onAction(CreateServiceUiAction.TargetPortChanged("99999"))
+
+        val errors = viewModel.uiState.value.fieldErrors
+        assertEquals("Port must be a whole number", errors["port"])
+        assertEquals("Target port must be between 1 and 65535", errors["targetPort"])
+    }
+
+    @Test
     fun `preview success moves to review step with generated service yaml`() = vmTest { viewModel ->
         fillValidForm(viewModel)
         assertTrue(viewModel.uiState.value.fieldErrors.isEmpty())

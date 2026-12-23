@@ -90,13 +90,13 @@ class CreateServiceViewModel @AssistedInject constructor(
             serviceType = state.serviceType,
         )
         val allErrors = buildMap {
+            putAll(draft.validate())
             if (state.port.isNotBlank() && parsedPort == null) {
                 put("port", "Port must be a whole number")
             }
             if (state.targetPort.isNotBlank() && parsedTargetPort == null) {
                 put("targetPort", "Target port must be a whole number")
             }
-            putAll(draft.validate())
         }
         val errors = if (includeRequired) {
             allErrors
