@@ -5,7 +5,9 @@ import dev.hridaya.kubenexus.data.resources.codec.ArgoApplicationCodec
 import dev.hridaya.kubenexus.domain.resources.ArgoDestination
 import dev.hridaya.kubenexus.domain.resources.ArgoOperation
 import dev.hridaya.kubenexus.domain.resources.ArgoSource
+import dev.hridaya.kubenexus.domain.resources.ArgoSyncPolicy
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -107,5 +109,31 @@ class ArgoApplicationCodecTest {
         assertEquals(listOf("redis", null), details.sources.map { it.chart })
         assertEquals(listOf(null, "values"), details.sources.map { it.ref })
         assertEquals(listOf("1.2.3", null), details.sources.map { it.targetRevision })
+    }
+
+    @Test
+    fun `details carry what a sync needs`() {
+        val details = detailsOf(applicationJson)
+
+        assertEquals("4242", details.resourceVersion)
+        assertFalse(details.operationInProgress)
+        assertFalse(details.isDeleting)
+        assertEquals(
+            ArgoSyncPolicy(
+                syncOptions = listOf("CreateNamespace=true"),
+                retry = """{"limit":5,"backoff":{"duration":"5s","factor":2,"maxDuration":"3m"}}""",
+            ),
+            details.syncPolicy,
+        )
+    }
+
+    @Test
+    fun `an operation that was asked for is in progress until argo cd removes it`() {
+        val details = detailsOf(
+            """{"metadata":{"name":"busy"},"operation":{"sync":{}},"spec":{"syncPolicy":null}}""",
+        )
+
+        assertTrue(details.operationInProgress)
+        assertEquals(ArgoSyncPolicy(), details.syncPolicy)
     }
 }

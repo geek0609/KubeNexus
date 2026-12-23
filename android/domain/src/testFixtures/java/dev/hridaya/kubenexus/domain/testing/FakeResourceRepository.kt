@@ -64,6 +64,9 @@ class FakeResourceRepository : ResourceRepository {
     var createResult: Result<Unit> = Result.Success(Unit)
     var patchResult: Result<Unit> = Result.Success(Unit)
 
+    /** Answers each patch; replace it to vary the answer per call. */
+    var onPatch: (PatchCall) -> Result<Unit> = { patchResult }
+
     val syncCalls = mutableListOf<SyncCall>()
     val listCalls = mutableListOf<ListCall>()
     val describeCalls = mutableListOf<ObjectCall>()
@@ -160,8 +163,9 @@ class FakeResourceRepository : ResourceRepository {
         name: String,
         mergePatch: String,
     ): Result<Unit> {
-        patchCalls += PatchCall(clusterId, kind, namespace, name, mergePatch)
-        return patchResult
+        val call = PatchCall(clusterId, kind, namespace, name, mergePatch)
+        patchCalls += call
+        return onPatch(call)
     }
 
     private fun cacheOf(kind: ResourceKind<*, *>) =

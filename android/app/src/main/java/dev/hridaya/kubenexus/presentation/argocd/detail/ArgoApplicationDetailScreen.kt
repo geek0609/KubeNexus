@@ -1,5 +1,8 @@
 package dev.hridaya.kubenexus.presentation.argocd.detail
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -8,17 +11,22 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.resources.ArgoApplicationDetails
 import dev.hridaya.kubenexus.domain.resources.ArgoDestination
 import dev.hridaya.kubenexus.domain.resources.ArgoOperation
 import dev.hridaya.kubenexus.domain.resources.ArgoSource
+import dev.hridaya.kubenexus.domain.resources.ArgoSyncPolicy
 import dev.hridaya.kubenexus.domain.resources.GenericObjectDetails
 import dev.hridaya.kubenexus.presentation.argocd.detail.components.ArgoDestinationSection
 import dev.hridaya.kubenexus.presentation.argocd.detail.components.ArgoOperationSection
 import dev.hridaya.kubenexus.presentation.argocd.detail.components.ArgoSourcesSection
 import dev.hridaya.kubenexus.presentation.argocd.detail.components.ArgoStatusCard
+import dev.hridaya.kubenexus.presentation.argocd.detail.components.SyncArgoApplicationDialog
+import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
+import dev.hridaya.kubenexus.presentation.common.components.LargeActionButton
 import dev.hridaya.kubenexus.presentation.resources.detail.DetailScaffold
 import dev.hridaya.kubenexus.presentation.resources.detail.DetailState
 import dev.hridaya.kubenexus.presentation.resources.detail.EventsAccordion
@@ -34,7 +42,15 @@ fun ArgoApplicationDetailRoute(
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val messenger = LocalAppMessenger.current
     LaunchedEffect(viewModel) { viewModel.onAction(ArgoApplicationDetailUiAction.Reload) }
+    LaunchedEffect(viewModel.effects) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is ArgoApplicationDetailUiEffect.ShowMessage -> messenger.show(effect.message)
+            }
+        }
+    }
     ArgoApplicationDetailScreen(
         uiState = uiState,
         onAction = viewModel::onAction,
@@ -70,6 +86,24 @@ fun ArgoApplicationDetailScreen(
     ) { details, bottomInset ->
         GenericDetailContent(details.manifest, bottomInset) {
             ArgoStatusCard(details)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LargeActionButton(
+                    text = "Refresh",
+                    onClick = { onAction(ArgoApplicationDetailUiAction.RefreshApplication) },
+                    icon = AppIcons.Outlined.Refresh,
+                    enabled = !uiState.isMutating,
+                    colors = ButtonDefaults.filledTonalButtonColors(),
+                    modifier = Modifier.weight(1f),
+                )
+                LargeActionButton(
+                    text = "Sync",
+                    onClick = { onAction(ArgoApplicationDetailUiAction.OpenSyncDialog) },
+                    icon = AppIcons.Outlined.Sync,
+                    enabled = !uiState.isMutating,
+                    colors = ButtonDefaults.filledTonalButtonColors(),
+                    modifier = Modifier.weight(1f),
+                )
+            }
             ArgoOperationSection(details)
             ArgoSourcesSection(details.sources)
             ArgoDestinationSection(details)
@@ -78,6 +112,14 @@ fun ArgoApplicationDetailScreen(
                 onRetry = { onAction(ArgoApplicationDetailUiAction.LoadEvents) },
             )
         }
+    }
+
+    if (uiState.showSyncDialog) {
+        SyncArgoApplicationDialog(
+            name = uiState.name,
+            onConfirm = { onAction(ArgoApplicationDetailUiAction.ConfirmSync) },
+            onDismiss = { onAction(ArgoApplicationDetailUiAction.DismissSyncDialog) },
+        )
     }
 }
 
@@ -126,6 +168,10 @@ private fun ArgoApplicationDetailScreenPreview() {
                             startedAtMillis = System.currentTimeMillis(),
                             finishedAtMillis = System.currentTimeMillis(),
                         ),
+                        operationInProgress = false,
+                        isDeleting = false,
+                        resourceVersion = "1",
+                        syncPolicy = ArgoSyncPolicy(),
                     ),
                     isLoading = false,
                     events = Result.Success(emptyList()),

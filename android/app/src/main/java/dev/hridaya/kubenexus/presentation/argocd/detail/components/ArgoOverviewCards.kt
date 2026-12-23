@@ -62,17 +62,18 @@ internal fun ArgoStatusCard(details: ArgoApplicationDetails, modifier: Modifier 
 
 @Composable
 internal fun ArgoOperationSection(details: ArgoApplicationDetails, modifier: Modifier = Modifier) {
-    val operation = details.lastOperation ?: return
+    val operation = details.lastOperation
+    if (operation == null && !details.operationInProgress) return
     FactSection(
         title = "Last operation",
         items = listOf(
             listOf(
                 listOfNotNull(
-                    Fact("Result", operation.phase),
-                    operation.finishedAtMillis?.let { Fact("Finished", relativeTime(it)) }
-                        ?: operation.startedAtMillis?.let { Fact("Started", relativeTime(it)) },
+                    Fact("Result", operation?.phase ?: "Waiting to start"),
+                    operation?.finishedAtMillis?.let { Fact("Finished", relativeTime(it)) }
+                        ?: operation?.startedAtMillis?.let { Fact("Started", relativeTime(it)) },
                 ),
-                listOfNotNull(operation.message?.let { Fact("Message", it) }),
+                listOfNotNull(operation?.message?.let { Fact("Message", it) }),
             ),
         ),
         modifier = modifier,

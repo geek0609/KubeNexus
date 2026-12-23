@@ -1,12 +1,14 @@
 package dev.hridaya.kubenexus.data.source.remote.dto
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 internal data class ArgoApplicationDto(
     override val metadata: ObjectMetaDto = ObjectMetaDto(),
     val spec: ArgoApplicationSpecDto = ArgoApplicationSpecDto(),
     val status: ArgoApplicationStatusDto = ArgoApplicationStatusDto(),
+    val operation: JsonObject? = null,
 ) : KubeObjectDto
 
 @Serializable
@@ -16,6 +18,13 @@ internal data class ArgoApplicationSpecDto(
     // Argo CD ignores `source` when this is set.
     val sources: List<ArgoSourceDto> = emptyList(),
     val destination: ArgoDestinationDto = ArgoDestinationDto(),
+    val syncPolicy: ArgoSyncPolicyDto = ArgoSyncPolicyDto(),
+)
+
+@Serializable
+internal data class ArgoSyncPolicyDto(
+    val syncOptions: List<String> = emptyList(),
+    val retry: JsonObject? = null,
 )
 
 @Serializable

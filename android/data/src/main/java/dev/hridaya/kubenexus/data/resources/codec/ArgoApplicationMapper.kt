@@ -9,6 +9,7 @@ import dev.hridaya.kubenexus.domain.resources.ArgoApplicationSummary
 import dev.hridaya.kubenexus.domain.resources.ArgoDestination
 import dev.hridaya.kubenexus.domain.resources.ArgoOperation
 import dev.hridaya.kubenexus.domain.resources.ArgoSource
+import dev.hridaya.kubenexus.domain.resources.ArgoSyncPolicy
 import dev.hridaya.kubenexus.domain.resources.GenericObjectDetails
 
 internal fun ArgoApplicationDto.toArgoApplicationSummary(): ArgoApplicationSummary {
@@ -39,6 +40,13 @@ internal fun ArgoApplicationDto.toArgoApplicationDetails(
         namespace = spec.destination.namespace?.ifBlank { null },
     ),
     lastOperation = status.operationState?.toDomain(),
+    operationInProgress = operation != null,
+    isDeleting = metadata.deletionTimestamp != null,
+    resourceVersion = metadata.resourceVersion.orEmpty(),
+    syncPolicy = ArgoSyncPolicy(
+        syncOptions = spec.syncPolicy.syncOptions,
+        retry = spec.syncPolicy.retry?.toString(),
+    ),
 )
 
 private fun ArgoSourceDto.toDomain(): ArgoSource = ArgoSource(

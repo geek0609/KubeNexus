@@ -45,6 +45,7 @@ internal data class ObjectMetaDto(
     val uid: String? = null,
     val resourceVersion: String? = null,
     val creationTimestamp: String? = null,
+    val deletionTimestamp: String? = null,
     val labels: Map<String, String> = emptyMap(),
     val annotations: Map<String, String> = emptyMap(),
     val ownerReferences: List<OwnerReferenceDto> = emptyList(),

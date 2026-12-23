@@ -11,6 +11,19 @@ data class ArgoApplicationDetails(
     val sources: List<ArgoSource>,
     val destination: ArgoDestination,
     val lastOperation: ArgoOperation?,
+    /** An operation was asked for and has not finished; Argo CD runs one at a time. */
+    val operationInProgress: Boolean,
+    val isDeleting: Boolean,
+    /** What the object was read at, so that a change made since is noticed. */
+    val resourceVersion: String,
+    val syncPolicy: ArgoSyncPolicy,
+)
+
+/** The parts of an application's sync policy that also hold for a sync started by hand. */
+data class ArgoSyncPolicy(
+    val syncOptions: List<String> = emptyList(),
+    /** The retry strategy as JSON, handed on to the operation as it is. */
+    val retry: String? = null,
 )
 
 /** Where an application's manifests come from: a [path] in Git, or a Helm [chart]. */
