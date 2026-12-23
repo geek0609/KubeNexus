@@ -20,7 +20,13 @@ sealed interface Screen : NavKey {
     data class ResourceList(val typeKey: String) : Screen
 
     @Serializable
-    data class ResourceDetail(val typeKey: String, val namespace: String, val name: String) : Screen
+    data class ResourceDetail(
+        val typeKey: String,
+        val namespace: String,
+        val name: String,
+        /** Open a pod on its logs. */
+        val openLogs: Boolean = false,
+    ) : Screen
 
     @Serializable
     data class CreateResource(val typeKey: String) : Screen

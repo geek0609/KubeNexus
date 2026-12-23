@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.presentation.common.components.AppTextField
+import dev.hridaya.kubenexus.presentation.common.withConfirmHaptic
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 /** Upper bound for the scale dialog, matching the Create Deployment form's limit. */
@@ -214,7 +215,7 @@ internal fun DeleteDeploymentDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = onConfirm,
+                onClick = withConfirmHaptic(onConfirm),
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 shapes = ButtonDefaults.shapes(),
             ) {

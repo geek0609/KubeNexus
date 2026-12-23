@@ -17,6 +17,8 @@ data class ResourceListUiState(
     val isOffline: Boolean = false,
     /** Why the list has stopped following the cluster live, while it is still showing what it had. */
     val liveIssue: String? = null,
+    /** The outcome of an action, to show once. */
+    val message: String? = null,
 ) {
     /** Nothing to show yet: the first list is still loading, or empty while a sync runs. */
     val isLoading: Boolean
@@ -49,6 +51,8 @@ data class ResourceListUiState(
 
 sealed interface ResourceListUiAction {
     data object Refresh : ResourceListUiAction
+    data class Delete(val namespace: String, val name: String) : ResourceListUiAction
+    data object MessageShown : ResourceListUiAction
     data class ToggleNamespace(val namespace: String) : ResourceListUiAction
     data class SetNamespaces(val namespaces: Set<String>) : ResourceListUiAction
     data class TogglePinned(val namespace: String) : ResourceListUiAction

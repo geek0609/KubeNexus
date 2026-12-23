@@ -3,6 +3,9 @@ package dev.hridaya.kubenexus.presentation.main
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -14,6 +17,8 @@ import dev.hridaya.kubenexus.presentation.deployments.detail.DeploymentDetailVie
 import dev.hridaya.kubenexus.presentation.home.HomeViewModel
 import dev.hridaya.kubenexus.presentation.navigation.Screen
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailRoute
+import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailTab
+import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailUiAction
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailViewModel
 import dev.hridaya.kubenexus.presentation.resources.CustomResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
@@ -83,6 +88,9 @@ internal fun ResourceListDestination(
                 },
             )
         },
+        onOpenLogs = { row ->
+            onOpen(Screen.ResourceDetail(screen.typeKey, row.namespace, row.name, openLogs = true))
+        },
         onCreateResource = if (presentation.creatable) {
             { onOpen(Screen.CreateResource(screen.typeKey)) }
         } else {
@@ -109,6 +117,13 @@ internal fun ResourceDetailDestination(
                     )
                 },
             )
+            var openedLogs by rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                if (screen.openLogs && !openedLogs) {
+                    openedLogs = true
+                    viewModel.onAction(PodDetailUiAction.SelectTab(PodDetailTab.LOGS))
+                }
+            }
             PodDetailRoute(
                 viewModel = viewModel,
                 onNavigateBack = onNavigateBack,

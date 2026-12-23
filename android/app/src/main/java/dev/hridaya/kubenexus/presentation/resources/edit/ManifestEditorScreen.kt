@@ -50,6 +50,7 @@ import dev.hridaya.kubenexus.presentation.common.components.ChangeReviewSheet
 import dev.hridaya.kubenexus.presentation.common.components.ErrorBanner
 import dev.hridaya.kubenexus.presentation.common.components.JsonTree
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
+import dev.hridaya.kubenexus.presentation.common.withConfirmHaptic
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.appBarColors
 import kotlinx.serialization.json.JsonObject
@@ -86,7 +87,7 @@ fun ManifestEditorScreen(
             title = { Text("Discard changes?") },
             text = { Text("Your edits have not been saved.") },
             confirmButton = {
-                TextButton(onClick = onNavigateBack, shapes = ButtonDefaults.shapes()) { Text("Discard") }
+                TextButton(onClick = withConfirmHaptic(onNavigateBack), shapes = ButtonDefaults.shapes()) { Text("Discard") }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDiscard = false }, shapes = ButtonDefaults.shapes()) {

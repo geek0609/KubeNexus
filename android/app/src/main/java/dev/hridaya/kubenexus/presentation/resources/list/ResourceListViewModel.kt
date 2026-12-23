@@ -11,6 +11,7 @@ import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
+import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetNamespacesUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveLiveIssueUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveNamespaceFilterUseCase
@@ -61,6 +62,7 @@ class ResourceListViewModel @AssistedInject constructor(
     private val setNamespacePinned: SetNamespacePinnedUseCase,
     private val setShowSystemNamespaces: SetShowSystemNamespacesUseCase,
     private val networkMonitor: NetworkMonitor,
+    private val deleteResource: DeleteResourceUseCase,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
@@ -103,6 +105,8 @@ class ResourceListViewModel @AssistedInject constructor(
     fun onAction(action: ResourceListUiAction) {
         when (action) {
             ResourceListUiAction.Refresh -> sync()
+            is ResourceListUiAction.Delete -> delete(action.namespace, action.name)
+            ResourceListUiAction.MessageShown -> _uiState.update { it.copy(message = null) }
             is ResourceListUiAction.ToggleNamespace -> selectNamespaces(
                 clusterId,
                 _uiState.value.selectedNamespaces.let {
@@ -123,6 +127,21 @@ class ResourceListViewModel @AssistedInject constructor(
                 viewModelScope.launch(dispatcherProvider.main) {
                     setShowSystemNamespaces(clusterId, action.show)
                 }
+        }
+    }
+
+    private fun delete(namespace: String, name: String) {
+        viewModelScope.launch(dispatcherProvider.main) {
+            val result = deleteResource(clusterId, presentation.kind, namespace, name)
+            _uiState.update {
+                it.copy(
+                    message = when (result) {
+                        is Result.Success -> "Deleted $name"
+                        is Result.Error -> "Couldn't delete $name: ${result.error.message}"
+                    },
+                )
+            }
+            if (result is Result.Success) sync()
         }
     }
 

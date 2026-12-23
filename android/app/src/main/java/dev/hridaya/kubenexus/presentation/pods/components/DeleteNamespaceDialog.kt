@@ -9,6 +9,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import dev.hridaya.kubenexus.presentation.common.withConfirmHaptic
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
@@ -47,7 +48,7 @@ fun DeleteNamespaceDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirmDelete(namespace) },
+                onClick = withConfirmHaptic { onConfirmDelete(namespace) },
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 shapes = ButtonDefaults.shapes(),
             ) {

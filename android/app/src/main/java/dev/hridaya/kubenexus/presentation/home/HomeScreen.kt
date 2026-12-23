@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
+import dev.hridaya.kubenexus.presentation.common.OnTabReselect
 import dev.hridaya.kubenexus.presentation.common.components.LoadingContent
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.rememberFabVisible
@@ -227,6 +228,11 @@ fun HomeScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val listState = rememberLazyListState()
     val fabVisible = listState.rememberFabVisible()
+    OnTabReselect {
+        // A scroll made in code does not bring the app bar back by itself.
+        scrollBehavior.state.heightOffset = 0f
+        listState.animateScrollToItem(0)
+    }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent,

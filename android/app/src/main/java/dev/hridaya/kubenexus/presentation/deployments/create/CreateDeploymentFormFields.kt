@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.DeploymentDraft
@@ -50,6 +51,7 @@ internal fun CreateDeploymentFormFields(
             supportingText = nameError?.let { error ->
                 { Text(text = error, color = MaterialTheme.colorScheme.error) }
             },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -72,6 +74,7 @@ internal fun CreateDeploymentFormFields(
             supportingText = imageError?.let { error ->
                 { Text(text = error, color = MaterialTheme.colorScheme.error) }
             },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -89,7 +92,10 @@ internal fun CreateDeploymentFormFields(
                 supportingText = replicasError?.let { error ->
                     { Text(text = error, color = MaterialTheme.colorScheme.error) }
                 },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Next,
+                ),
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
@@ -103,7 +109,14 @@ internal fun CreateDeploymentFormFields(
                 supportingText = portError?.let { error ->
                     { Text(text = error, color = MaterialTheme.colorScheme.error) }
                 },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = if (uiState.serviceType != DeploymentDraft.SERVICE_TYPE_NONE) {
+                        ImeAction.Next
+                    } else {
+                        ImeAction.Done
+                    },
+                ),
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
@@ -132,7 +145,10 @@ internal fun CreateDeploymentFormFields(
                 supportingText = servicePortError?.let { error ->
                     { Text(text = error, color = MaterialTheme.colorScheme.error) }
                 },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done,
+                ),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )

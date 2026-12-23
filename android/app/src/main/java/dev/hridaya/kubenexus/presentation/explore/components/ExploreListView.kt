@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.core.common.util.TimeFormatter
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.Cluster
+import dev.hridaya.kubenexus.presentation.common.OnTabReselect
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.ChoiceToggleButton
 import dev.hridaya.kubenexus.presentation.common.components.LoadingContent
@@ -65,6 +66,11 @@ fun ExploreListView(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    OnTabReselect {
+        scrollBehavior.state.heightOffset = 0f
+        listState.animateScrollToItem(0)
+    }
     // Scrolls in the same composition that brings the new rows. Saved, so that coming back
     // from a resource keeps the position.
     var shownCategory by rememberSaveable { mutableStateOf(uiState.selectedCategory) }
@@ -87,7 +93,6 @@ fun ExploreListView(
         }
     }
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent,

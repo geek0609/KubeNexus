@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import dev.hridaya.kubenexus.domain.model.Cluster
+import dev.hridaya.kubenexus.presentation.common.withConfirmHaptic
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 @Composable
@@ -36,7 +37,7 @@ fun DeleteClusterDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirmDelete(cluster.id) },
+                onClick = withConfirmHaptic { onConfirmDelete(cluster.id) },
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 shapes = ButtonDefaults.shapes(),
             ) {

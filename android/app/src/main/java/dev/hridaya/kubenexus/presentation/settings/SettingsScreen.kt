@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -38,7 +39,9 @@ import dev.hridaya.kubenexus.domain.model.LogPasteProvider
 import dev.hridaya.kubenexus.domain.model.LogPasteSettings
 import dev.hridaya.kubenexus.presentation.common.AppMessenger
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
+import dev.hridaya.kubenexus.presentation.common.OnTabReselect
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
+import dev.hridaya.kubenexus.presentation.common.withConfirmHaptic
 import dev.hridaya.kubenexus.presentation.settings.components.AboutItem
 import dev.hridaya.kubenexus.presentation.settings.components.AppThemeModePreferenceWidget
 import dev.hridaya.kubenexus.presentation.settings.components.LogPasteProviderDialog
@@ -85,7 +88,7 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(
-                    onClick = {
+                    onClick = withConfirmHaptic {
                         confirmClearCache = false
                         onClearCachedData()
                     },
@@ -120,6 +123,11 @@ fun SettingsScreen(
     val isDark = currentThemeMode.isDark()
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val listState = rememberLazyListState()
+    OnTabReselect {
+        scrollBehavior.state.heightOffset = 0f
+        listState.animateScrollToItem(0)
+    }
     Scaffold(
         modifier = modifier
             .fillMaxSize()
@@ -138,6 +146,7 @@ fun SettingsScreen(
         },
     ) { innerPadding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),

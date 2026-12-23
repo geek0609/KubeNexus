@@ -14,6 +14,8 @@ import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -86,9 +88,13 @@ fun ChoiceToggleButton(
     icon: (@Composable () -> Unit)? = null,
     label: @Composable () -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
     ToggleButton(
         checked = selected,
-        onCheckedChange = { onClick() },
+        onCheckedChange = {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
         buttonSize = ToggleButtonSize.ExtraSmall,
         icon = icon,
         modifier = modifier.semantics { role = Role.RadioButton },

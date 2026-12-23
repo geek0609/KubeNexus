@@ -8,6 +8,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
@@ -40,6 +41,7 @@ internal fun PortForwardListItem(
     count: Int,
     modifier: Modifier = Modifier,
     overline: String? = null,
+    shapes: ListItemShapes = ListItemDefaults.segmentedShapes(index = index, count = count),
     trailing: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -52,7 +54,7 @@ internal fun PortForwardListItem(
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("Port forward", address))
         },
-        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+        shapes = shapes,
         colors = segmentedListItemColors(),
         modifier = modifier,
         leadingContent = {
@@ -72,18 +74,19 @@ internal fun PortForwardListItem(
         supportingContent = {
             Text(
                 text = when (state) {
-                    ForwardRowState.Starting -> "→ $target · Connecting"
-                    ForwardRowState.Ready -> "→ $target"
-                    ForwardRowState.Error -> message ?: "→ $target · Failed"
-                    ForwardRowState.Stopped -> "→ $target · Stopped"
+                    ForwardRowState.Starting -> "$target · Connecting"
+                    ForwardRowState.Ready -> target
+                    ForwardRowState.Error -> message ?: "$target · Failed"
+                    ForwardRowState.Stopped -> "$target · Stopped"
                 },
                 color = if (isError) {
                     MaterialTheme.colorScheme.error
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+                // Pod names are one long word, so cut their middle and keep the port.
+                maxLines = if (isError) 2 else 1,
+                overflow = if (isError) TextOverflow.Ellipsis else TextOverflow.MiddleEllipsis,
             )
         },
         trailingContent = {

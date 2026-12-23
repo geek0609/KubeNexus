@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
@@ -47,6 +48,7 @@ internal fun CreatePodFormFields(
             supportingText = nameError?.let { error ->
                 { Text(text = error, color = MaterialTheme.colorScheme.error) }
             },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -69,6 +71,7 @@ internal fun CreatePodFormFields(
             supportingText = imageError?.let { error ->
                 { Text(text = error, color = MaterialTheme.colorScheme.error) }
             },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -89,7 +92,10 @@ internal fun CreatePodFormFields(
                     },
                 )
             },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done,
+                ),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )

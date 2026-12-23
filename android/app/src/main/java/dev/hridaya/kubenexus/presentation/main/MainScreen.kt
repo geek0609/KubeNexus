@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -52,6 +53,7 @@ import dev.hridaya.kubenexus.presentation.common.components.roundedWhileMoving
 import dev.hridaya.kubenexus.presentation.home.AddClusterHost
 import dev.hridaya.kubenexus.presentation.home.AddClusterUiAction
 import dev.hridaya.kubenexus.presentation.home.AddClusterViewModel
+import dev.hridaya.kubenexus.presentation.home.HomeUiAction
 import dev.hridaya.kubenexus.presentation.home.HomeUiEffect
 import dev.hridaya.kubenexus.presentation.home.HomeViewModel
 import dev.hridaya.kubenexus.presentation.home.ManageClustersScreen
@@ -67,12 +69,16 @@ import dev.hridaya.kubenexus.presentation.portforward.sessions.rememberPortForwa
 import dev.hridaya.kubenexus.presentation.resources.CustomResourcesViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun MainScreen(
     homeViewModel: HomeViewModel,
     modifier: Modifier = Modifier,
+    launchRequest: LaunchRequest? = null,
+    onLaunchRequestHandled: () -> Unit = {},
 ) {
     var currentDestination by rememberSaveable { mutableStateOf(Destination.Home) }
     val backStack = rememberNavBackStack(Screen.TopLevel)
@@ -116,6 +122,40 @@ fun MainScreen(
     val openAddCluster = { addClusterViewModel.onAction(AddClusterUiAction.Open) }
 
     val openScreen: (Screen) -> Unit = { backStack.add(it) }
+
+    val context = LocalContext.current
+    LaunchedEffect(clustersLoaded) {
+        if (!clustersLoaded) return@LaunchedEffect
+        homeViewModel.uiState
+            .map { state -> state.clusters.map { it.id to it.name } }
+            .distinctUntilChanged()
+            .collect { publishLauncherShortcuts(context, it) }
+    }
+    LaunchedEffect(launchRequest, clustersLoaded) {
+        val request = launchRequest ?: return@LaunchedEffect
+        if (!clustersLoaded) return@LaunchedEffect
+        val showTopLevel = {
+            backStack.removeAll { it != Screen.TopLevel }
+            showPortForwardSessions = false
+        }
+        when (request) {
+            LaunchRequest.PortForwards -> showPortForwardSessions = true
+            LaunchRequest.AppLogs -> {
+                showTopLevel()
+                openScreen(Screen.Logcat)
+            }
+
+            is LaunchRequest.Cluster -> {
+                val clusters = homeViewModel.uiState.first { state -> !state.isLoading }.clusters
+                if (clusters.any { it.id == request.id }) {
+                    showTopLevel()
+                    currentDestination = Destination.Home
+                    homeViewModel.onAction(HomeUiAction.SelectClusterClicked(request.id))
+                }
+            }
+        }
+        onLaunchRequestHandled()
+    }
     // In the two-pane layout the list stays beside the opened item, so choosing another row
     // replaces the item instead of stacking a second one over it.
     val openFromList: (Screen) -> Unit = { screen ->

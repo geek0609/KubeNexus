@@ -1,5 +1,6 @@
 package dev.hridaya.kubenexus
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.os.SystemClock
@@ -24,7 +25,9 @@ import dev.hridaya.kubenexus.domain.usecase.ObserveThemeSettingsUseCase
 import dev.hridaya.kubenexus.domain.usecase.SetAmoledDarkUseCase
 import dev.hridaya.kubenexus.domain.usecase.SetThemeModeUseCase
 import dev.hridaya.kubenexus.presentation.home.HomeViewModel
+import dev.hridaya.kubenexus.presentation.main.LaunchRequest
 import dev.hridaya.kubenexus.presentation.main.MainScreen
+import dev.hridaya.kubenexus.presentation.main.toLaunchRequest
 import dev.hridaya.kubenexus.presentation.update.InAppUpdate
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.LocalAmoledDark
@@ -51,6 +54,8 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: HomeViewModel by viewModels()
 
+    private var launchRequest by mutableStateOf<LaunchRequest?>(null)
+
     @Volatile
     private var themeLoaded = false
 
@@ -59,6 +64,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         window.isNavigationBarContrastEnforced = false
         keepSystemSplashWhileLoading()
+        // A recreated activity has already acted on the intent it still holds.
+        if (savedInstanceState == null) launchRequest = intent.toLaunchRequest()
 
         val themeSettings = observeThemeSettings()
         // Android remembers the app's theme once told, but a choice saved before it was ever
@@ -101,11 +108,20 @@ class MainActivity : ComponentActivity() {
                     themeMode = themeMode,
                     amoledDark = amoledDark,
                 ) {
-                    MainScreen(homeViewModel = viewModel)
+                    MainScreen(
+                        homeViewModel = viewModel,
+                        launchRequest = launchRequest,
+                        onLaunchRequestHandled = { launchRequest = null },
+                    )
                     InAppUpdate()
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        launchRequest = intent.toLaunchRequest()
     }
 
     /**

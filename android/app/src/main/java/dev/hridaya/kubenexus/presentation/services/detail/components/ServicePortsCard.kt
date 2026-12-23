@@ -16,7 +16,7 @@ import dev.hridaya.kubenexus.presentation.common.components.SegmentedColumn
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
 
 /**
- * Port table rendered as "port -> targetPort[/nodePort] protocol" rows, the
+ * Port table rendered as "port to targetPort[:nodePort]/protocol" rows, the
  * same shorthand kubectl describe uses for service ports.
  */
 @Composable
@@ -47,7 +47,7 @@ private fun ServicePortRow(
             color = MaterialTheme.colorScheme.primary,
         )
         Text(
-            text = "\u2192",
+            text = "to",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

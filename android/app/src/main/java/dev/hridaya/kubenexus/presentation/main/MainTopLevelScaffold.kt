@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -24,6 +25,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hridaya.kubenexus.presentation.common.HandleBack
+import dev.hridaya.kubenexus.presentation.common.LocalTabReselect
 import dev.hridaya.kubenexus.presentation.explore.ExploreRoute
 import dev.hridaya.kubenexus.presentation.explore.ExploreViewModel
 import dev.hridaya.kubenexus.presentation.favourites.FavouritesViewModel
@@ -36,7 +39,9 @@ import dev.hridaya.kubenexus.presentation.navigation.Screen
 import dev.hridaya.kubenexus.presentation.settings.SettingsScreen
 import dev.hridaya.kubenexus.presentation.settings.SettingsViewModel
 import kotlin.math.abs
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 
 @Composable
 internal fun MainTopLevelScaffold(
@@ -77,6 +82,12 @@ internal fun MainTopLevelScaffold(
         }
     }
 
+    // Registered before the pages, so anything they have open closes first.
+    HandleBack(enabled = currentDestination != Destination.Home) {
+        onSelectDestination(Destination.Home)
+    }
+    val reselects = remember { MutableSharedFlow<Destination>(extraBufferCapacity = 1) }
+
     NavigationSuiteScaffold(
         navigationItems = {
             Destination.topLevelDestinations.forEach { destination ->
@@ -85,7 +96,8 @@ internal fun MainTopLevelScaffold(
                     selected = selected,
                     onClick = {
                         homeViewModel.onAction(HomeUiAction.DismissFabMenu)
-                        onSelectDestination(destination)
+                        if (selected) reselects.tryEmit(destination)
+                        else onSelectDestination(destination)
                     },
                     icon = {
                         Icon(
@@ -110,50 +122,53 @@ internal fun MainTopLevelScaffold(
                 },
         ) { page ->
             val destination = Destination.topLevelDestinations[page]
-            tabStateHolder.SaveableStateProvider(destination.name) {
-                when (destination) {
-                    Destination.Home -> {
-                        HomeRoute(
-                            homeViewModel = homeViewModel,
-                            favouritesViewModel = favouritesViewModel,
-                            onAddCluster = onAddCluster,
-                            onNavigateToManageClusters = { onOpen(Screen.ManageClusters) },
-                            onOpenResources = { onOpen(Screen.ResourceList(it.key)) },
-                            onCreateResource = { onOpen(Screen.CreateResource(it.key)) },
-                            activePortForwardCount = activeForwardCount,
-                            onOpenPortForwardSessions = onOpenPortForwardSessions,
-                        )
-                    }
+            val reselected = remember(destination) { reselects.filter { it == destination } }
+            CompositionLocalProvider(LocalTabReselect provides reselected) {
+                tabStateHolder.SaveableStateProvider(destination.name) {
+                    when (destination) {
+                        Destination.Home -> {
+                            HomeRoute(
+                                homeViewModel = homeViewModel,
+                                favouritesViewModel = favouritesViewModel,
+                                onAddCluster = onAddCluster,
+                                onNavigateToManageClusters = { onOpen(Screen.ManageClusters) },
+                                onOpenResources = { onOpen(Screen.ResourceList(it.key)) },
+                                onCreateResource = { onOpen(Screen.CreateResource(it.key)) },
+                                activePortForwardCount = activeForwardCount,
+                                onOpenPortForwardSessions = onOpenPortForwardSessions,
+                            )
+                        }
 
-                    Destination.Resources -> {
-                        ResourcesRoute(
-                            viewModel = homeViewModel,
-                            onAddCluster = onAddCluster,
-                            onOpenResources = { onOpen(Screen.ResourceList(it.key)) },
-                            onCreateResource = { onOpen(Screen.CreateResource(it.key)) },
-                            activePortForwardCount = activeForwardCount,
-                            onOpenPortForwardSessions = onOpenPortForwardSessions,
-                        )
-                    }
+                        Destination.Resources -> {
+                            ResourcesRoute(
+                                viewModel = homeViewModel,
+                                onAddCluster = onAddCluster,
+                                onOpenResources = { onOpen(Screen.ResourceList(it.key)) },
+                                onCreateResource = { onOpen(Screen.CreateResource(it.key)) },
+                                activePortForwardCount = activeForwardCount,
+                                onOpenPortForwardSessions = onOpenPortForwardSessions,
+                            )
+                        }
 
-                    Destination.Explore -> {
-                        val exploreViewModel: ExploreViewModel = hiltViewModel()
-                        ExploreRoute(
-                            viewModel = exploreViewModel,
-                        )
-                    }
+                        Destination.Explore -> {
+                            val exploreViewModel: ExploreViewModel = hiltViewModel()
+                            ExploreRoute(
+                                viewModel = exploreViewModel,
+                            )
+                        }
 
-                    Destination.Settings -> {
-                        val settingsViewModel: SettingsViewModel = hiltViewModel()
-                        val logPasteSettings by settingsViewModel.logPasteSettings.collectAsStateWithLifecycle()
-                        SettingsScreen(
-                            logPasteSettings = logPasteSettings,
-                            onLogPasteSettingsChange = settingsViewModel::saveLogPasteSettings,
-                            onDetectLogPasteServer = settingsViewModel::detectLogPasteServer,
-                            onNavigateToLogcat = { onOpen(Screen.Logcat) },
-                            onNavigateToOpenSourceLicenses = { onOpen(Screen.OpenSourceLicenses) },
-                            onClearCachedData = { homeViewModel.onAction(HomeUiAction.ClearCachedData) },
-                        )
+                        Destination.Settings -> {
+                            val settingsViewModel: SettingsViewModel = hiltViewModel()
+                            val logPasteSettings by settingsViewModel.logPasteSettings.collectAsStateWithLifecycle()
+                            SettingsScreen(
+                                logPasteSettings = logPasteSettings,
+                                onLogPasteSettingsChange = settingsViewModel::saveLogPasteSettings,
+                                onDetectLogPasteServer = settingsViewModel::detectLogPasteServer,
+                                onNavigateToLogcat = { onOpen(Screen.Logcat) },
+                                onNavigateToOpenSourceLicenses = { onOpen(Screen.OpenSourceLicenses) },
+                                onClearCachedData = { homeViewModel.onAction(HomeUiAction.ClearCachedData) },
+                            )
+                        }
                     }
                 }
             }

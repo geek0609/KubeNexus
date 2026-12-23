@@ -33,6 +33,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
+import dev.hridaya.kubenexus.presentation.common.OnTabReselect
 import dev.hridaya.kubenexus.presentation.common.components.rememberSyncedTextFieldState
 import dev.hridaya.kubenexus.presentation.common.components.roundedWhileMoving
 import dev.hridaya.kubenexus.presentation.explore.components.ExploreExplainDetailView
@@ -84,6 +85,9 @@ fun ExploreScreen(
 
     val page = if (uiState.selectedResource != null) ExplorePage.Detail else ExplorePage.List
 
+    OnTabReselect {
+        if (page == ExplorePage.Detail) onAction(ExploreUiAction.DismissExplain)
+    }
     val backState = rememberNavigationEventState(NavigationEventInfo.None)
     NavigationBackHandler(
         state = backState,

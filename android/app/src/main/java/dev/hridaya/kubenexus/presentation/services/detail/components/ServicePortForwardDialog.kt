@@ -168,7 +168,7 @@ private fun ServicePortsSection(
             ports.forEachIndexed { index, port ->
                 val selected = port.port == selectedPort
                 val targetText = if (port.targetPort > 0 && port.targetPort != port.port) {
-                    "${port.port} \u2192 ${port.targetPort}/${port.protocol}"
+                    "${port.port} to ${port.targetPort}/${port.protocol}"
                 } else {
                     "${port.port}/${port.protocol}"
                 }

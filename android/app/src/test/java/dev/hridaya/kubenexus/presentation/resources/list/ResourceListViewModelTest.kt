@@ -7,6 +7,7 @@ import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.domain.model.ServiceSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.GetNamespacesUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveLiveIssueUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObserveNamespaceFilterUseCase
@@ -32,7 +33,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -87,6 +87,7 @@ class ResourceListViewModelTest {
             setNamespacePinned = SetNamespacePinnedUseCase(filter),
             setShowSystemNamespaces = SetShowSystemNamespacesUseCase(filter),
             networkMonitor = network,
+            deleteResource = DeleteResourceUseCase(resources),
             dispatcherProvider = TestDispatcherProvider(testDispatcher),
         )
         try {
@@ -98,6 +99,22 @@ class ResourceListViewModelTest {
         } finally {
             viewModel.viewModelScope.cancel()
         }
+    }
+
+    @Test
+    fun `deleting a row reports how it went`() = vmTest { viewModel ->
+        viewModel.onAction(ResourceListUiAction.Delete("team-a", "web"))
+        advanceUntilIdle()
+
+        assertEquals("web", resources.deleteCalls.single().name)
+        assertEquals("Deleted web", viewModel.uiState.value.message)
+
+        viewModel.onAction(ResourceListUiAction.MessageShown)
+        resources.deleteResult = Result.Error(AppError.Network("refused"))
+        viewModel.onAction(ResourceListUiAction.Delete("team-a", "web"))
+        advanceUntilIdle()
+
+        assertEquals("Couldn't delete web: refused", viewModel.uiState.value.message)
     }
 
     private fun service(name: String, namespace: String = "team-a") = ServiceSummary(
@@ -341,6 +358,7 @@ class ResourceListViewModelTest {
                 setNamespacePinned = SetNamespacePinnedUseCase(filter),
                 setShowSystemNamespaces = SetShowSystemNamespacesUseCase(filter),
                 networkMonitor = network,
+                deleteResource = DeleteResourceUseCase(resources),
                 dispatcherProvider = TestDispatcherProvider(testDispatcher),
             )
             try {

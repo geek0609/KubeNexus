@@ -2,6 +2,7 @@ package dev.hridaya.kubenexus.presentation.resources.list.components
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,9 +41,9 @@ fun ResourceCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     shape: Shape = MaterialTheme.shapes.medium,
+    onLongClick: (() -> Unit)? = null,
 ) {
     Card(
-        onClick = onClick,
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -53,6 +54,11 @@ fun ResourceCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                    onLongClickLabel = onLongClick?.let { "Show actions" },
+                )
                 .padding(16.dp),
         ) {
             TitleLine(row = row, showNamespace = showNamespace)

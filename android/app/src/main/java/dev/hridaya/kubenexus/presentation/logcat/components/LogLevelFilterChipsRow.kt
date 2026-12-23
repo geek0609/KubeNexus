@@ -15,8 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.LogLevel
@@ -31,8 +29,6 @@ fun LogLevelFilterChipsRow(
     onSelectLogLevel: (LogLevel?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val haptic = LocalHapticFeedback.current
-
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -44,7 +40,6 @@ fun LogLevelFilterChipsRow(
         ChoiceToggleButton(
             selected = selectedLogLevel == null,
             onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onSelectLogLevel(null)
             },
             label = {
@@ -73,7 +68,6 @@ fun LogLevelFilterChipsRow(
             ChoiceToggleButton(
                 selected = selectedLogLevel == level,
                 onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onSelectLogLevel(if (selectedLogLevel == level) null else level)
                 },
                 label = {

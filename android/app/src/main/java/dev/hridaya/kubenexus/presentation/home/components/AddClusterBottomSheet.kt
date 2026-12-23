@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -141,6 +142,7 @@ fun AddClusterBottomSheet(
                 onValueChange = onClusterNameChanged,
                 label = { Text("Cluster Alias / Name (Optional)") },
                 placeholder = { Text("e.g. Production US-East") },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 singleLine = true,
                 enabled = !isConnecting,
                 modifier = Modifier.fillMaxWidth(),

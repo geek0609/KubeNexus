@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,10 +34,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.components.NamespaceChipRow
 import dev.hridaya.kubenexus.presentation.common.components.NamespaceFilterButton
 import dev.hridaya.kubenexus.presentation.common.components.NamespaceFilterSheet
@@ -44,6 +50,9 @@ import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.common.components.itemMotion
 import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
 import dev.hridaya.kubenexus.presentation.common.rememberFabVisible
+import dev.hridaya.kubenexus.presentation.common.share.ClipboardHelper
+import dev.hridaya.kubenexus.presentation.deployments.detail.components.DeleteDeploymentDialog
+import dev.hridaya.kubenexus.presentation.pods.detail.components.DeletePodConfirmDialog
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
 import dev.hridaya.kubenexus.presentation.resources.ResourceRow
 import dev.hridaya.kubenexus.presentation.resources.RowDetail
@@ -66,8 +75,16 @@ fun ResourceListRoute(
     onOpenResource: (ResourceRow) -> Unit,
     modifier: Modifier = Modifier,
     onCreateResource: (() -> Unit)? = null,
+    onOpenLogs: (ResourceRow) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val messenger = LocalAppMessenger.current
+    LaunchedEffect(uiState.message) {
+        uiState.message?.let {
+            messenger.show(it)
+            viewModel.onAction(ResourceListUiAction.MessageShown)
+        }
+    }
     // Runs each time the list is shown, including on the way back from a detail
     // or create screen, so it reflects what was just changed there.
     ResourceListScreen(
@@ -77,6 +94,7 @@ fun ResourceListRoute(
         onNavigateBack = onNavigateBack,
         onOpenResource = onOpenResource,
         onCreateResource = onCreateResource,
+        onOpenLogs = onOpenLogs,
         modifier = modifier,
     )
 }
@@ -91,10 +109,39 @@ fun ResourceListScreen(
     onOpenResource: (ResourceRow) -> Unit,
     modifier: Modifier = Modifier,
     onCreateResource: (() -> Unit)? = null,
+    onOpenLogs: (ResourceRow) -> Unit = {},
 ) {
+    val context = LocalContext.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val visibleRows = remember(uiState.rows, searchQuery) {
         uiState.rows.filter { it.matches(searchQuery) }
+    }
+
+    var deleting by remember { mutableStateOf<ResourceRow?>(null) }
+    val isPod = presentation.kind == ResourceKinds.Pods
+    val isDeployment = presentation.kind == ResourceKinds.Deployments
+    deleting?.let { row ->
+        val confirm = {
+            onAction(ResourceListUiAction.Delete(row.namespace, row.name))
+            deleting = null
+        }
+        // Only the kinds whose own screens can delete, with the same question.
+        if (isPod) {
+            DeletePodConfirmDialog(
+                podName = row.name,
+                namespace = row.namespace,
+                isDeletingPod = false,
+                onConfirm = confirm,
+                onDismiss = { deleting = null },
+            )
+        } else {
+            DeleteDeploymentDialog(
+                deploymentName = row.name,
+                namespace = row.namespace,
+                onConfirm = confirm,
+                onDismiss = { deleting = null },
+            )
+        }
     }
 
     var showNamespaceSheet by rememberSaveable { mutableStateOf(false) }
@@ -256,12 +303,41 @@ fun ResourceListScreen(
                             contentType = { _, _ -> "resource" },
                         ) { index, row ->
                             Box(itemMotion()) {
+                                var menuOpen by remember { mutableStateOf(false) }
                                 ResourceCard(
                                     row = row,
                                     showNamespace = uiState.showsNamespaces,
                                     onClick = { onOpenResource(row) },
+                                    onLongClick = { menuOpen = true },
                                     shape = segmentedShape(index, visibleRows.size),
                                 )
+                                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text("Copy name") },
+                                        onClick = {
+                                            menuOpen = false
+                                            ClipboardHelper.copy(context, "Name", row.name, sensitive = false)
+                                        },
+                                    )
+                                    if (isPod) {
+                                        DropdownMenuItem(
+                                            text = { Text("Logs") },
+                                            onClick = {
+                                                menuOpen = false
+                                                onOpenLogs(row)
+                                            },
+                                        )
+                                    }
+                                    if (isPod || isDeployment) {
+                                        DropdownMenuItem(
+                                            text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                                            onClick = {
+                                                menuOpen = false
+                                                deleting = row
+                                            },
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

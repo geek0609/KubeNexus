@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.hridaya.kubenexus.core.common.ACTION_SHOW_PORT_FORWARDS
 import dev.hridaya.kubenexus.data.R
 import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
@@ -51,6 +52,7 @@ class PortForwardNotificationManager @Inject constructor(
     fun buildNotification(activeSessions: List<ActivePortForwardSession>): Notification {
         val launchIntent =
             context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+                action = ACTION_SHOW_PORT_FORWARDS
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             } ?: Intent()
 
