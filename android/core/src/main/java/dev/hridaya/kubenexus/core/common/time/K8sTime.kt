@@ -36,7 +36,7 @@ object K8sTime {
     }
 
     /** Formats an age the way kubectl does: "5m", "3h20m", "2d7h". */
-    fun formatAge(creationMillis: Long?, nowMillis: Long = System.currentTimeMillis()): String {
+    fun formatAge(creationMillis: Long?, nowMillis: Long): String {
         if (creationMillis == null) return UNKNOWN_AGE
 
         val elapsed = (nowMillis - creationMillis).coerceAtLeast(0L)
@@ -52,7 +52,4 @@ object K8sTime {
             else -> "${minutes}m"
         }
     }
-
-    /** Convenience overload for a raw RFC 3339 timestamp. */
-    fun formatAge(timestamp: String?): String = formatAge(parseTimestampMillis(timestamp))
 }

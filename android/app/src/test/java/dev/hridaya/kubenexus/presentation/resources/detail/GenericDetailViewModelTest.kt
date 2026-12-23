@@ -90,6 +90,7 @@ class GenericDetailViewModelTest {
                 kind = "X",
                 description = "",
                 fields = fields.map { ResourceField(it, "object", "") },
+                lastUpdated = 0,
             ),
         )
     }

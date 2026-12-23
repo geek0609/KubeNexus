@@ -20,6 +20,8 @@ class NativeBridgeJsonParserTest {
     private fun loadFixture(name: String): String =
         javaClass.classLoader?.getResourceAsStream(name)!!.bufferedReader().readText()
 
+    private fun definitions(fixture: String) = parser.parseDefinitions(loadFixture(fixture))!!
+
     @Test
     fun `parseAPIResources returns empty list for blank input`() {
         assertTrue(parser.parseAPIResources("").isEmpty())
@@ -70,14 +72,15 @@ class NativeBridgeJsonParserTest {
 
     @Test
     fun `findDefinition matches singular and plural against schema GVKs`() {
-        val schema = loadFixture("openapi-pod-schema.json")
+        val schema = definitions("openapi-pod-schema.json")
 
-        val pod = parser.findDefinition(schema, "pod", "")!!
+        val pod = parser.findDefinition(schema, "pod", "", NOW)!!
         assertEquals("Pod", pod.kind)
         assertEquals("", pod.group)
         assertEquals("v1", pod.version)
         assertEquals("v1", pod.groupVersion)
         assertEquals("Pod is a collection of containers.", pod.description)
+        assertEquals(NOW, pod.lastUpdated)
 
         // Fields come out sorted by name; $ref maps to its last path segment;
         // format rides along in parentheses; required comes from the schema.
@@ -94,41 +97,37 @@ class NativeBridgeJsonParserTest {
             pod.fields.first { it.name == "terminationGracePeriodSeconds" }.type
         )
 
-        val podsPlural = parser.findDefinition(schema, "pods", "v1")!!
+        val podsPlural = parser.findDefinition(schema, "pods", "v1", NOW)!!
         assertEquals("Pod", podsPlural.kind)
     }
 
     @Test
     fun `findDefinitionByGVK matches exact GVK regardless of pluralization`() {
-        val schema = loadFixture("openapi-schema-test.json")
+        val schema = definitions("openapi-schema-test.json")
 
-        val policy = parser.findDefinitionByGVK(schema, "kyverno.io", "v1", "Policy")
+        val policy = parser.findDefinitionByGVK(schema, "kyverno.io", "v1", "Policy", NOW)
         assertEquals("Policy", policy?.kind)
         assertEquals("Kyverno policy rule set.", policy?.description)
 
         // The heuristic finder only knows singular+s, so irregular plurals
         // require the discovery-driven GVK path.
-        assertNull(parser.findDefinition(schema, "policies", "kyverno.io/v1"))
+        assertNull(parser.findDefinition(schema, "policies", "kyverno.io/v1", NOW))
     }
 
     @Test
     fun `findDefinition uses groupVersion to disambiguate`() {
-        val schema = loadFixture("openapi-pod-multiversion.json")
+        val schema = definitions("openapi-pod-multiversion.json")
 
         assertEquals(
             "Something pod.",
-            parser.findDefinition(schema, "pod", "something/v2")!!.description,
+            parser.findDefinition(schema, "pod", "something/v2", NOW)!!.description,
         )
         assertEquals(
             "Core pod.",
-            parser.findDefinition(schema, "pod", "v1")!!.description,
+            parser.findDefinition(schema, "pod", "v1", NOW)!!.description,
         )
     }
 
-    // The repository parses the document once and reuses the definitions map for
-    // both the GVK lookup and the name-based fallback. These pin that the
-    // pre-parsed overloads behave identically to the String ones, since a
-    // multi-megabyte document was previously parsed up to four times per call.
     @Test
     fun `parseDefinitions returns the definitions map or null`() {
         val schema = loadFixture("openapi-pod-schema.json")
@@ -143,39 +142,16 @@ class NativeBridgeJsonParserTest {
     }
 
     @Test
-    fun `pre-parsed findDefinitionByGVK matches the string overload`() {
-        val schema = loadFixture("openapi-pod-schema.json")
-        val definitions = parser.parseDefinitions(schema)!!
+    fun `a definition the schema lacks is null`() {
+        val definitions = definitions("openapi-pod-schema.json")
 
-        val fromString = parser.findDefinitionByGVK(schema, "", "v1", "Pod")
-        val fromParsed = parser.findDefinitionByGVK(definitions, "", "v1", "Pod")
-
-        assertNotNull(fromString)
-        // lastUpdated is stamped at construction, so the two calls can differ by a millisecond.
-        assertEquals(fromString!!.copy(lastUpdated = 0), fromParsed!!.copy(lastUpdated = 0))
-        assertEquals("Pod", fromParsed.kind)
-    }
-
-    @Test
-    fun `pre-parsed findDefinition matches the string overload`() {
-        val schema = loadFixture("openapi-pod-schema.json")
-        val definitions = parser.parseDefinitions(schema)!!
-
-        val fromString = parser.findDefinition(schema, "pods", "v1")!!
-        val fromParsed = parser.findDefinition(definitions, "pods", "v1")
-
-        assertNotNull(fromString)
-        // lastUpdated is stamped at construction, so the two calls can differ by a millisecond.
-        assertEquals(fromString!!.copy(lastUpdated = 0), fromParsed!!.copy(lastUpdated = 0))
-    }
-
-    @Test
-    fun `pre-parsed lookups agree on a miss`() {
-        val definitions = parser.parseDefinitions(loadFixture("openapi-pod-schema.json"))!!
-
-        assertNull(parser.findDefinitionByGVK(definitions, "acme.io", "v1", "Widget"))
-        assertNull(parser.findDefinition(definitions, "widgets", "acme.io/v1"))
+        assertNull(parser.findDefinitionByGVK(definitions, "acme.io", "v1", "Widget", NOW))
+        assertNull(parser.findDefinition(definitions, "widgets", "acme.io/v1", NOW))
         // A blank kind cannot be resolved by GVK.
-        assertNull(parser.findDefinitionByGVK(definitions, "", "v1", ""))
+        assertNull(parser.findDefinitionByGVK(definitions, "", "v1", "", NOW))
+    }
+
+    private companion object {
+        const val NOW = 1_700_000_000_000L
     }
 }

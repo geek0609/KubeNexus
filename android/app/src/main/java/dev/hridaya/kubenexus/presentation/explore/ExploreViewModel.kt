@@ -9,7 +9,6 @@ import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.ResourceField
 import dev.hridaya.kubenexus.domain.repository.ExploreRepository
-import dev.hridaya.kubenexus.domain.usecase.GetAPIResourcesUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +26,6 @@ import javax.inject.Inject
 @HiltViewModel
 class ExploreViewModel @Inject constructor(
     private val activeCluster: ActiveCluster,
-    private val getAPIResourcesUseCase: GetAPIResourcesUseCase,
     private val exploreRepository: ExploreRepository,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
@@ -79,7 +77,7 @@ class ExploreViewModel @Inject constructor(
             }
         }
         streamJob = viewModelScope.launch(dispatcherProvider.main) {
-            getAPIResourcesUseCase.getStream(clusterId).collectLatest { list ->
+            exploreRepository.getAPIResourcesStream(clusterId).collectLatest { list ->
                 _uiState.update { state ->
                     state.copy(
                         resources = list,
@@ -100,7 +98,7 @@ class ExploreViewModel @Inject constructor(
     private fun subscribeToLastRefreshed(clusterId: String?) {
         lastRefreshedJob?.cancel()
         lastRefreshedJob = viewModelScope.launch(dispatcherProvider.main) {
-            getAPIResourcesUseCase.getLastRefreshedStream(clusterId).collectLatest { timestamp ->
+            exploreRepository.getLastRefreshedStream(clusterId).collectLatest { timestamp ->
                 _uiState.update { it.copy(lastRefreshedAt = timestamp) }
             }
         }
@@ -172,7 +170,7 @@ class ExploreViewModel @Inject constructor(
                     errorMessage = null
                 )
             }
-            when (val result = getAPIResourcesUseCase.refresh(clusterId)) {
+            when (val result = exploreRepository.fetchAPIResources(clusterId)) {
                 is Result.Success -> {
                     _uiState.update { state ->
                         state.copy(

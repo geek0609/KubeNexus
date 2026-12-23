@@ -6,7 +6,8 @@ import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.resource.BUILT_IN_API_GROUPS
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.model.resource.ResourceType
-import dev.hridaya.kubenexus.domain.usecase.GetAPIResourcesUseCase
+import dev.hridaya.kubenexus.domain.repository.ExploreRepository
+import dev.hridaya.kubenexus.domain.usecase.RefreshStaleAPIResourcesUseCase
 import dev.hridaya.kubenexus.presentation.resources.kinds.GenericPresentation
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import kotlinx.coroutines.CoroutineScope
@@ -23,7 +24,6 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** API groups the Kubernetes distribution itself serves; everything else is taken to be a custom resource. */
 /**
  * The custom resources among [apiResources], shown through the generic list and detail screens.
  *
@@ -70,18 +70,21 @@ fun customResourcePresentations(apiResources: List<APIResource>): List<GenericPr
 @Singleton
 class CustomResourceCatalog @Inject constructor(
     activeCluster: ActiveCluster,
-    private val apiResources: GetAPIResourcesUseCase,
+    exploreRepository: ExploreRepository,
+    private val refreshStale: RefreshStaleAPIResourcesUseCase,
     @ApplicationScope scope: CoroutineScope,
 ) {
     private val clusterId = activeCluster.state.map { it.cluster?.id }.distinctUntilChanged()
 
     val presentations: StateFlow<List<GenericPresentation>> = clusterId
-        .flatMapLatest { id -> apiResources.getStream(id).map(::customResourcePresentations) }
+        .flatMapLatest { id ->
+            exploreRepository.getAPIResourcesStream(id).map(::customResourcePresentations)
+        }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     init {
         scope.launch {
-            clusterId.filterNotNull().collectLatest { apiResources.refreshIfStale(it) }
+            clusterId.filterNotNull().collectLatest { refreshStale(it, System.currentTimeMillis()) }
         }
     }
 }

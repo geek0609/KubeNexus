@@ -156,6 +156,7 @@ class ExploreRepositoryImpl @Inject constructor(
         forceRefresh: Boolean,
     ): Result<ResourceExplain> {
         val clusterId = cluster.id
+        val now = System.currentTimeMillis()
         val normalizedResourceOrKind = resourceOrKind.trim().lowercase()
 
         // kubectl-style resolution: discovery maps the name, singular name or
@@ -177,14 +178,14 @@ class ExploreRepositoryImpl @Inject constructor(
             // otherwise each re-parse a multi-megabyte document.
             val definitions = schemaJson?.let { jsonParser.parseDefinitions(it) } ?: return null
             return resolvedGVK?.let {
-                jsonParser.findDefinitionByGVK(definitions, it.group, it.version, it.kind)
-            } ?: jsonParser.findDefinition(definitions, resourceOrKind, groupVersion)
+                jsonParser.findDefinitionByGVK(definitions, it.group, it.version, it.kind, now)
+            } ?: jsonParser.findDefinition(definitions, resourceOrKind, groupVersion, now)
         }
 
         val stored = if (forceRefresh) null else storedSchema(clusterId)
         var explain = locate(stored)
         val fetchedRecently = stored != null &&
-                schemaFetchedAt[clusterId]?.let { System.currentTimeMillis() - it < SCHEMA_REFETCH_INTERVAL_MS } == true
+                schemaFetchedAt[clusterId]?.let { now - it < SCHEMA_REFETCH_INTERVAL_MS } == true
 
         if (explain == null && !fetchedRecently) {
             when (val fetched = fetchFreshSchema(cluster)) {

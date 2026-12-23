@@ -60,10 +60,8 @@ class NativeBridgeJsonParser @Inject constructor() {
     }
 
     /**
-     * Parses the `definitions` map out of an OpenAPI document.
-     *
-     * Exposed separately because the document is multi-megabyte and a caller
-     * attempting several lookups would otherwise re-parse it for each one.
+     * Parses the `definitions` map out of an OpenAPI document. The document is
+     * multi-megabyte, so a caller parses it once for all its lookups.
      */
     fun parseDefinitions(schemaJson: String): JSONObject? {
         if (schemaJson.isBlank()) return null
@@ -75,16 +73,10 @@ class NativeBridgeJsonParser @Inject constructor() {
      * kind, so callers can decide whether a fallback is worth persisting.
      */
     fun findDefinition(
-        schemaJson: String,
-        resourceOrKind: String,
-        groupVersion: String
-    ): ResourceExplain? =
-        parseDefinitions(schemaJson)?.let { findDefinition(it, resourceOrKind, groupVersion) }
-
-    fun findDefinition(
         definitions: JSONObject,
         resourceOrKind: String,
         groupVersion: String,
+        nowMillis: Long,
     ): ResourceExplain? {
         val target = resourceOrKind.lowercase()
 
@@ -106,7 +98,7 @@ class NativeBridgeJsonParser @Inject constructor() {
                         "$group/$version".equals(groupVersion, ignoreCase = true)
                 if (!kindMatches || !versionMatches) continue
 
-                return buildExplainFromDefinition(definition, kind, group, version)
+                return buildExplainFromDefinition(definition, kind, group, version, nowMillis)
             }
         }
         return null
@@ -119,18 +111,11 @@ class NativeBridgeJsonParser @Inject constructor() {
      * Policy) and every custom resource installed on the cluster.
      */
     fun findDefinitionByGVK(
-        schemaJson: String,
-        group: String,
-        version: String,
-        kind: String,
-    ): ResourceExplain? =
-        parseDefinitions(schemaJson)?.let { findDefinitionByGVK(it, group, version, kind) }
-
-    fun findDefinitionByGVK(
         definitions: JSONObject,
         group: String,
         version: String,
         kind: String,
+        nowMillis: Long,
     ): ResourceExplain? {
         if (kind.isBlank()) return null
 
@@ -148,6 +133,7 @@ class NativeBridgeJsonParser @Inject constructor() {
                         gvk.optString("kind"),
                         gvk.optString("group"),
                         gvk.optString("version"),
+                        nowMillis,
                     )
                 }
             }
@@ -160,6 +146,7 @@ class NativeBridgeJsonParser @Inject constructor() {
         kind: String,
         group: String,
         version: String,
+        nowMillis: Long,
     ): ResourceExplain {
         val required = mutableSetOf<String>()
         definition.optJSONArray("required")?.let { arr ->
@@ -192,6 +179,7 @@ class NativeBridgeJsonParser @Inject constructor() {
             groupVersion = if (group.isEmpty()) version else "$group/$version",
             description = definition.optString("description", ""),
             fields = fields,
+            lastUpdated = nowMillis,
         )
     }
 

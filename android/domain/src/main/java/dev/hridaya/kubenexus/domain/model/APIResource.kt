@@ -27,5 +27,5 @@ data class ResourceExplain(
     val groupVersion: String = "",
     val description: String,
     val fields: List<ResourceField> = emptyList(),
-    val lastUpdated: Long = System.currentTimeMillis(),
+    val lastUpdated: Long,
 )

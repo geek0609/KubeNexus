@@ -4,7 +4,7 @@ import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.repository.ExploreRepository
 import dev.hridaya.kubenexus.domain.testing.FakeExploreRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
-import dev.hridaya.kubenexus.domain.usecase.GetAPIResourcesUseCase
+import dev.hridaya.kubenexus.domain.usecase.RefreshStaleAPIResourcesUseCase
 import dev.hridaya.kubenexus.presentation.resources.CustomResourceCatalog
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -17,6 +17,7 @@ fun customResourceCatalogOf(
     activeCluster: ActiveCluster = activeClusterOf(dispatcher),
 ) = CustomResourceCatalog(
     activeCluster = activeCluster,
-    apiResources = GetAPIResourcesUseCase(explore),
+    exploreRepository = explore,
+    refreshStale = RefreshStaleAPIResourcesUseCase(explore),
     scope = CoroutineScope(SupervisorJob() + dispatcher),
 )

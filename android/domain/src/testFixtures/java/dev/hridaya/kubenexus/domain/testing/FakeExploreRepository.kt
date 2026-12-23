@@ -85,6 +85,7 @@ class FakeExploreRepository(private var resources: List<APIResource> = emptyList
                     ResourceField("metadata", "ObjectMeta", "Standard metadata", required = false),
                     ResourceField("spec", "object", "Specification of behavior", required = true),
                 ),
+                lastUpdated = 0,
             ),
         )
     }

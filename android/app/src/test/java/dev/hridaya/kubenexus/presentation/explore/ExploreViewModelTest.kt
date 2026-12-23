@@ -8,7 +8,6 @@ import dev.hridaya.kubenexus.domain.model.ResourceField
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeExploreRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
-import dev.hridaya.kubenexus.domain.usecase.GetAPIResourcesUseCase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -57,7 +56,6 @@ class ExploreViewModelTest {
 
         viewModel = ExploreViewModel(
             activeCluster = activeClusterOf(testDispatcher, fakeClusterRepository),
-            getAPIResourcesUseCase = GetAPIResourcesUseCase(fakeExploreRepository),
             exploreRepository = fakeExploreRepository,
             dispatcherProvider = testDispatcherProvider,
         )
@@ -192,18 +190,6 @@ class ExploreViewModelTest {
     }
 
     @Test
-    fun `a fresh cache is not fetched again but a stale one is`() = runTest(testDispatcher) {
-        val useCase = GetAPIResourcesUseCase(fakeExploreRepository)
-        fakeExploreRepository.lastRefreshedFlow.value = System.currentTimeMillis()
-        useCase.refreshIfStale("c1")
-        assertEquals(0, fakeExploreRepository.fetchCount)
-
-        fakeExploreRepository.lastRefreshedFlow.value = 1700000000000L
-        useCase.refreshIfStale("c1")
-        assertEquals(1, fakeExploreRepository.fetchCount)
-    }
-
-    @Test
     fun `cached api resources render from room without any remote fetch`() =
         runTest(testDispatcher) {
             val testCluster = Cluster(
@@ -253,7 +239,8 @@ class ExploreViewModelTest {
                 kind = "Pod",
                 groupVersion = "v1",
                 description = "Cached pod explain",
-                fields = listOf(ResourceField("metadata", "ObjectMeta", "desc", false))
+                fields = listOf(ResourceField("metadata", "ObjectMeta", "desc", false)),
+                lastUpdated = 0,
             )
             fakeExploreRepository.cachedExplain = cachedExplain
 

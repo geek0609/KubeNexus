@@ -27,7 +27,7 @@ data class DataObjectDraft(
             name.isBlank() -> errors["name"] = "Name is required"
             !K8sNames.isValidDnsSubdomain(name) ->
                 errors["name"] =
-                    "Use lowercase letters, numbers, '-' and '.' (up to 253 characters)"
+                    "Use lowercase letters, numbers, '-' and '.' (up to ${K8sNames.MAX_SUBDOMAIN_LENGTH} characters)"
         }
 
         namespaceError(namespace)?.let { errors["namespace"] = it }

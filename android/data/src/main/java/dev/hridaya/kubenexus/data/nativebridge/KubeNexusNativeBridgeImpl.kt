@@ -265,7 +265,9 @@ class KubeNexusNativeBridgeImpl @Inject constructor(
         // also injection defense, not just UX validation.
         if (!K8sNames.isValidDnsLabel(name)) {
             return Result.Error(
-                AppError.Validation("Namespace name must be a lowercase DNS label of up to 63 characters"),
+                AppError.Validation(
+                    "Namespace name must be a lowercase DNS label of up to ${K8sNames.MAX_LABEL_LENGTH} characters",
+                ),
             )
         }
         val manifestYaml = """
