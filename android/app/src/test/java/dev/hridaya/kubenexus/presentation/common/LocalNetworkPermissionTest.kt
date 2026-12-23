@@ -34,12 +34,15 @@ class LocalNetworkPermissionTest {
     }
 
     @Test
-    fun `any local URL in a list of servers or an error counts`() {
+    fun `any local URL in a list of servers, an error or a kubeconfig counts`() {
         listOf(
             "https://8.8.8.8, https://192.168.1.10:6443",
             "Target Server: https://192.168.1.10:6443\nContext: home",
             "Get \"https://192.168.1.10:6443\": context deadline exceeded",
             "http://me:secret@192.168.1.2:3128",
+            "clusters:\n- cluster:\n    server: https://192.168.1.10:6443\n  name: home",
+            "server: 'https://192.168.1.10:6443'",
+            "{name: home, cluster: {server: https://192.168.1.10:6443}}",
         ).forEach { assertTrue(it, hasLocalUrl(it)) }
     }
 }

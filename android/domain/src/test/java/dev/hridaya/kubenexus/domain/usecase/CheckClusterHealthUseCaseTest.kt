@@ -49,7 +49,6 @@ class CheckClusterHealthUseCaseTest {
         ): Result<Cluster> =
             Result.Error(AppError.Unknown())
 
-        override suspend fun connectionUrl(kubeconfigRaw: String): String? = null
         override suspend fun setActiveCluster(id: String): Result<Unit> = Result.Success(Unit)
         override suspend fun deleteCluster(id: String): Result<Unit> = Result.Success(Unit)
 

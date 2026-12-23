@@ -49,7 +49,7 @@ suspend fun Context.needsLocalNetworkPermission(text: String): Boolean =
             PackageManager.PERMISSION_GRANTED &&
             withContext(Dispatchers.IO) { hasLocalUrl(text) }
 
-private val URL_PATTERN = Regex("""\w+://[^\s",]+""")
+private val URL_PATTERN = Regex("""\w+://[^\s"',}]+""")
 
 /** Looks host names up in DNS, so it must not run on the main thread. */
 internal fun hasLocalUrl(text: String): Boolean = URL_PATTERN.findAll(text)

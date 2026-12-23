@@ -73,12 +73,6 @@ class ClusterRepositoryImpl @Inject constructor(
         Result.Success(newCluster)
     }
 
-    override suspend fun connectionUrl(kubeconfigRaw: String): String? =
-        withContext(dispatcherProvider.io) {
-            runCatching { KubeconfigParser.parse(kubeconfigRaw) }.getOrNull()
-                ?.let { it.proxyUrl ?: it.serverUrl }
-        }
-
     override suspend fun setActiveCluster(id: String): Result<Unit> = guarded(
         toError = unknown("Failed to switch active cluster."),
         onError = { clusterDao.updateStatus(id, ClusterStatus.ERROR.name, null) },

@@ -65,8 +65,6 @@ class FakeClusterRepository(
         return Result.Success(cluster)
     }
 
-    override suspend fun connectionUrl(kubeconfigRaw: String): String? = null
-
     override suspend fun setActiveCluster(id: String): Result<Unit> {
         clustersFlow.value = clustersFlow.value.map { it.copy(isActive = it.id == id) }
         return Result.Success(Unit)

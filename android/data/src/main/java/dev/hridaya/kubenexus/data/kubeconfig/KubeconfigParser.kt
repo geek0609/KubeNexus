@@ -74,7 +74,6 @@ object KubeconfigParser {
                 .ifBlank { null },
             insecureSkipTlsVerify = cluster.string("insecure-skip-tls-verify")
                 .equals("true", ignoreCase = true),
-            proxyUrl = cluster.string("proxy-url").ifBlank { null },
         )
     }
 

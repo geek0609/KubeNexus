@@ -43,7 +43,7 @@ fun AddClusterHost(viewModel: AddClusterViewModel) {
             onFileImportFailed = { onAction(AddClusterUiAction.FileImportFailed(it)) },
             onConnectAndSave = {
                 isAsking = true
-                scope.launch { askForLocalNetwork(viewModel.connectionUrl().orEmpty()) }
+                scope.launch { askForLocalNetwork(state.kubeconfigInput) }
             },
             onDismiss = { onAction(AddClusterUiAction.Dismiss) },
         )

@@ -10,7 +10,6 @@ data class ParsedKubeconfig(
     val rawKubeconfig: String,
     val certificateAuthorityData: String? = null,
     val insecureSkipTlsVerify: Boolean = false,
-    val proxyUrl: String? = null,
 ) {
     // The generated toString would print the kubeconfig's credentials.
     override fun toString(): String =

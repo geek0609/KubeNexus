@@ -15,9 +15,6 @@ interface ClusterRepository {
         setAsActive: Boolean = true
     ): Result<Cluster>
 
-    /** The URL this kubeconfig connects to, its proxy if it has one, or null if it is not valid. */
-    suspend fun connectionUrl(kubeconfigRaw: String): String?
-
     suspend fun setActiveCluster(id: String): Result<Unit>
     suspend fun deleteCluster(id: String): Result<Unit>
 
