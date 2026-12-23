@@ -6,18 +6,18 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.log.APP_LOG_TAG_PREFIX
-import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
+import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.core.common.result.onError
 import dev.hridaya.kubenexus.core.security.LogSanitizer
+import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import dev.hridaya.kubenexus.domain.repository.NamespaceRepository
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
-import dev.hridaya.kubenexus.domain.usecase.RefreshWorkloadsUseCase
 import dev.hridaya.kubenexus.presentation.common.namespaceFilterOptions
-import dev.hridaya.kubenexus.presentation.common.toConnectionStatus
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -30,6 +30,9 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -41,11 +44,10 @@ import javax.inject.Inject
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HomeViewModel @Inject constructor(
+    private val activeCluster: ActiveCluster,
     private val clusterRepository: ClusterRepository,
     private val namespaceRepository: NamespaceRepository,
     private val resourceRepository: ResourceRepository,
-    private val refreshWorkloadsUseCase: RefreshWorkloadsUseCase,
-    private val networkMonitor: NetworkMonitor,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
@@ -63,25 +65,70 @@ class HomeViewModel @Inject constructor(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    private var lastSyncedClusterId: String? = null
-
-    // At most one refresh and one health check run at a time. A newer one cancels the
-    // older, and results are applied only while their cluster is still the active one, so a
-    // slow answer from the previous cluster cannot overwrite the new cluster's state.
     private var refreshJob: Job? = null
-    private var healthJob: Job? = null
     private var infoJob: Job? = null
-    private var usageClusterId: String? = null
-
-    private fun isActiveCluster(clusterId: String) = _uiState.value.activeCluster?.id == clusterId
 
     private val _effects = Channel<HomeUiEffect>(Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
 
     init {
-        observeNetworkConnectivity()
-        observeLocalDatabase()
+        observeClusters()
+        observeNamespaces()
+        observeLastRefresh()
         observeUsage()
+    }
+
+    private fun observeClusters() {
+        viewModelScope.launch(dispatcherProvider.main) {
+            combine(
+                clusterRepository.getClustersStream(),
+                activeCluster.state.filter { it.isLoaded },
+                ::Pair,
+            ).catch { t ->
+                // The cluster list itself failed (e.g. the database). Keep the app usable.
+                Log.w(TAG, LogSanitizer.withStackTrace("Could not load clusters", t))
+                _uiState.update { it.copy(isLoading = false, isRefreshing = false) }
+            }.collect { (clusters, active) ->
+                _uiState.update {
+                    val state = if (it.activeCluster?.id == active.cluster?.id) {
+                        it
+                    } else {
+                        it.copy(isRefreshing = false, lastRefreshedAt = null, usage = emptyList())
+                    }
+                    state.copy(
+                        isLoading = false,
+                        clusters = clusters,
+                        activeCluster = active.cluster,
+                        clusterConnectionStatus = active.status,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun observeNamespaces() {
+        viewModelScope.launch(dispatcherProvider.main) {
+            activeClusterId.flatMapLatest(namespaceRepository::observeNames).collect { names ->
+                _uiState.update { it.copy(availableNamespaces = namespaceFilterOptions(names)) }
+            }
+        }
+    }
+
+    /** Follows when the active cluster's pods were last read, and reads them the first time. */
+    private fun observeLastRefresh() {
+        viewModelScope.launch(dispatcherProvider.main) {
+            activeClusterId.collectLatest { clusterId ->
+                if (clusterId == null) return@collectLatest
+                val lastRefresh =
+                    resourceRepository.observeLastSynced(clusterId, ResourceKinds.Pods).catch { t ->
+                        Log.w(TAG, LogSanitizer.withStackTrace("Could not load workloads", t))
+                    }
+                if (lastRefresh.firstOrNull() == null) refresh(showIndicator = false)
+                lastRefresh.filterNotNull().collect { time ->
+                    updateWhileActive(clusterId) { it.copy(lastRefreshedAt = time) }
+                }
+            }
+        }
     }
 
     /**
@@ -94,14 +141,10 @@ class HomeViewModel @Inject constructor(
                 .map { it.activeCluster?.id to it.clusterConnectionStatus }
                 .distinctUntilChanged()
                 .collectLatest { (clusterId, status) ->
-                    if (clusterId != usageClusterId) setUsage(clusterId, emptyList())
                     when (status) {
-                        ClusterConnectionStatus.CONNECTED -> if (clusterId != null) loadUsage(
-                            clusterId
-                        )
-
+                        ClusterConnectionStatus.CONNECTED -> if (clusterId != null) loadUsage(clusterId)
                         ClusterConnectionStatus.CONNECTING -> Unit
-                        else -> setUsage(clusterId, emptyList())
+                        else -> _uiState.update { it.copy(usage = emptyList()) }
                     }
                 }
         }
@@ -109,118 +152,12 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun loadUsage(clusterId: String) {
         val info = clusterRepository.getClusterInfo(clusterId).getOrNull()?.takeIf { it.metricsAvailable }
-        setUsage(clusterId, info?.usageStats().orEmpty())
+        updateWhileActive(clusterId) { it.copy(usage = info?.usageStats().orEmpty()) }
     }
 
-    private fun setUsage(clusterId: String?, usage: List<UsageStat>) {
-        usageClusterId = clusterId
-        _uiState.update { it.copy(usage = usage) }
-    }
-
-    private fun observeNetworkConnectivity() {
-        viewModelScope.launch(dispatcherProvider.main) {
-            networkMonitor.isOnline.collect { online ->
-                val wasOffline = !_uiState.value.isOnline
-                _uiState.update { it.copy(isOnline = online) }
-                val clusterId = _uiState.value.activeCluster?.id
-                if (!online) {
-                    _uiState.update {
-                        if (it.activeCluster != null) {
-                            it.copy(clusterConnectionStatus = ClusterConnectionStatus.DISCONNECTED)
-                        } else {
-                            it.copy(clusterConnectionStatus = ClusterConnectionStatus.OFFLINE)
-                        }
-                    }
-                } else if (wasOffline && clusterId != null) {
-                    checkActiveClusterHealth(clusterId)
-                }
-            }
-        }
-    }
-
-    private fun observeLocalDatabase() {
-        viewModelScope.launch(dispatcherProvider.main) {
-            combine(
-                clusterRepository.getClustersStream(),
-                clusterRepository.getActiveClusterStream(),
-                ::Pair,
-            ).flatMapLatest { (clusters, activeCluster) ->
-                val clusterId = activeCluster?.id
-                combine(
-                    namespaceRepository.observeNames(clusterId),
-                    resourceRepository.observeLastSynced(clusterId, ResourceKinds.Pods),
-                ) { namespaces, lastRefreshed ->
-                    LocalWorkloadData(
-                        clusters = clusters,
-                        activeCluster = activeCluster,
-                        namespaces = namespaces,
-                        lastRefreshed = lastRefreshed,
-                    )
-                }.catch { t ->
-                    Log.w(TAG, LogSanitizer.withStackTrace("Could not load workloads", t))
-                    _uiState.update {
-                        it.copy(
-                            isRefreshing = false,
-                            clusterConnectionStatus = ClusterConnectionStatus.DISCONNECTED,
-                        )
-                    }
-                }
-            }.catch { t ->
-                // The cluster list itself failed (e.g. the database). Keep the app usable.
-                Log.w(TAG, LogSanitizer.withStackTrace("Could not load clusters", t))
-                _uiState.update { it.copy(isLoading = false, isRefreshing = false) }
-            }.collect { data ->
-                val status = when {
-                    data.activeCluster == null -> ClusterConnectionStatus.OFFLINE
-                    refreshJob?.isActive == true || _uiState.value.isConnecting -> ClusterConnectionStatus.CONNECTING
-                    _uiState.value.clusterConnectionStatus == ClusterConnectionStatus.DISCONNECTED -> ClusterConnectionStatus.DISCONNECTED
-                    else -> ClusterConnectionStatus.CONNECTED
-                }
-
-                val switchedCluster = data.activeCluster != null &&
-                        lastSyncedClusterId != null &&
-                        lastSyncedClusterId != data.activeCluster.id
-
-                _uiState.update { state ->
-                    state.copy(
-                        isLoading = false,
-                        clusters = data.clusters,
-                        activeCluster = data.activeCluster,
-                        // The last cluster's numbers must not show on this one.
-                        usage = if (switchedCluster) emptyList() else state.usage,
-                        availableNamespaces = if (data.namespaces.isNotEmpty() || switchedCluster) {
-                            namespaceFilterOptions(data.namespaces)
-                        } else {
-                            state.availableNamespaces
-                        },
-                        lastRefreshedAt = data.lastRefreshed ?: state.lastRefreshedAt,
-                        clusterConnectionStatus = status,
-                    )
-                }
-
-                if (data.activeCluster != null && lastSyncedClusterId != data.activeCluster.id) {
-                    lastSyncedClusterId = data.activeCluster.id
-                    checkActiveClusterHealth(data.activeCluster.id)
-                    if (data.lastRefreshed == null) {
-                        performRefresh(data.activeCluster.id, showIndicator = false)
-                    }
-                }
-            }
-        }
-    }
-
-    private fun checkActiveClusterHealth(clusterId: String) {
-        if (!_uiState.value.isOnline) {
-            _uiState.update { it.copy(clusterConnectionStatus = ClusterConnectionStatus.DISCONNECTED) }
-            return
-        }
-        healthJob?.cancel()
-        healthJob = viewModelScope.launch(dispatcherProvider.io) {
-            val result = clusterRepository.checkClusterHealth(clusterId)
-            if (!isActiveCluster(clusterId)) return@launch
-            _uiState.update { it.copy(clusterConnectionStatus = result.toConnectionStatus()) }
-        }
-    }
+    /** What was read from [clusterId] must not show once another cluster is active. */
+    private fun updateWhileActive(clusterId: String, change: (HomeUiState) -> HomeUiState) =
+        _uiState.update { if (it.activeCluster?.id == clusterId) change(it) else it }
 
     private fun showClusterInfo(cluster: Cluster) {
         _uiState.update { it.copy(clusterInfo = ClusterInfoUiState(cluster)) }
@@ -240,20 +177,9 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private data class LocalWorkloadData(
-        val clusters: List<Cluster>,
-        val activeCluster: Cluster?,
-        val namespaces: List<String>,
-        val lastRefreshed: Long?,
-    )
-
     fun onAction(action: HomeUiAction) {
         when (action) {
-            is HomeUiAction.RefreshWorkloads -> {
-                // A health check still waiting to time out would overwrite this refresh's result.
-                healthJob?.cancel()
-                performRefresh(_uiState.value.activeCluster?.id)
-            }
+            is HomeUiAction.RefreshWorkloads -> refresh()
 
             is HomeUiAction.OpenFabMenu -> {
                 _uiState.update { it.copy(showFabMenu = true) }
@@ -315,113 +241,57 @@ class HomeViewModel @Inject constructor(
      * Fetches the cluster's workloads. A first load passes [showIndicator] false, as the cluster
      * card already says it is connecting.
      */
-    private fun performRefresh(clusterId: String?, showIndicator: Boolean = true) {
-        if (clusterId == null) return
-
-        _uiState.update {
-            it.copy(
-                isRefreshing = showIndicator,
-                clusterConnectionStatus = ClusterConnectionStatus.CONNECTING,
-            )
-        }
-
+    private fun refresh(showIndicator: Boolean = true) {
+        val clusterId = _uiState.value.activeCluster?.id ?: return
+        _uiState.update { it.copy(isRefreshing = showIndicator) }
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch(dispatcherProvider.main) {
-            val result = refreshWorkloadsUseCase(clusterId)
-            if (!isActiveCluster(clusterId)) return@launch
-            when (result) {
-                is Result.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            isRefreshing = false,
-                            clusterConnectionStatus = ClusterConnectionStatus.CONNECTED,
-                        )
-                    }
-                }
-
-                is Result.Error -> {
-                    _uiState.update {
-                        it.copy(
-                            isRefreshing = false,
-                            clusterConnectionStatus = ClusterConnectionStatus.DISCONNECTED,
-                        )
-                    }
-                    _effects.send(HomeUiEffect.ShowMessage("Couldn't refresh the cluster. Check that it is reachable."))
-                }
+            val result = activeCluster.refresh()
+            if (_uiState.value.activeCluster?.id != clusterId) return@launch
+            _uiState.update { it.copy(isRefreshing = false) }
+            result.onError { error ->
+                val message = if (error is AppError.Forbidden) error.message else UNREACHABLE_MESSAGE
+                _effects.send(HomeUiEffect.ShowMessage(message))
             }
         }
     }
 
     private fun selectActiveCluster(clusterId: String) {
-        _uiState.update {
-            it.copy(
-                isConnecting = true,
-                clusterConnectionStatus = ClusterConnectionStatus.CONNECTING,
-            )
-        }
-
         viewModelScope.launch(dispatcherProvider.main) {
-            when (val result = clusterRepository.setActiveCluster(clusterId)) {
-                is Result.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            isConnecting = false,
-                            clusterConnectionStatus = ClusterConnectionStatus.CONNECTED,
-                        )
-                    }
-                }
-
-                is Result.Error -> {
-                    _uiState.update {
-                        it.copy(
-                            isConnecting = false,
-                            errorDialogData = ErrorDialogData(
-                                title = "Failed to Activate Cluster",
-                                errorMessage = "Could not establish connection to the selected cluster.",
-                                rawErrorTrace = result.error.message,
-                            ),
-                        )
-                    }
-                    // The switch failed, so the cluster that was active still is.
-                    val activeId = _uiState.value.activeCluster?.id
-                    if (activeId != null) {
-                        checkActiveClusterHealth(activeId)
-                    } else {
-                        _uiState.update {
-                            it.copy(clusterConnectionStatus = ClusterConnectionStatus.OFFLINE)
-                        }
-                    }
+            activeCluster.switchTo(clusterId).onError { error ->
+                _uiState.update {
+                    it.copy(
+                        errorDialogData = ErrorDialogData(
+                            title = "Failed to Activate Cluster",
+                            errorMessage = "Could not establish connection to the selected cluster.",
+                            rawErrorTrace = error.message,
+                        ),
+                    )
                 }
             }
         }
     }
 
     private fun testClusterConnection(clusterId: String) {
-        _uiState.update {
-            it.copy(
-                clusterTestStatuses = it.clusterTestStatuses + (clusterId to ClusterTestStatus.TESTING),
-            )
+        fun show(status: ClusterTestStatus) = _uiState.update {
+            it.copy(clusterTestStatuses = it.clusterTestStatuses + (clusterId to status))
         }
 
+        show(ClusterTestStatus.TESTING)
         viewModelScope.launch(dispatcherProvider.main) {
-            when (val result = clusterRepository.testClusterById(clusterId)) {
-                is Result.Success -> _uiState.update {
-                    it.copy(
-                        clusterTestStatuses = it.clusterTestStatuses + (clusterId to ClusterTestStatus.HEALTHY),
-                        clusterConnectionStatus = if (it.activeCluster?.id == clusterId) ClusterConnectionStatus.CONNECTED else it.clusterConnectionStatus,
-                    )
-                }
-
-                is Result.Error -> _uiState.update {
-                    it.copy(
-                        clusterTestStatuses = it.clusterTestStatuses + (clusterId to ClusterTestStatus.UNHEALTHY),
-                        clusterConnectionStatus = if (it.activeCluster?.id == clusterId) ClusterConnectionStatus.DISCONNECTED else it.clusterConnectionStatus,
-                        errorDialogData = ErrorDialogData(
-                            title = "Connection Check Failed",
-                            errorMessage = "Failed to connect to cluster.",
-                            rawErrorTrace = result.error.message,
-                        ),
-                    )
+            when (val result = activeCluster.test(clusterId)) {
+                is Result.Success -> show(ClusterTestStatus.HEALTHY)
+                is Result.Error -> {
+                    show(ClusterTestStatus.UNHEALTHY)
+                    _uiState.update {
+                        it.copy(
+                            errorDialogData = ErrorDialogData(
+                                title = "Connection Check Failed",
+                                errorMessage = "Failed to connect to cluster.",
+                                rawErrorTrace = result.error.message,
+                            ),
+                        )
+                    }
                 }
             }
             delay(TEST_RESULT_VISIBLE_MS)
@@ -474,5 +344,6 @@ class HomeViewModel @Inject constructor(
     private companion object {
         const val TAG = "$APP_LOG_TAG_PREFIX/HomeViewModel"
         const val TEST_RESULT_VISIBLE_MS = 2500L
+        const val UNREACHABLE_MESSAGE = "Couldn't refresh the cluster. Check that it is reachable."
     }
 }

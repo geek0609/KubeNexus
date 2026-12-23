@@ -4,10 +4,10 @@ import androidx.lifecycle.viewModelScope
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
+import dev.hridaya.kubenexus.domain.testing.FakeNamespaceRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.CreateServiceUseCase
 import dev.hridaya.kubenexus.presentation.common.CreateStep
-import dev.hridaya.kubenexus.presentation.testing.FakeNamespaceRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel

@@ -8,8 +8,8 @@ import dev.hridaya.kubenexus.domain.model.ServiceDetails
 import dev.hridaya.kubenexus.domain.model.ServiceForwardTarget
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
+import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import dev.hridaya.kubenexus.domain.usecase.ResolveServiceForwardTargetUseCase
 import dev.hridaya.kubenexus.presentation.testing.FakePortForwardSessionRepository
 import kotlinx.coroutines.Dispatchers
@@ -44,7 +44,7 @@ class ServicePortForwardViewModelTest {
             namespace = "default",
             portForwardSessionRepository = sessions,
             resolveServiceForwardTargetUseCase = ResolveServiceForwardTargetUseCase(resources),
-            clusterRepository = FakeClusterRepository(),
+            activeCluster = activeClusterOf(testDispatcher),
             externalScope = TestScope(testDispatcher),
             dispatcherProvider = dispatcherProvider,
         )

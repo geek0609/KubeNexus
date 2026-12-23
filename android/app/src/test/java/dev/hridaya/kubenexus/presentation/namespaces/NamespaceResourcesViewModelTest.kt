@@ -10,6 +10,7 @@ import dev.hridaya.kubenexus.domain.model.resource.GenericObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
+import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,6 +34,7 @@ class NamespaceResourcesViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private val resources = FakeResourceRepository()
+    private val activeCluster = activeClusterOf(testDispatcher)
 
     @Before
     fun setUp() {
@@ -47,8 +49,8 @@ class NamespaceResourcesViewModelTest {
     private fun vmTest(block: suspend TestScope.(NamespaceResourcesViewModel) -> Unit) =
         runTest(testDispatcher) {
             val viewModel = NamespaceResourcesViewModel(
-                clusterId = "c-1",
                 namespace = "team-a",
+                activeCluster = activeCluster,
                 resourceRepository = resources,
                 dispatcherProvider = TestDispatcherProvider(testDispatcher),
             )

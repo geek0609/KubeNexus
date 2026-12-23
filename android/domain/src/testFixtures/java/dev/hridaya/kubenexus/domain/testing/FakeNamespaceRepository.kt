@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.testing
+package dev.hridaya.kubenexus.domain.testing
 
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.repository.NamespaceRepository

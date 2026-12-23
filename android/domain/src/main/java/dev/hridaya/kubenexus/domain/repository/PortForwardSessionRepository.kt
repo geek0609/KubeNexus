@@ -12,7 +12,7 @@ interface PortForwardSessionRepository {
 
     /** Opens 127.0.0.1:[localPort] to [servicePort] through the pod [target] resolved for it. */
     suspend fun start(
-        clusterId: String,
+        clusterId: String?,
         namespace: String,
         serviceName: String,
         localPort: Int,

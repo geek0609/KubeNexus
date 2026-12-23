@@ -40,7 +40,6 @@ data class PodDetailUiState(
     val isRefreshing: Boolean = false,
     val podName: String = "",
     val namespace: String = "",
-    val clusterId: String? = null,
     val podDetails: PodDetails? = null,
     val selectedTab: PodDetailTab = PodDetailTab.DESCRIBE,
     val selectedContainer: String? = null,
@@ -64,9 +63,14 @@ data class PodDetailUiState(
     val metricsRange: MetricsRange = MetricsRange.MINUTES_5,
     val isLoadingMetrics: Boolean = true,
 ) {
+    /** False once the cluster is known to be out of reach, so not while it is still being asked. */
+    val isConnected: Boolean
+        get() = clusterConnectionStatus == ClusterConnectionStatus.CONNECTED ||
+                clusterConnectionStatus == ClusterConnectionStatus.CONNECTING
+
     val isContainerAttachable: Boolean
         get() {
-            if (!isOnline || clusterConnectionStatus != ClusterConnectionStatus.CONNECTED) return false
+            if (!isConnected) return false
             val currentContainer =
                 (podDetails?.containers.orEmpty() + podDetails?.initContainers.orEmpty())
                     .find { it.name == selectedContainer }

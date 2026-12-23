@@ -9,6 +9,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.repository.NamespaceFilterRepository
@@ -46,8 +47,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel(assistedFactory = ResourceListViewModel.Factory::class)
 class ResourceListViewModel @AssistedInject constructor(
     @Assisted private val presentation: ResourcePresentation<*>,
-    @Assisted("clusterId") private val clusterId: String?,
-    @Assisted("namespace") initialNamespace: String?,
+    activeCluster: ActiveCluster,
     private val resourceRepository: ResourceRepository,
     private val namespaceRepository: NamespaceRepository,
     private val namespaceFilterRepository: NamespaceFilterRepository,
@@ -58,13 +58,10 @@ class ResourceListViewModel @AssistedInject constructor(
 
     @AssistedFactory
     interface Factory {
-        fun create(
-            presentation: ResourcePresentation<*>,
-            @Assisted("clusterId") clusterId: String?,
-            @Assisted("namespace") namespace: String?,
-        ): ResourceListViewModel
+        fun create(presentation: ResourcePresentation<*>): ResourceListViewModel
     }
 
+    private val clusterId = activeCluster.state.value.cluster?.id
     private val namespaced = presentation.namespaced
 
     /** A cluster-scoped kind has no namespaces, so the cluster's selection never applies to it. */
@@ -83,8 +80,6 @@ class ResourceListViewModel @AssistedInject constructor(
     private val autoSynced = mutableSetOf<Set<String>>()
 
     init {
-        initialNamespace?.takeIf { namespaced && it.isNotBlank() }
-            ?.let { namespaceFilterRepository.select(clusterId, setOf(it)) }
         observeFilter()
         observeRows()
         observeLiveIssues()

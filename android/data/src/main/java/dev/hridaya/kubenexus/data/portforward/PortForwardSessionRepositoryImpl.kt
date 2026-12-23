@@ -17,7 +17,7 @@ class PortForwardSessionRepositoryImpl @Inject constructor(
     override val sessions: StateFlow<List<ActivePortForwardSession>> = sessionManager.sessions
 
     override suspend fun start(
-        clusterId: String,
+        clusterId: String?,
         namespace: String,
         serviceName: String,
         localPort: Int,

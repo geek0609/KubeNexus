@@ -232,11 +232,8 @@ fun MainScreen(
                         ),
                     ) { screen ->
                         ClustersLoadedGate(clustersLoaded) {
-                            val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
                             ResourceListDestination(
                                 screen = screen,
-                                clusterId = homeUiState.activeCluster?.id,
-                                initialNamespace = null,
                                 onNavigateBack = goBack,
                                 onOpen = openFromList,
                                 modifier = Modifier.fillMaxSize(),
@@ -257,10 +254,8 @@ fun MainScreen(
 
                     entry<Screen.NamespaceResources>(metadata = ListDetailSceneStrategy.detailPane()) { screen ->
                         ClustersLoadedGate(clustersLoaded) {
-                            val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
                             NamespaceResourcesDestination(
                                 screen = screen,
-                                clusterId = homeUiState.activeCluster?.id,
                                 onNavigateBack = goBack,
                                 onOpen = openScreen,
                                 modifier = Modifier.fillMaxSize(),

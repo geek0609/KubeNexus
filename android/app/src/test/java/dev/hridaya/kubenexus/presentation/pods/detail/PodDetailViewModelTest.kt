@@ -23,6 +23,7 @@ import dev.hridaya.kubenexus.domain.repository.LogPasteRepository
 import dev.hridaya.kubenexus.domain.repository.PodRepository
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
+import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
 import kotlinx.coroutines.Dispatchers
@@ -85,7 +86,7 @@ class PodDetailViewModelTest {
         viewModel = PodDetailViewModel(
             podName = "test-pod-1",
             namespace = "default",
-            clusterRepository = fakeClusterRepository,
+            activeCluster = activeClusterOf(testDispatcher, fakeClusterRepository, network = network),
             resourceRepository = resources,
             podRepository = fakePodRepository,
             deleteResource = DeleteResourceUseCase(resources),
@@ -492,7 +493,6 @@ class PodDetailViewModelTest {
                 statusMessage = "Not Ready",
             ),
         )
-        // Health check runs as part of the init cluster load
         idleNow()
 
         val state = viewModel.uiState.value

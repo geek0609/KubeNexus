@@ -25,6 +25,7 @@ dependencies {
     compileOnly(libs.javax.inject)
 
     testFixturesImplementation(project(":core"))
+    testFixturesImplementation(testFixtures(project(":core")))
     testFixturesImplementation(libs.kotlinx.coroutines.core)
 
     testImplementation(testFixtures(project(":core")))

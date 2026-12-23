@@ -65,17 +65,13 @@ private fun rememberPresentation(typeKey: String): ResourcePresentation<*>? {
 @Composable
 internal fun ResourceListDestination(
     screen: Screen.ResourceList,
-    clusterId: String?,
-    initialNamespace: String?,
     onNavigateBack: () -> Unit,
     onOpen: (Screen) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val presentation = rememberPresentation(screen.typeKey) ?: return
     val viewModel: ResourceListViewModel = hiltViewModel(
-        creationCallback = { factory: ResourceListViewModel.Factory ->
-            factory.create(presentation, clusterId, initialNamespace)
-        },
+        creationCallback = { factory: ResourceListViewModel.Factory -> factory.create(presentation) },
     )
     ResourceListRoute(
         presentation = presentation,
@@ -265,7 +261,6 @@ internal fun EditResourceDestination(
             kind = presentation.kind,
             namespace = screen.namespace,
             name = screen.name,
-            homeViewModel = homeViewModel,
             onDismiss = onDismiss,
             modifier = modifier,
         )
@@ -286,19 +281,12 @@ private fun ManifestEditorDestination(
     kind: GenericKind,
     namespace: String,
     name: String,
-    homeViewModel: HomeViewModel,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
     val viewModel: ManifestEditorViewModel = hiltViewModel(
         creationCallback = { factory: ManifestEditorViewModel.Factory ->
-            factory.create(
-                kind = kind,
-                clusterId = homeUiState.activeCluster?.id,
-                namespace = namespace,
-                name = name,
-            )
+            factory.create(kind = kind, namespace = namespace, name = name)
         },
     )
     LaunchedEffect(viewModel.effects) {

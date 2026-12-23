@@ -7,6 +7,7 @@ import dev.hridaya.kubenexus.domain.model.ResourceExplain
 import dev.hridaya.kubenexus.domain.model.ResourceField
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeExploreRepository
+import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import dev.hridaya.kubenexus.domain.usecase.GetAPIResourcesUseCase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -55,7 +56,7 @@ class ExploreViewModelTest {
         )
 
         viewModel = ExploreViewModel(
-            clusterRepository = fakeClusterRepository,
+            activeCluster = activeClusterOf(testDispatcher, fakeClusterRepository),
             getAPIResourcesUseCase = GetAPIResourcesUseCase(fakeExploreRepository),
             exploreRepository = fakeExploreRepository,
             dispatcherProvider = testDispatcherProvider,

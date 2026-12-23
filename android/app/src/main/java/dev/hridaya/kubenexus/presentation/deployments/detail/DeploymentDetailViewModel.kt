@@ -9,9 +9,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.ListResourcesUseCase
@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -38,7 +37,7 @@ import kotlinx.coroutines.launch
 class DeploymentDetailViewModel @AssistedInject constructor(
     @Assisted("deploymentName") val deploymentName: String,
     @Assisted("namespace") val namespace: String,
-    private val clusterRepository: ClusterRepository,
+    private val activeCluster: ActiveCluster,
     private val resourceRepository: ResourceRepository,
     private val listResources: ListResourcesUseCase,
     private val deleteResource: DeleteResourceUseCase,
@@ -129,7 +128,7 @@ class DeploymentDetailViewModel @AssistedInject constructor(
         }
         loadJob?.cancel()
         loadJob = viewModelScope.launch(dispatcherProvider.main) {
-            val clusterId = clusterRepository.getActiveClusterStream().firstOrNull()?.id
+            val clusterId = activeCluster.id()
             when (val result =
                 resourceRepository.describe(clusterId, ResourceKinds.Deployments, namespace, deploymentName)) {
                 is Result.Success -> {
@@ -219,7 +218,7 @@ class DeploymentDetailViewModel @AssistedInject constructor(
         if (_uiState.value.isMutating) return
         _uiState.update { closeDialog(it).copy(isMutating = true, mutationErrorMessage = null) }
         viewModelScope.launch {
-            val clusterId = clusterRepository.getActiveClusterStream().firstOrNull()?.id
+            val clusterId = activeCluster.id()
             when (val result = call(clusterId)) {
                 is Result.Success -> {
                     _uiState.update { it.copy(isMutating = false) }

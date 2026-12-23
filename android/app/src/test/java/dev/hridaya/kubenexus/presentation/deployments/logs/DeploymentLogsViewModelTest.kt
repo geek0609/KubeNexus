@@ -13,8 +13,8 @@ import dev.hridaya.kubenexus.domain.model.TerminalListener
 import dev.hridaya.kubenexus.domain.model.TerminalSession
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.repository.PodRepository
-import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
+import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import dev.hridaya.kubenexus.domain.usecase.ListResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
 import dev.hridaya.kubenexus.presentation.pods.detail.FakeLogPasteRepository
@@ -172,7 +172,7 @@ class DeploymentLogsViewModelTest {
             val vm = DeploymentLogsViewModel(
                 deploymentName = "web",
                 namespace = "default",
-                clusterRepository = FakeClusterRepository(),
+                activeCluster = activeClusterOf(dispatcher),
                 resourceRepository = resources,
                 listResources = ListResourcesUseCase(resources),
                 podRepository = pods,

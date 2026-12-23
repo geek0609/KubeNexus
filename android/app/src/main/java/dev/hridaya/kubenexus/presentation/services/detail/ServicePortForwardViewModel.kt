@@ -7,13 +7,12 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
-import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.core.common.result.flatMap
 import dev.hridaya.kubenexus.core.di.ApplicationScope
+import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
-import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import dev.hridaya.kubenexus.domain.repository.PortForwardSessionRepository
 import dev.hridaya.kubenexus.domain.usecase.ResolveServiceForwardTargetUseCase
-import dev.hridaya.kubenexus.presentation.common.NO_ACTIVE_CLUSTER_MESSAGE
 import dev.hridaya.kubenexus.presentation.portforward.PortForwardUiState
 import dev.hridaya.kubenexus.presentation.portforward.takenLocalPorts
 import kotlinx.coroutines.CoroutineScope
@@ -30,7 +29,7 @@ class ServicePortForwardViewModel @AssistedInject constructor(
     @Assisted("namespace") private val namespace: String,
     private val portForwardSessionRepository: PortForwardSessionRepository,
     private val resolveServiceForwardTargetUseCase: ResolveServiceForwardTargetUseCase,
-    private val clusterRepository: ClusterRepository,
+    private val activeCluster: ActiveCluster,
     @param:ApplicationScope private val externalScope: CoroutineScope,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
@@ -43,20 +42,14 @@ class ServicePortForwardViewModel @AssistedInject constructor(
         ): ServicePortForwardViewModel
     }
 
-    private val activeClusterId = MutableStateFlow<String?>(null)
-
     private val _uiState = MutableStateFlow(PortForwardUiState())
     val uiState: StateFlow<PortForwardUiState> = _uiState.asStateFlow()
 
     init {
-        viewModelScope.launch(dispatcherProvider.io) {
-            clusterRepository.getActiveClusterStream().collect { cluster -> activeClusterId.value = cluster?.id }
-        }
-
         viewModelScope.launch {
             // Forwards are tracked process-wide; only show the ones opened on this cluster.
-            combine(portForwardSessionRepository.sessions, activeClusterId) { sessions, clusterId ->
-                sessions to clusterId
+            combine(portForwardSessionRepository.sessions, activeCluster.state) { sessions, active ->
+                sessions to active.cluster?.id
             }.collect { (sessions, clusterId) ->
                 val serviceForwards = sessions.filter {
                     it.clusterId == clusterId &&
@@ -73,39 +66,23 @@ class ServicePortForwardViewModel @AssistedInject constructor(
 
     fun start(service: ServiceDetails, localPort: Int, servicePort: Int) {
         if (_uiState.value.isStarting) return
-        val clusterId = activeClusterId.value
-        if (clusterId == null) {
-            _uiState.update { it.copy(error = NO_ACTIVE_CLUSTER_MESSAGE) }
-            return
-        }
-
         _uiState.update { it.copy(isStarting = true, error = null) }
 
         externalScope.launch(dispatcherProvider.io) {
-            when (val targetResult =
-                resolveServiceForwardTargetUseCase(clusterId, service, servicePort)) {
-                is Result.Success -> {
-                    val target = targetResult.data
-                    when (
-                        val startResult = portForwardSessionRepository.start(
-                            clusterId = clusterId,
-                            namespace = namespace,
-                            serviceName = serviceName,
-                            localPort = localPort,
-                            servicePort = servicePort,
-                            target = target,
-                        )
-                    ) {
-                        is Result.Success -> _uiState.update { it.copy(isStarting = false) }
-                        is Result.Error -> _uiState.update {
-                            it.copy(isStarting = false, error = startResult.error.message)
-                        }
-                    }
+            val clusterId = activeCluster.id()
+            val result = resolveServiceForwardTargetUseCase(clusterId, service, servicePort)
+                .flatMap { target ->
+                    portForwardSessionRepository.start(
+                        clusterId = clusterId,
+                        namespace = namespace,
+                        serviceName = serviceName,
+                        localPort = localPort,
+                        servicePort = servicePort,
+                        target = target,
+                    )
                 }
-
-                is Result.Error -> _uiState.update {
-                    it.copy(isStarting = false, error = targetResult.error.message)
-                }
+            _uiState.update {
+                it.copy(isStarting = false, error = result.exceptionOrNull()?.message)
             }
         }
     }

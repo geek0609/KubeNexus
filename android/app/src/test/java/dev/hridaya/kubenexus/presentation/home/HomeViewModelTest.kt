@@ -10,12 +10,13 @@ import dev.hridaya.kubenexus.domain.model.ClusterInfo
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
+import dev.hridaya.kubenexus.domain.testing.FakeNamespaceRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
-import dev.hridaya.kubenexus.domain.usecase.RefreshWorkloadsUseCase
-import dev.hridaya.kubenexus.presentation.testing.FakeNamespaceRepository
+import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -27,6 +28,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -54,11 +56,16 @@ class HomeViewModelTest {
             resources.syncResult
         }
         viewModel = HomeViewModel(
+            activeCluster = activeClusterOf(
+                testDispatcher,
+                fakeClusterRepository,
+                resources,
+                namespaces,
+                network,
+            ),
             clusterRepository = fakeClusterRepository,
             namespaceRepository = namespaces,
             resourceRepository = resources,
-            refreshWorkloadsUseCase = RefreshWorkloadsUseCase(namespaces, resources),
-            networkMonitor = network,
             dispatcherProvider = testDispatcherProvider,
         )
     }
@@ -167,7 +174,6 @@ class HomeViewModelTest {
             // Network goes offline
             network.isOnline.value = false
             advanceUntilIdle()
-            assertFalse(viewModel.uiState.value.isOnline)
             assertEquals(
                 ClusterConnectionStatus.DISCONNECTED,
                 viewModel.uiState.value.clusterConnectionStatus,
@@ -177,7 +183,6 @@ class HomeViewModelTest {
             val syncsBefore = resources.syncCalls.size
             network.isOnline.value = true
             advanceUntilIdle()
-            assertTrue(viewModel.uiState.value.isOnline)
             assertNotNull(viewModel.uiState.value.activeCluster)
             assertEquals(
                 ClusterConnectionStatus.CONNECTED,
@@ -187,7 +192,7 @@ class HomeViewModelTest {
         }
 
     @Test
-    fun `a failed switch leaves the current cluster active and connected`() =
+    fun `a failed switch says why and leaves the current cluster connected`() =
         runTest(testDispatcher) {
             fakeClusterRepository.clustersFlow.value = listOf(
                 Cluster(
@@ -210,23 +215,6 @@ class HomeViewModelTest {
             assertEquals(ClusterConnectionStatus.CONNECTED, state.clusterConnectionStatus)
             assertEquals("b is down", state.errorDialogData?.rawErrorTrace)
         }
-
-    @Test
-    fun `a failed first switch leaves no cluster connected`() = runTest(testDispatcher) {
-        fakeClusterRepository.clustersFlow.value = listOf(
-            Cluster(id = "b", name = "b", serverUrl = "https://b:6443", contextName = "b"),
-        )
-        advanceUntilIdle()
-        fakeClusterRepository.setActiveResult = Result.Error(AppError.Network("b is down"))
-
-        viewModel.onAction(HomeUiAction.SelectClusterClicked("b"))
-        advanceUntilIdle()
-
-        assertEquals(
-            ClusterConnectionStatus.OFFLINE,
-            viewModel.uiState.value.clusterConnectionStatus,
-        )
-    }
 
     @Test
     fun `ShowClusterInfo loads the nodes and DismissClusterInfo closes the sheet`() =
@@ -275,27 +263,6 @@ class HomeViewModelTest {
             advanceUntilIdle()
 
             assertEquals(null, viewModel.uiState.value.clusterTestStatuses[clusterId])
-            assertEquals(
-                ClusterConnectionStatus.CONNECTED,
-                viewModel.uiState.value.clusterConnectionStatus
-            )
-        }
-
-    @Test
-    fun `observing active cluster triggers health check and updates status`() =
-        runTest(testDispatcher) {
-            val validYaml = """
-                apiVersion: v1
-                kind: Config
-                clusters:
-                - cluster:
-                    server: https://127.0.0.1:6443
-                  name: test-cluster
-            """.trimIndent()
-
-            addCluster(validYaml)
-            advanceUntilIdle()
-
             assertEquals(
                 ClusterConnectionStatus.CONNECTED,
                 viewModel.uiState.value.clusterConnectionStatus
@@ -390,21 +357,34 @@ class HomeViewModelTest {
         }
 
     @Test
-    fun `a health check that times out after a refresh does not disconnect the cluster`() =
-        runTest(testDispatcher) {
-            fakeClusterRepository.healthDelayMs = 30_000L
-            fakeClusterRepository.healthResult = Result.Error(AppError.Network("timeout"))
-            useClusters(activeId = "a")
-            runCurrent()
+    fun `a refused refresh shows the server's reason`() = runTest(testDispatcher) {
+        val reason = "pods is forbidden: User \"dev\" cannot list resource \"pods\""
+        resources.onSync = { Result.Error(AppError.Forbidden(reason)) }
+        useClusters(activeId = "a")
+        advanceUntilIdle()
 
-            viewModel.onAction(HomeUiAction.RefreshWorkloads)
-            advanceUntilIdle()
+        viewModel.onAction(HomeUiAction.RefreshWorkloads)
 
-            assertEquals(
-                ClusterConnectionStatus.CONNECTED,
-                viewModel.uiState.value.clusterConnectionStatus,
-            )
-        }
+        assertEquals(HomeUiEffect.ShowMessage(reason), viewModel.effects.first())
+    }
+
+    @Test
+    fun `a refresh and its time do not carry over to the next cluster`() = runTest(testDispatcher) {
+        useClusters(activeId = "a")
+        advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.lastRefreshedAt)
+        resources.onSync = { delay(10_000L); Result.Success(Unit) }
+        viewModel.onAction(HomeUiAction.RefreshWorkloads)
+        runCurrent()
+        assertTrue(viewModel.uiState.value.isRefreshing)
+
+        resources.lastSynced.value = null
+        fakeClusterRepository.setActiveCluster("b")
+        runCurrent()
+
+        assertFalse(viewModel.uiState.value.isRefreshing)
+        assertNull(viewModel.uiState.value.lastRefreshedAt)
+    }
 
     private fun usageOf(cpuUsed: Double, metrics: Boolean = true) =
         Result.Success(ClusterInfo(listOf(testNode(cpuUsed, 4.0)), metricsAvailable = metrics))

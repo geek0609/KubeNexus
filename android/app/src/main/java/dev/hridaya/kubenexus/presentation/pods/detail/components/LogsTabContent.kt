@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.presentation.pods.components.GhosttyTerminalLogViewer
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailUiAction
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailUiState
@@ -35,9 +34,6 @@ fun LogsTabContent(
             )
         }
 
-        val isConnected =
-            uiState.isOnline && uiState.clusterConnectionStatus == ClusterConnectionStatus.CONNECTED
-
         GhosttyTerminalLogViewer(
             logs = uiState.logs,
             firstLineNumber = uiState.firstLogLineNumber,
@@ -54,7 +50,7 @@ fun LogsTabContent(
             onClearLogs = { onAction(PodDetailUiAction.ClearLogs) },
             title = uiState.podName,
             isFetching = uiState.isLoadingLogs,
-            isConnected = isConnected,
+            isConnected = uiState.isConnected,
             onFetch = { onAction(PodDetailUiAction.FetchLogs) },
             onFetchAll = { onAction(PodDetailUiAction.FetchAllLogs) },
             onToggleStream = {

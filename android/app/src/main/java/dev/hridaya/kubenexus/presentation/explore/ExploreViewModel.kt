@@ -5,9 +5,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.ResourceField
-import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import dev.hridaya.kubenexus.domain.repository.ExploreRepository
 import dev.hridaya.kubenexus.domain.usecase.GetAPIResourcesUseCase
 import kotlinx.coroutines.Job
@@ -16,6 +16,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -23,7 +26,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ExploreViewModel @Inject constructor(
-    private val clusterRepository: ClusterRepository,
+    private val activeCluster: ActiveCluster,
     private val getAPIResourcesUseCase: GetAPIResourcesUseCase,
     private val exploreRepository: ExploreRepository,
     private val dispatcherProvider: DispatcherProvider,
@@ -48,11 +51,15 @@ class ExploreViewModel @Inject constructor(
 
     private fun observeActiveCluster() {
         viewModelScope.launch(dispatcherProvider.main) {
-            clusterRepository.getActiveClusterStream().collectLatest { cluster ->
-                _uiState.update { it.copy(activeCluster = cluster) }
-                subscribeToResources(cluster?.id)
-                subscribeToLastRefreshed(cluster?.id)
-            }
+            activeCluster.state
+                .filter { it.isLoaded }
+                .map { it.cluster }
+                .distinctUntilChanged()
+                .collectLatest { cluster ->
+                    _uiState.update { it.copy(activeCluster = cluster) }
+                    subscribeToResources(cluster?.id)
+                    subscribeToLastRefreshed(cluster?.id)
+                }
         }
     }
 

@@ -9,6 +9,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.model.resource.EditableManifest
 import dev.hridaya.kubenexus.domain.model.resource.GenericKind
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
@@ -33,9 +34,9 @@ import kotlinx.serialization.json.JsonObject
 @HiltViewModel(assistedFactory = ManifestEditorViewModel.Factory::class)
 class ManifestEditorViewModel @AssistedInject constructor(
     @Assisted private val kind: GenericKind,
-    @Assisted("clusterId") private val clusterId: String?,
     @Assisted("namespace") private val namespace: String,
     @Assisted("name") private val name: String,
+    activeCluster: ActiveCluster,
     private val resourceRepository: ResourceRepository,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
@@ -44,12 +45,12 @@ class ManifestEditorViewModel @AssistedInject constructor(
     interface Factory {
         fun create(
             kind: GenericKind,
-            @Assisted("clusterId") clusterId: String?,
             @Assisted("namespace") namespace: String,
             @Assisted("name") name: String,
         ): ManifestEditorViewModel
     }
 
+    private val clusterId = activeCluster.state.value.cluster?.id
     private var original: EditableManifest? = null
     private var originalRoot: JsonObject = JsonObject(emptyMap())
     private val history = ArrayDeque<JsonObject>()

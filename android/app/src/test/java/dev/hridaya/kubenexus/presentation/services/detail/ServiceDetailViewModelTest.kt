@@ -12,6 +12,7 @@ import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
+import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -97,7 +98,7 @@ class ServiceDetailViewModelTest {
         return ServiceDetailViewModel(
             serviceName = "web",
             namespace = "default",
-            clusterRepository = fakeClusterRepository,
+            activeCluster = activeClusterOf(testDispatcher, fakeClusterRepository),
             resourceRepository = resources,
             networkMonitor = FakeNetworkMonitor(),
             dispatcherProvider = testDispatcherProvider,

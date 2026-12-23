@@ -8,6 +8,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
@@ -36,20 +37,18 @@ import kotlinx.coroutines.launch
  */
 @HiltViewModel(assistedFactory = NamespaceResourcesViewModel.Factory::class)
 class NamespaceResourcesViewModel @AssistedInject constructor(
-    @Assisted("clusterId") private val clusterId: String?,
-    @Assisted("namespace") private val namespace: String,
+    @Assisted private val namespace: String,
+    activeCluster: ActiveCluster,
     private val resourceRepository: ResourceRepository,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
     @AssistedFactory
     interface Factory {
-        fun create(
-            @Assisted("clusterId") clusterId: String?,
-            @Assisted("namespace") namespace: String,
-        ): NamespaceResourcesViewModel
+        fun create(namespace: String): NamespaceResourcesViewModel
     }
 
+    private val clusterId = activeCluster.state.value.cluster?.id
     private val presentations = ResourceCatalog
         .allWith(CustomResourceCatalog.presentations.value)
         .filter { it.namespaced }

@@ -24,7 +24,6 @@ data class ClusterInfoUiState(
 
 data class HomeUiState(
     val isLoading: Boolean = true,
-    val isConnecting: Boolean = false,
     val isRefreshing: Boolean = false,
     val lastRefreshedAt: Long? = null,
     val clusterConnectionStatus: ClusterConnectionStatus = ClusterConnectionStatus.OFFLINE,
@@ -36,7 +35,6 @@ data class HomeUiState(
     val clusterToDelete: Cluster? = null,
     val clusterInfo: ClusterInfoUiState? = null,
     val errorDialogData: ErrorDialogData? = null,
-    val isOnline: Boolean = true,
     /** Live usage of the active cluster; empty when it cannot be read. */
     val usage: List<UsageStat> = emptyList(),
     val clusterTestStatuses: Map<String, ClusterTestStatus> = emptyMap(),

@@ -9,9 +9,9 @@ import dev.hridaya.kubenexus.domain.model.resource.DataEntry
 import dev.hridaya.kubenexus.domain.model.resource.GenericKind
 import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeExploreRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
+import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -60,7 +60,7 @@ class GenericDetailViewModelTest {
         kind = kind,
         namespace = "default",
         name = "db",
-        clusterRepository = FakeClusterRepository(),
+        activeCluster = activeClusterOf(testDispatcher),
         resourceRepository = resources,
         exploreRepository = explore,
         dispatcherProvider = TestDispatcherProvider(testDispatcher),

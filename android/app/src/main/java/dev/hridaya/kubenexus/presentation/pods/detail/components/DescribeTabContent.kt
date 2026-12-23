@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.model.ContainerDetail
 import dev.hridaya.kubenexus.domain.model.PodConditionDetail
 import dev.hridaya.kubenexus.domain.model.PodDetails
@@ -41,8 +40,6 @@ fun DescribeTabContent(
     bottomInset: Dp = 0.dp,
 ) {
     val details = uiState.podDetails
-    val isConnected =
-        uiState.isOnline && uiState.clusterConnectionStatus == ClusterConnectionStatus.CONNECTED
     when {
         details != null -> LazyColumn(
             contentPadding = PaddingValues(
@@ -60,7 +57,7 @@ fun DescribeTabContent(
                 }
             }
 
-            if (isConnected) {
+            if (uiState.isConnected) {
                 item(key = "metrics") {
                     Box(Modifier.itemMotion()) {
                         PodMetricsSection(
@@ -79,7 +76,7 @@ fun DescribeTabContent(
                         title = "Init Containers (${details.initContainers.size})",
                         containers = details.initContainers,
                         isInit = true,
-                        isConnected = isConnected,
+                        isConnected = uiState.isConnected,
                         onNavigateToLogs = onNavigateToLogs,
                         onNavigateToTerminal = onNavigateToTerminal,
                         modifier = Modifier.itemMotion(),
@@ -92,7 +89,7 @@ fun DescribeTabContent(
                     title = "Containers (${details.containers.size})",
                     containers = details.containers,
                     isInit = false,
-                    isConnected = isConnected,
+                    isConnected = uiState.isConnected,
                     onNavigateToLogs = onNavigateToLogs,
                     onNavigateToTerminal = onNavigateToTerminal,
                     modifier = Modifier.itemMotion(),

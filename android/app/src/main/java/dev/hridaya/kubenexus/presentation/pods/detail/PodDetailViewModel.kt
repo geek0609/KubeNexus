@@ -9,16 +9,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
+import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.model.LogPasteProvider
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import dev.hridaya.kubenexus.domain.repository.PodRepository
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
-import dev.hridaya.kubenexus.presentation.common.NO_ACTIVE_CLUSTER_MESSAGE
-import dev.hridaya.kubenexus.presentation.common.toConnectionStatus
 import dev.hridaya.kubenexus.presentation.pods.components.terminal.GhosttyTerminalEngine
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -49,7 +46,7 @@ private const val METRICS_MAX_BACKOFF_MS = 160_000L
 class PodDetailViewModel @AssistedInject constructor(
     @Assisted("podName") private val podName: String,
     @Assisted("namespace") private val namespace: String,
-    private val clusterRepository: ClusterRepository,
+    private val activeCluster: ActiveCluster,
     private val resourceRepository: ResourceRepository,
     private val podRepository: PodRepository,
     private val deleteResource: DeleteResourceUseCase,
@@ -79,10 +76,9 @@ class PodDetailViewModel @AssistedInject constructor(
     private val _effects = Channel<PodDetailUiEffect>(Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
 
-    private var activeClusterId: String? = null
+    private val activeClusterId get() = activeCluster.state.value.cluster?.id
     private var streamJob: Job? = null
     private var logsJob: Job? = null
-    private var clusterJob: Job? = null
     private var describeJob: Job? = null
     private var metricsJob: Job? = null
 
@@ -107,7 +103,8 @@ class PodDetailViewModel @AssistedInject constructor(
         }
         terminalEngine.initialize()
         observeNetwork()
-        loadClusterAndDescribe()
+        observeClusterStatus()
+        fetchDescribe()
     }
 
     /**
@@ -215,36 +212,12 @@ class PodDetailViewModel @AssistedInject constructor(
         }
     }
 
-    private fun loadClusterAndDescribe() {
-        if (clusterJob?.isActive == true) return
-        clusterJob = viewModelScope.launch(dispatcherProvider.main) {
-            clusterRepository.getActiveClusterStream().collect { cluster ->
-                activeClusterId = cluster?.id
-                _uiState.update { it.copy(clusterId = cluster?.id) }
-                if (cluster != null) {
-                    checkClusterHealth(cluster.id)
-                    fetchDescribe()
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            clusterConnectionStatus = ClusterConnectionStatus.OFFLINE,
-                            errorMessage = NO_ACTIVE_CLUSTER_MESSAGE,
-                        )
-                    }
-                }
+    private fun observeClusterStatus() {
+        activeCluster.recheck()
+        viewModelScope.launch(dispatcherProvider.main) {
+            activeCluster.state.collect { active ->
+                _uiState.update { it.copy(clusterConnectionStatus = active.status) }
             }
-        }
-    }
-
-    private fun checkClusterHealth(clusterId: String) {
-        if (!_uiState.value.isOnline) {
-            _uiState.update { it.copy(clusterConnectionStatus = ClusterConnectionStatus.DISCONNECTED) }
-            return
-        }
-        viewModelScope.launch(dispatcherProvider.io) {
-            val status = clusterRepository.checkClusterHealth(clusterId).toConnectionStatus()
-            _uiState.update { it.copy(clusterConnectionStatus = status) }
         }
     }
 
@@ -254,14 +227,7 @@ class PodDetailViewModel @AssistedInject constructor(
                 _uiState.update { it.copy(metricsRange = action.range) }
             }
 
-            is PodDetailUiAction.RefreshDescribe -> {
-                if (activeClusterId == null) {
-                    _uiState.update { it.copy(isRefreshing = false) }
-                    loadClusterAndDescribe()
-                } else {
-                    fetchDescribe(isRefresh = true)
-                }
-            }
+            is PodDetailUiAction.RefreshDescribe -> fetchDescribe(isRefresh = true)
 
             is PodDetailUiAction.SelectTab -> {
                 _uiState.update { it.copy(selectedTab = action.tab) }
@@ -347,17 +313,6 @@ class PodDetailViewModel @AssistedInject constructor(
     }
 
     private fun fetchDescribe(isRefresh: Boolean = false) {
-        val cid = activeClusterId
-        if (cid == null) {
-            _uiState.update {
-                it.copy(
-                    isLoading = false,
-                    isRefreshing = false,
-                    errorMessage = NO_ACTIVE_CLUSTER_MESSAGE,
-                )
-            }
-            return
-        }
         _uiState.update {
             if (isRefresh) {
                 it.copy(isRefreshing = true, errorMessage = null)
@@ -372,7 +327,8 @@ class PodDetailViewModel @AssistedInject constructor(
 
         describeJob?.cancel()
         describeJob = viewModelScope.launch(dispatcherProvider.main) {
-            when (val result = resourceRepository.describe(cid, ResourceKinds.Pods, namespace, podName)) {
+            when (val result =
+                resourceRepository.describe(activeCluster.id(), ResourceKinds.Pods, namespace, podName)) {
                 is Result.Success -> {
                     val details = result.data
                     val defaultContainer = details.containers.firstOrNull()?.name

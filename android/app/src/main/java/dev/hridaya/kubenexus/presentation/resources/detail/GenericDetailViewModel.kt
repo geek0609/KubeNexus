@@ -8,18 +8,17 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
 import dev.hridaya.kubenexus.domain.model.resource.GenericObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
 import dev.hridaya.kubenexus.domain.model.resource.podIntermediates
-import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import dev.hridaya.kubenexus.domain.repository.ExploreRepository
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -34,7 +33,7 @@ class GenericDetailViewModel @AssistedInject constructor(
     @Assisted private val kind: ResourceKind<GenericObjectSummary, GenericObjectDetails>,
     @Assisted("namespace") private val namespace: String,
     @Assisted("name") private val name: String,
-    private val clusterRepository: ClusterRepository,
+    private val activeCluster: ActiveCluster,
     private val resourceRepository: ResourceRepository,
     private val exploreRepository: ExploreRepository,
     private val dispatcherProvider: DispatcherProvider,
@@ -80,7 +79,7 @@ class GenericDetailViewModel @AssistedInject constructor(
     private fun loadEvents() {
         eventsJob?.cancel()
         eventsJob = viewModelScope.launch(dispatcherProvider.main) {
-            val result = resourceRepository.events(activeClusterId(), kind.type, namespace, name)
+            val result = resourceRepository.events(activeCluster.id(), kind.type, namespace, name)
             _uiState.update { it.copy(events = result) }
         }
     }
@@ -88,12 +87,10 @@ class GenericDetailViewModel @AssistedInject constructor(
     private fun loadPods() {
         podsJob?.cancel()
         podsJob = viewModelScope.launch(dispatcherProvider.main) {
-            val result = resourceRepository.relatedPods(activeClusterId(), kind.type, namespace, name)
+            val result = resourceRepository.relatedPods(activeCluster.id(), kind.type, namespace, name)
             _uiState.update { it.copy(pods = result) }
         }
     }
-
-    private suspend fun activeClusterId() = clusterRepository.getActiveClusterStream().firstOrNull()?.id
 
     private fun load() {
         _uiState.update {
@@ -105,7 +102,7 @@ class GenericDetailViewModel @AssistedInject constructor(
         }
         loadJob?.cancel()
         loadJob = viewModelScope.launch(dispatcherProvider.main) {
-            val clusterId = clusterRepository.getActiveClusterStream().firstOrNull()?.id
+            val clusterId = activeCluster.id()
             when (val result = resourceRepository.describe(clusterId, kind, namespace, name)) {
                 is Result.Success -> {
                     _uiState.update {

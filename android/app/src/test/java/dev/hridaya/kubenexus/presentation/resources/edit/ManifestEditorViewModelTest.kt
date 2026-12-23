@@ -6,6 +6,7 @@ import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.model.resource.EditableManifest
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
+import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -54,9 +55,9 @@ class ManifestEditorViewModelTest {
         }
         return ManifestEditorViewModel(
             kind = ResourceKinds.Jobs,
-            clusterId = "c",
             namespace = "ns",
             name = "j",
+            activeCluster = activeClusterOf(dispatcher),
             resourceRepository = repository,
             dispatcherProvider = TestDispatcherProvider(dispatcher),
         )

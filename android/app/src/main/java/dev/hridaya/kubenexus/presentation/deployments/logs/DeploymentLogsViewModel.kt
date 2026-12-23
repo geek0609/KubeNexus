@@ -8,17 +8,15 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
-import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.model.LogPasteProvider
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import dev.hridaya.kubenexus.domain.repository.PodRepository
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.ListResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
-import dev.hridaya.kubenexus.presentation.common.NO_ACTIVE_CLUSTER_MESSAGE
 import dev.hridaya.kubenexus.presentation.pods.detail.LOG_BATCH_WINDOW_MS
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailViewModel.Companion.MAX_LOG_LINES
 import dev.hridaya.kubenexus.presentation.pods.detail.appendCapped
@@ -33,7 +31,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onCompletion
@@ -71,7 +68,7 @@ private data class LogSource(val podName: String, val container: String?, val ta
 class DeploymentLogsViewModel @AssistedInject constructor(
     @Assisted("deploymentName") private val deploymentName: String,
     @Assisted("namespace") private val namespace: String,
-    private val clusterRepository: ClusterRepository,
+    private val activeCluster: ActiveCluster,
     private val resourceRepository: ResourceRepository,
     private val listResources: ListResourcesUseCase,
     private val podRepository: PodRepository,
@@ -128,7 +125,7 @@ class DeploymentLogsViewModel @AssistedInject constructor(
         logsJob?.cancel()
         _uiState.update { it.copy(isLoading = true, isStreaming = false) }
         logsJob = viewModelScope.launch(dispatcherProvider.main) {
-            val clusterId = clusterRepository.getActiveClusterStream().firstOrNull()?.id
+            val clusterId = activeCluster.id()
             val lines = when (val sources = findSources(clusterId)) {
                 is Result.Success -> readAll(clusterId, sources.data, all)
                 is Result.Error -> listOf("Error fetching logs: ${sources.error.message}")
@@ -150,7 +147,7 @@ class DeploymentLogsViewModel @AssistedInject constructor(
             )
         }
         logsJob = viewModelScope.launch(dispatcherProvider.main) {
-            val clusterId = clusterRepository.getActiveClusterStream().firstOrNull()?.id
+            val clusterId = activeCluster.id()
             when (val sources = findSources(clusterId)) {
                 is Result.Success -> {
                     if (sources.data.isEmpty()) append(listOf(NO_PODS_MESSAGE))
@@ -203,7 +200,6 @@ class DeploymentLogsViewModel @AssistedInject constructor(
 
     /** Looked up for every fetch and stream, because a rollout replaces the pods. */
     private suspend fun findSources(clusterId: String?): Result<List<LogSource>> {
-        if (clusterId == null) return Result.Error(AppError.NotFound(NO_ACTIVE_CLUSTER_MESSAGE))
         val details = when (
             val result =
                 resourceRepository.describe(clusterId, ResourceKinds.Deployments, namespace, deploymentName)

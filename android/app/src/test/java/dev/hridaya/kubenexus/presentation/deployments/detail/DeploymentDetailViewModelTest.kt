@@ -13,6 +13,7 @@ import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeDeploymentRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
+import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.ListResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.RestartDeploymentUseCase
@@ -103,7 +104,7 @@ class DeploymentDetailViewModelTest {
         return DeploymentDetailViewModel(
             deploymentName = "nginx",
             namespace = "default",
-            clusterRepository = fakeClusterRepository,
+            activeCluster = activeClusterOf(testDispatcher, fakeClusterRepository),
             resourceRepository = resources,
             listResources = ListResourcesUseCase(resources),
             deleteResource = DeleteResourceUseCase(resources),

@@ -9,12 +9,13 @@ import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.domain.model.ServiceSummary
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.testing.FakeNamespaceRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
+import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.kinds.ServicesPresentation
 import dev.hridaya.kubenexus.presentation.testing.FakeNamespaceFilterRepository
-import dev.hridaya.kubenexus.presentation.testing.FakeNamespaceRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,6 +46,7 @@ class ResourceListViewModelTest {
     private val namespaces = FakeNamespaceRepository(names = listOf("team-a", "team-b"))
     private val network = FakeNetworkMonitor()
     private val filter = FakeNamespaceFilterRepository()
+    private val activeCluster = activeClusterOf(testDispatcher)
     private var syncsOnOpen = emptyList<FakeResourceRepository.SyncCall>()
 
     @Before
@@ -66,10 +68,10 @@ class ResourceListViewModelTest {
         block: suspend TestScope.(ResourceListViewModel) -> Unit,
     ) = runTest(testDispatcher) {
         if (cached.isNotEmpty()) resources.givenCached(ResourceKinds.Services, cached)
+        initialNamespace?.let { filter.select(CLUSTER, setOf(it)) }
         val viewModel = ResourceListViewModel(
             presentation = ServicesPresentation,
-            clusterId = CLUSTER,
-            initialNamespace = initialNamespace,
+            activeCluster = activeCluster,
             resourceRepository = resources,
             namespaceRepository = namespaces,
             namespaceFilterRepository = filter,
@@ -338,8 +340,7 @@ class ResourceListViewModelTest {
             filter.select(CLUSTER, setOf("team-a", "team-b"))
             val viewModel = ResourceListViewModel(
                 presentation = ResourceCatalog.of(ResourceKinds.Namespaces.type.key),
-                clusterId = CLUSTER,
-                initialNamespace = "team-a",
+                activeCluster = activeCluster,
                 resourceRepository = resources,
                 namespaceRepository = namespaces,
                 namespaceFilterRepository = filter,

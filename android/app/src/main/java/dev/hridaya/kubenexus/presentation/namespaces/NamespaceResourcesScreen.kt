@@ -58,14 +58,13 @@ import dev.hridaya.kubenexus.ui.theme.appBarColors
 @Composable
 fun NamespaceResourcesDestination(
     screen: Screen.NamespaceResources,
-    clusterId: String?,
     onNavigateBack: () -> Unit,
     onOpen: (Screen) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: NamespaceResourcesViewModel = hiltViewModel(
         creationCallback = { factory: NamespaceResourcesViewModel.Factory ->
-            factory.create(clusterId, screen.name)
+            factory.create(screen.name)
         },
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()

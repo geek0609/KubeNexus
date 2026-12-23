@@ -9,15 +9,14 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import dev.hridaya.kubenexus.presentation.common.onReconnected
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -29,7 +28,7 @@ import kotlinx.coroutines.launch
 class ServiceDetailViewModel @AssistedInject constructor(
     @Assisted("serviceName") val serviceName: String,
     @Assisted("namespace") val namespace: String,
-    private val clusterRepository: ClusterRepository,
+    private val activeCluster: ActiveCluster,
     private val resourceRepository: ResourceRepository,
     private val networkMonitor: NetworkMonitor,
     private val dispatcherProvider: DispatcherProvider,
@@ -82,7 +81,7 @@ class ServiceDetailViewModel @AssistedInject constructor(
     private fun loadEvents() {
         eventsJob?.cancel()
         eventsJob = viewModelScope.launch(dispatcherProvider.main) {
-            val clusterId = clusterRepository.getActiveClusterStream().firstOrNull()?.id
+            val clusterId = activeCluster.id()
             val result = resourceRepository.events(clusterId, ResourceKinds.Services.type, namespace, serviceName)
             _uiState.update { it.copy(events = result) }
         }
@@ -91,7 +90,7 @@ class ServiceDetailViewModel @AssistedInject constructor(
     private fun loadPods() {
         podsJob?.cancel()
         podsJob = viewModelScope.launch(dispatcherProvider.main) {
-            val clusterId = clusterRepository.getActiveClusterStream().firstOrNull()?.id
+            val clusterId = activeCluster.id()
             val result =
                 resourceRepository.relatedPods(clusterId, ResourceKinds.Services.type, namespace, serviceName)
             _uiState.update { it.copy(pods = result) }
@@ -112,7 +111,7 @@ class ServiceDetailViewModel @AssistedInject constructor(
         val dispatcher = dispatcherProvider.main
         loadJob?.cancel()
         loadJob = viewModelScope.launch(dispatcher) {
-            val clusterId = clusterRepository.getActiveClusterStream().firstOrNull()?.id
+            val clusterId = activeCluster.id()
 
             when (val result =
                 resourceRepository.describe(clusterId, ResourceKinds.Services, namespace, serviceName)) {

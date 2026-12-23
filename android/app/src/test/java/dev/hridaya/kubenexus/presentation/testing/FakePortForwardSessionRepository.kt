@@ -14,7 +14,7 @@ class FakePortForwardSessionRepository : PortForwardSessionRepository {
     override val sessions = MutableStateFlow<List<ActivePortForwardSession>>(emptyList())
 
     override suspend fun start(
-        clusterId: String,
+        clusterId: String?,
         namespace: String,
         serviceName: String,
         localPort: Int,
