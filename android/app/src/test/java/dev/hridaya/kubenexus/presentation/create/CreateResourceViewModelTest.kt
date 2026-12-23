@@ -1,0 +1,229 @@
+package dev.hridaya.kubenexus.presentation.create
+
+import androidx.lifecycle.viewModelScope
+import dev.hridaya.kubenexus.core.common.result.AppError
+import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
+import dev.hridaya.kubenexus.domain.create.CreateDraft
+import dev.hridaya.kubenexus.domain.create.PodDraft
+import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
+import dev.hridaya.kubenexus.domain.testing.FakeNamespaceRepository
+import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
+import dev.hridaya.kubenexus.domain.testing.activeClusterOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class CreateResourceViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+    private val cluster = FakeClusterRepository.DEFAULT_CLUSTER
+    private val resources = FakeResourceRepository()
+    private val namespaces = FakeNamespaceRepository(listOf("default", "team-a"))
+    private val activeCluster =
+        activeClusterOf(testDispatcher, resources = resources, namespaces = namespaces)
+
+    private val filledIn = PodDraft(name = "web-app", namespace = "team-a", image = "nginx:1.27")
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun flowTest(
+        draft: CreateDraft = PodDraft(),
+        block: suspend TestScope.(CreateResourceViewModel) -> Unit,
+    ) = runTest(testDispatcher) {
+        val viewModel = CreateResourceViewModel(
+            blank = PodDraft(),
+            activeCluster = activeCluster,
+            namespaceRepository = namespaces,
+            resourceRepository = resources,
+            dispatcherProvider = TestDispatcherProvider(testDispatcher),
+        )
+        if (draft != PodDraft()) viewModel.onAction(CreateResourceUiAction.DraftChanged(draft))
+        advanceUntilIdle()
+        block(viewModel)
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `the form starts empty and names the cluster and its namespaces`() = flowTest { viewModel ->
+        val state = viewModel.uiState.value
+
+        assertEquals(PodDraft(namespace = "default"), state.draft)
+        assertEquals(cluster.name, state.clusterName)
+        assertEquals(listOf("default", "team-a"), state.namespaces)
+        assertEquals(CreateStep.FORM, state.step)
+        assertTrue(state.fieldErrors.isEmpty())
+    }
+
+    @Test
+    fun `empty fields are reported from the first preview on`() = flowTest { viewModel ->
+        viewModel.onAction(CreateResourceUiAction.PreviewSubmitted)
+
+        assertEquals(setOf("name", "image"), viewModel.uiState.value.fieldErrors.keys)
+        assertEquals("Fix the highlighted fields to continue", viewModel.uiState.value.errorMessage)
+        assertEquals(CreateStep.FORM, viewModel.uiState.value.step)
+
+        viewModel.onAction(CreateResourceUiAction.DraftChanged(PodDraft(name = "web-app")))
+        assertEquals(setOf("image"), viewModel.uiState.value.fieldErrors.keys)
+    }
+
+    @Test
+    fun `what was typed is checked at once and kept while it is wrong`() {
+        val invalid = PodDraft(name = "Invalid_Name", image = "my image", containerPort = "abc")
+        flowTest(invalid) { viewModel ->
+            assertEquals(invalid, viewModel.uiState.value.draft)
+            assertEquals(
+                setOf("name", "image", "containerPort"),
+                viewModel.uiState.value.fieldErrors.keys,
+            )
+
+            viewModel.onAction(CreateResourceUiAction.PreviewSubmitted)
+            assertEquals(CreateStep.FORM, viewModel.uiState.value.step)
+
+            viewModel.onAction(CreateResourceUiAction.DraftChanged(filledIn))
+            assertTrue(viewModel.uiState.value.fieldErrors.isEmpty())
+        }
+    }
+
+    @Test
+    fun `the reviewed text is applied exactly as it was edited`() = flowTest(filledIn) { viewModel ->
+        viewModel.onAction(CreateResourceUiAction.PreviewSubmitted)
+        assertEquals(CreateStep.REVIEW, viewModel.uiState.value.step)
+        assertEquals(filledIn.manifest(), viewModel.uiState.value.reviewedYaml)
+
+        val edited = filledIn.manifest() + "# tuned by hand"
+        viewModel.onAction(CreateResourceUiAction.ReviewedYamlChanged(edited))
+        viewModel.onAction(CreateResourceUiAction.ApplySubmitted)
+        viewModel.onAction(CreateResourceUiAction.ApplySubmitted)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(FakeResourceRepository.CreateCall(cluster.id, edited)),
+            resources.createCalls,
+        )
+        assertEquals(
+            CreateResourceUiEffect.Created("Pod 'web-app' created"),
+            viewModel.effects.first(),
+        )
+    }
+
+    @Test
+    fun `closing the flow does not stop the refresh that follows`() = flowTest(filledIn) { viewModel ->
+        launch {
+            viewModel.effects.first()
+            viewModel.viewModelScope.cancel()
+        }
+        viewModel.onAction(CreateResourceUiAction.PreviewSubmitted)
+        viewModel.onAction(CreateResourceUiAction.ApplySubmitted)
+        advanceUntilIdle()
+
+        assertEquals(listOf<Any>(ResourceKinds.Pods), resources.syncCalls.map { it.kind })
+    }
+
+    @Test
+    fun `an emptied manifest is not applied`() = flowTest(filledIn) { viewModel ->
+        viewModel.onAction(CreateResourceUiAction.PreviewSubmitted)
+        viewModel.onAction(CreateResourceUiAction.ReviewedYamlChanged("   \n  "))
+        viewModel.onAction(CreateResourceUiAction.ApplySubmitted)
+        advanceUntilIdle()
+
+        assertTrue(resources.createCalls.isEmpty())
+        assertFalse(viewModel.uiState.value.isSubmitting)
+    }
+
+    @Test
+    fun `a failed apply keeps everything for another try`() = flowTest(filledIn) { viewModel ->
+        resources.createResult = Result.Error(AppError.Forbidden("pods is forbidden"))
+        viewModel.onAction(CreateResourceUiAction.PreviewSubmitted)
+        val edited = filledIn.manifest() + "# keep this edit"
+        viewModel.onAction(CreateResourceUiAction.ReviewedYamlChanged(edited))
+        viewModel.onAction(CreateResourceUiAction.ApplySubmitted)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals("pods is forbidden", state.errorMessage)
+        assertEquals(CreateStep.REVIEW, state.step)
+        assertEquals(edited, state.reviewedYaml)
+        assertEquals(filledIn, state.draft)
+        assertFalse(state.isSubmitting)
+
+        viewModel.onAction(CreateResourceUiAction.BackToFormClicked)
+        assertEquals(CreateStep.FORM, viewModel.uiState.value.step)
+        assertNull(viewModel.uiState.value.errorMessage)
+    }
+
+    @Test
+    fun `a new namespace's name is checked while it is typed`() = flowTest { viewModel ->
+        fun errorOf(name: String): String? {
+            viewModel.onAction(CreateResourceUiAction.NewNamespaceNameChanged(name))
+            return viewModel.uiState.value.newNamespace?.error
+        }
+        viewModel.onAction(CreateResourceUiAction.CreateNamespaceClicked)
+
+        listOf("Team_A", "-leading").forEach { assertNotNull(it, errorOf(it)) }
+        assertEquals("Must be 63 characters or fewer", errorOf("a".repeat(64)))
+        assertNull(errorOf("team-b"))
+    }
+
+    @Test
+    fun `a new namespace is offered and chosen`() = flowTest(filledIn) { viewModel ->
+        viewModel.onAction(CreateResourceUiAction.CreateNamespaceClicked)
+        viewModel.onAction(CreateResourceUiAction.NewNamespaceNameChanged("team-b"))
+        viewModel.onAction(CreateResourceUiAction.CreateNamespaceSubmitted)
+        viewModel.onAction(CreateResourceUiAction.DismissCreateNamespaceClicked)
+        assertNotNull(viewModel.uiState.value.newNamespace)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertNull(state.newNamespace)
+        assertEquals(listOf("default", "team-a", "team-b"), state.namespaces)
+        assertEquals(filledIn.copy(namespace = "team-b"), state.draft)
+        assertEquals(
+            CreateResourceUiEffect.NamespaceCreated("Namespace created"),
+            viewModel.effects.first(),
+        )
+        assertEquals(listOf(cluster.id to "team-b"), namespaces.created)
+    }
+
+    @Test
+    fun `a refused namespace keeps the dialog and says why`() = flowTest(filledIn) { viewModel ->
+        namespaces.createResult = Result.Error(AppError.Conflict("already exists"))
+        viewModel.onAction(CreateResourceUiAction.CreateNamespaceClicked)
+        viewModel.onAction(CreateResourceUiAction.NewNamespaceNameChanged("team-b"))
+        viewModel.onAction(CreateResourceUiAction.CreateNamespaceSubmitted)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(NewNamespaceUiState("team-b", error = "already exists"), state.newNamespace)
+        assertEquals(filledIn, state.draft)
+
+        viewModel.onAction(CreateResourceUiAction.DismissCreateNamespaceClicked)
+        assertNull(viewModel.uiState.value.newNamespace)
+    }
+}

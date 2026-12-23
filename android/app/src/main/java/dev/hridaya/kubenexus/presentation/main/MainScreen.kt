@@ -267,7 +267,6 @@ fun MainScreen(
                         ClustersLoadedGate(clustersLoaded) {
                             CreateResourceDestination(
                                 screen = screen,
-                                homeViewModel = homeViewModel,
                                 onDismiss = goBack,
                                 modifier = Modifier.fillMaxSize(),
                             )
@@ -279,7 +278,6 @@ fun MainScreen(
                             EditResourceDestination(
                                 screen = screen,
                                 customResources = customResources,
-                                homeViewModel = homeViewModel,
                                 onDismiss = goBack,
                                 modifier = Modifier.fillMaxSize(),
                             )

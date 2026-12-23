@@ -65,7 +65,6 @@ class HomeViewModelTest {
                 network,
             ),
             clusterRepository = fakeClusterRepository,
-            namespaceRepository = namespaces,
             resourceRepository = resources,
             customResourceCatalog = customResourceCatalogOf(testDispatcher),
             dispatcherProvider = testDispatcherProvider,

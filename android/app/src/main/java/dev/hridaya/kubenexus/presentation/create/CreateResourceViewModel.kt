@@ -1,0 +1,168 @@
+package dev.hridaya.kubenexus.presentation.create
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
+import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
+import dev.hridaya.kubenexus.domain.create.CreateDraft
+import dev.hridaya.kubenexus.domain.repository.NamespaceRepository
+import dev.hridaya.kubenexus.domain.repository.ResourceRepository
+import dev.hridaya.kubenexus.presentation.common.NamespaceNameValidator
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * Creates one object in the active cluster: fill in the form that [blank] starts, review its
+ * manifest, then apply exactly that text.
+ */
+@HiltViewModel(assistedFactory = CreateResourceViewModel.Factory::class)
+class CreateResourceViewModel @AssistedInject constructor(
+    @Assisted blank: CreateDraft,
+    private val activeCluster: ActiveCluster,
+    private val namespaceRepository: NamespaceRepository,
+    private val resourceRepository: ResourceRepository,
+    private val dispatcherProvider: DispatcherProvider,
+) : ViewModel() {
+
+    @AssistedFactory
+    interface Factory {
+        fun create(blank: CreateDraft): CreateResourceViewModel
+    }
+
+    private val cluster = activeCluster.state.value.cluster
+
+    private val _uiState =
+        MutableStateFlow(CreateResourceUiState(draft = blank, clusterName = cluster?.name))
+    val uiState: StateFlow<CreateResourceUiState> = _uiState.asStateFlow()
+
+    private val _effects = Channel<CreateResourceUiEffect>(Channel.BUFFERED)
+    val effects: Flow<CreateResourceUiEffect> = _effects.receiveAsFlow()
+
+    init {
+        viewModelScope.launch(dispatcherProvider.main) {
+            namespaceRepository.observeNames(cluster?.id).collect { names ->
+                _uiState.update { it.copy(namespaces = names) }
+            }
+        }
+    }
+
+    fun onAction(action: CreateResourceUiAction) {
+        when (action) {
+            is CreateResourceUiAction.DraftChanged -> _uiState.update { it.with(action.draft) }
+            CreateResourceUiAction.PreviewSubmitted -> preview()
+            CreateResourceUiAction.BackToFormClicked -> _uiState.update {
+                it.copy(step = CreateStep.FORM, errorMessage = null)
+            }
+
+            is CreateResourceUiAction.ReviewedYamlChanged -> _uiState.update {
+                it.copy(reviewedYaml = action.value)
+            }
+
+            CreateResourceUiAction.ApplySubmitted -> applyReviewedYaml()
+            CreateResourceUiAction.DismissError -> _uiState.update { it.copy(errorMessage = null) }
+            CreateResourceUiAction.CreateNamespaceClicked -> _uiState.update {
+                it.copy(newNamespace = NewNamespaceUiState())
+            }
+
+            is CreateResourceUiAction.NewNamespaceNameChanged -> updateNewNamespace {
+                it.copy(name = action.value, error = NamespaceNameValidator.errorFor(action.value))
+            }
+
+            CreateResourceUiAction.CreateNamespaceSubmitted -> createNamespace()
+            CreateResourceUiAction.DismissCreateNamespaceClicked -> updateNewNamespace { dialog ->
+                dialog.takeIf { it.isCreating }
+            }
+        }
+    }
+
+    /** Every edit checks the whole draft, so errors clear as the user types. */
+    private fun CreateResourceUiState.with(draft: CreateDraft) =
+        copy(draft = draft, fieldErrors = draft.validate(requireAll = hasSubmitted))
+
+    private fun updateNewNamespace(change: (NewNamespaceUiState) -> NewNamespaceUiState?) =
+        _uiState.update { it.copy(newNamespace = it.newNamespace?.let(change)) }
+
+    private fun preview() = _uiState.update {
+        val errors = it.draft.validate()
+        if (errors.isEmpty()) {
+            it.copy(
+                step = CreateStep.REVIEW,
+                reviewedYaml = it.draft.manifest(),
+                errorMessage = null,
+            )
+        } else {
+            it.copy(
+                hasSubmitted = true,
+                fieldErrors = errors,
+                errorMessage = "Fix the highlighted fields to continue",
+            )
+        }
+    }
+
+    /** On failure the review step, the edited YAML and the form are kept for another try. */
+    private fun applyReviewedYaml() {
+        val state = _uiState.value
+        if (state.isSubmitting || state.reviewedYaml.isBlank()) return
+
+        _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+        viewModelScope.launch(dispatcherProvider.main) {
+            val kind = state.draft.kind
+            when (val result = resourceRepository.create(cluster?.id, state.reviewedYaml)) {
+                is Result.Success -> {
+                    val message = "$kind '${state.draft.name}' created"
+                    _effects.send(CreateResourceUiEffect.Created(message))
+                    activeCluster.refresh()
+                }
+
+                is Result.Error -> _uiState.update {
+                    it.copy(
+                        isSubmitting = false,
+                        errorMessage = result.error.message
+                            .ifBlank { "Couldn't create the ${kind.lowercase()}." },
+                    )
+                }
+            }
+        }
+    }
+
+    private fun createNamespace() {
+        val dialog = _uiState.value.newNamespace ?: return
+        if (dialog.isCreating) return
+        val name = dialog.name.trim()
+        val error = NamespaceNameValidator.errorFor(name)
+        updateNewNamespace { it.copy(isCreating = error == null, error = error) }
+        if (error != null) return
+
+        viewModelScope.launch(dispatcherProvider.main) {
+            when (val result = namespaceRepository.create(cluster?.id, name)) {
+                is Result.Success -> {
+                    _uiState.update {
+                        it.with(it.draft.inNamespace(name)).copy(
+                            newNamespace = null,
+                            namespaces = (it.namespaces + name).distinct(),
+                        )
+                    }
+                    _effects.send(CreateResourceUiEffect.NamespaceCreated("Namespace created"))
+                }
+
+                is Result.Error -> updateNewNamespace {
+                    it.copy(
+                        isCreating = false,
+                        error = result.error.message.ifBlank { "Couldn't create that namespace." },
+                    )
+                }
+            }
+        }
+    }
+}

@@ -7,7 +7,9 @@ import dev.hridaya.kubenexus.domain.model.resource.DataEntry
 import dev.hridaya.kubenexus.domain.model.resource.GenericKind
 import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.testing.FakeNamespaceRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
+import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import dev.hridaya.kubenexus.domain.usecase.CreateDataObjectUseCase
 import dev.hridaya.kubenexus.domain.usecase.UpdateDataObjectUseCase
 import dev.hridaya.kubenexus.presentation.common.FieldChange
@@ -33,6 +35,7 @@ class DataObjectEditorViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private val resources = FakeResourceRepository()
+    private val activeCluster = activeClusterOf(testDispatcher)
 
     private val existing = GenericObjectDetails(
         name = "app",
@@ -61,10 +64,10 @@ class DataObjectEditorViewModelTest {
     private fun createViewModel(kind: GenericKind, editName: String? = null) =
         DataObjectEditorViewModel(
             kind = kind,
-            clusterId = "c-1",
-            initialNamespace = "prod",
-            availableNamespaces = listOf("default", "prod", "All Namespaces"),
+            editNamespace = editName?.let { "prod" },
             editName = editName,
+            activeCluster = activeCluster,
+            namespaceRepository = FakeNamespaceRepository(listOf("default", "prod")),
             resourceRepository = resources,
             createDataObject = CreateDataObjectUseCase(resources),
             updateDataObject = UpdateDataObjectUseCase(resources),
@@ -72,10 +75,12 @@ class DataObjectEditorViewModelTest {
         )
 
     @Test
-    fun `a new object starts with one empty row in the chosen namespace`() {
-        val state = createViewModel(ResourceKinds.ConfigMaps).uiState.value
+    fun `a new object starts with one empty row in the default namespace`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(ResourceKinds.ConfigMaps)
+        advanceUntilIdle()
+        val state = viewModel.uiState.value
 
-        assertEquals("prod", state.namespace)
+        assertEquals("default", state.namespace)
         assertEquals(listOf("default", "prod"), state.availableNamespaces)
         assertEquals(1, state.entries.size)
         assertFalse(state.isEdit)

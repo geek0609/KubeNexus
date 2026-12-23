@@ -15,9 +15,7 @@ import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.repository.ClusterRepository
-import dev.hridaya.kubenexus.domain.repository.NamespaceRepository
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
-import dev.hridaya.kubenexus.presentation.common.namespaceFilterOptions
 import dev.hridaya.kubenexus.presentation.resources.CustomResourceCatalog
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -34,7 +32,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -47,7 +44,6 @@ import javax.inject.Inject
 class HomeViewModel @Inject constructor(
     private val activeCluster: ActiveCluster,
     private val clusterRepository: ClusterRepository,
-    private val namespaceRepository: NamespaceRepository,
     private val resourceRepository: ResourceRepository,
     customResourceCatalog: CustomResourceCatalog,
     private val dispatcherProvider: DispatcherProvider,
@@ -77,7 +73,6 @@ class HomeViewModel @Inject constructor(
 
     init {
         observeClusters()
-        observeNamespaces()
         observeLastRefresh()
         observeUsage()
     }
@@ -106,14 +101,6 @@ class HomeViewModel @Inject constructor(
                         clusterConnectionStatus = active.status,
                     )
                 }
-            }
-        }
-    }
-
-    private fun observeNamespaces() {
-        viewModelScope.launch(dispatcherProvider.main) {
-            activeClusterId.flatMapLatest(namespaceRepository::observeNames).collect { names ->
-                _uiState.update { it.copy(availableNamespaces = namespaceFilterOptions(names)) }
             }
         }
     }

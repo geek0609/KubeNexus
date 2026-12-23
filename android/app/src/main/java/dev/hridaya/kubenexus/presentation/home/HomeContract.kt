@@ -3,7 +3,6 @@ package dev.hridaya.kubenexus.presentation.home
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.model.ClusterInfo
-import dev.hridaya.kubenexus.presentation.common.ALL_NAMESPACES_FILTER
 
 enum class ClusterTestStatus {
     IDLE,
@@ -29,7 +28,6 @@ data class HomeUiState(
     val clusterConnectionStatus: ClusterConnectionStatus = ClusterConnectionStatus.OFFLINE,
     val clusters: List<Cluster> = emptyList(),
     val activeCluster: Cluster? = null,
-    val availableNamespaces: List<String> = listOf(ALL_NAMESPACES_FILTER),
     val showFabMenu: Boolean = false,
     val editingCluster: Cluster? = null,
     val clusterToDelete: Cluster? = null,

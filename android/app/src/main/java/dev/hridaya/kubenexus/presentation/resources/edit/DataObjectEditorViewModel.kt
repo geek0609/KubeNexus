@@ -8,14 +8,16 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.core.common.util.K8sNames
+import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.model.DataEntryDraft
 import dev.hridaya.kubenexus.domain.model.DataObjectDraft
 import dev.hridaya.kubenexus.domain.model.resource.GenericKind
 import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
+import dev.hridaya.kubenexus.domain.repository.NamespaceRepository
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.CreateDataObjectUseCase
 import dev.hridaya.kubenexus.domain.usecase.UpdateDataObjectUseCase
-import dev.hridaya.kubenexus.presentation.common.ALL_NAMESPACES_FILTER
 import dev.hridaya.kubenexus.presentation.common.diffJson
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,10 +39,10 @@ import kotlinx.serialization.json.JsonPrimitive
 @HiltViewModel(assistedFactory = DataObjectEditorViewModel.Factory::class)
 class DataObjectEditorViewModel @AssistedInject constructor(
     @Assisted private val kind: GenericKind,
-    @Assisted("clusterId") private val clusterId: String?,
-    @Assisted("namespace") initialNamespace: String,
-    @Assisted("availableNamespaces") availableNamespaces: List<String>,
+    @Assisted("namespace") editNamespace: String?,
     @Assisted("name") private val editName: String?,
+    activeCluster: ActiveCluster,
+    private val namespaceRepository: NamespaceRepository,
     private val resourceRepository: ResourceRepository,
     private val createDataObject: CreateDataObjectUseCase,
     private val updateDataObject: UpdateDataObjectUseCase,
@@ -51,13 +53,12 @@ class DataObjectEditorViewModel @AssistedInject constructor(
     interface Factory {
         fun create(
             kind: GenericKind,
-            @Assisted("clusterId") clusterId: String?,
-            @Assisted("namespace") namespace: String,
-            @Assisted("availableNamespaces") availableNamespaces: List<String>,
+            @Assisted("namespace") namespace: String?,
             @Assisted("name") name: String?,
         ): DataObjectEditorViewModel
     }
 
+    private val clusterId = activeCluster.state.value.cluster?.id
     private val isEdit = editName != null
     private var nextId = 0
     private var original: GenericObjectDetails? = null
@@ -68,9 +69,7 @@ class DataObjectEditorViewModel @AssistedInject constructor(
             sensitive = kind.sensitive,
             isEdit = isEdit,
             name = editName.orEmpty(),
-            namespace = initialNamespace.ifBlank { DEFAULT_NAMESPACE },
-            availableNamespaces = availableNamespaces.filter { it.isNotBlank() && it != ALL_NAMESPACES_FILTER }
-                .distinct(),
+            namespace = editNamespace ?: K8sNames.DEFAULT_NAMESPACE,
             type = if (kind.sensitive) DEFAULT_SECRET_TYPE else "",
             entries = if (isEdit) emptyList() else listOf(EntryField(nextId++, "", "")),
             isLoading = isEdit,
@@ -83,7 +82,15 @@ class DataObjectEditorViewModel @AssistedInject constructor(
     val effects = _effects.receiveAsFlow()
 
     init {
-        if (isEdit) load()
+        if (isEdit) load() else observeNamespaces()
+    }
+
+    private fun observeNamespaces() {
+        viewModelScope.launch(dispatcherProvider.main) {
+            namespaceRepository.observeNames(clusterId).collect { names ->
+                _uiState.update { it.copy(availableNamespaces = names) }
+            }
+        }
     }
 
     fun onAction(action: DataObjectEditorUiAction) {
@@ -239,7 +246,6 @@ class DataObjectEditorViewModel @AssistedInject constructor(
     }
 
     private companion object {
-        const val DEFAULT_NAMESPACE = "default"
         const val DEFAULT_SECRET_TYPE = "Opaque"
     }
 }

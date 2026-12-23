@@ -6,6 +6,9 @@ package dev.hridaya.kubenexus.core.common.util
  */
 object K8sNames {
 
+    /** Where namespaced objects go when nothing else is said, as on the API server. */
+    const val DEFAULT_NAMESPACE = "default"
+
     const val MAX_LABEL_LENGTH = 63
 
     /** DNS-1123 label: lowercase alphanumerics and hyphens, no leading/trailing hyphen. */

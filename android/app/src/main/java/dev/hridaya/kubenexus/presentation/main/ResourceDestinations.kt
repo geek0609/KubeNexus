@@ -8,15 +8,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hridaya.kubenexus.domain.create.DeploymentDraft
+import dev.hridaya.kubenexus.domain.create.PodDraft
+import dev.hridaya.kubenexus.domain.create.ServiceDraft
 import dev.hridaya.kubenexus.domain.model.resource.GenericKind
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
+import dev.hridaya.kubenexus.presentation.create.CreateResourceRoute
 import dev.hridaya.kubenexus.presentation.deployments.detail.DeploymentDetailRoute
 import dev.hridaya.kubenexus.presentation.deployments.detail.DeploymentDetailViewModel
 import dev.hridaya.kubenexus.presentation.deployments.logs.DeploymentLogsRoute
 import dev.hridaya.kubenexus.presentation.deployments.logs.DeploymentLogsViewModel
-import dev.hridaya.kubenexus.presentation.home.HomeViewModel
 import dev.hridaya.kubenexus.presentation.navigation.Screen
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailRoute
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailTab
@@ -208,29 +210,13 @@ internal fun ResourceDetailDestination(
 @Composable
 internal fun CreateResourceDestination(
     screen: Screen.CreateResource,
-    homeViewModel: HomeViewModel,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (screen.typeKey) {
-        PODS -> CreatePodOverlay(
-            homeViewModel = homeViewModel,
-            onDismiss = onDismiss,
-            modifier = modifier
-        )
-
-        DEPLOYMENTS -> CreateDeploymentOverlay(
-            homeViewModel = homeViewModel,
-            onDismiss = onDismiss,
-            modifier = modifier
-        )
-
-        SERVICES -> CreateServiceOverlay(
-            homeViewModel = homeViewModel,
-            onDismiss = onDismiss,
-            modifier = modifier
-        )
-
+        PODS -> CreateResourceRoute(PodDraft(), onDismiss, modifier)
+        DEPLOYMENTS -> CreateResourceRoute(DeploymentDraft(), onDismiss, modifier)
+        SERVICES -> CreateResourceRoute(ServiceDraft(), onDismiss, modifier)
         else -> {
             val presentation = ResourceCatalog.of(screen.typeKey) as? GenericPresentation
                 ?: error("No create screen is registered for '${screen.typeKey}'")
@@ -238,7 +224,6 @@ internal fun CreateResourceDestination(
                 kind = presentation.kind,
                 editNamespace = null,
                 editName = null,
-                homeViewModel = homeViewModel,
                 onDismiss = onDismiss,
                 modifier = modifier,
             )
@@ -250,7 +235,6 @@ internal fun CreateResourceDestination(
 internal fun EditResourceDestination(
     screen: Screen.EditResource,
     customResources: List<GenericPresentation>,
-    homeViewModel: HomeViewModel,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -269,7 +253,6 @@ internal fun EditResourceDestination(
             kind = presentation.kind,
             editNamespace = screen.namespace,
             editName = screen.name,
-            homeViewModel = homeViewModel,
             onDismiss = onDismiss,
             modifier = modifier,
         )
@@ -300,21 +283,13 @@ private fun DataObjectEditorDestination(
     kind: GenericKind,
     editNamespace: String?,
     editName: String?,
-    homeViewModel: HomeViewModel,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val messenger = LocalAppMessenger.current
-    val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
     val viewModel: DataObjectEditorViewModel = hiltViewModel(
         creationCallback = { factory: DataObjectEditorViewModel.Factory ->
-            factory.create(
-                kind = kind,
-                clusterId = homeUiState.activeCluster?.id,
-                namespace = editNamespace ?: "default",
-                availableNamespaces = homeUiState.availableNamespaces,
-                name = editName,
-            )
+            factory.create(kind = kind, namespace = editNamespace, name = editName)
         },
     )
     LaunchedEffect(viewModel.effects) {

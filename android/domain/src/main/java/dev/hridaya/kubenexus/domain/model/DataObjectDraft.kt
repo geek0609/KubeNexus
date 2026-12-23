@@ -1,6 +1,7 @@
 package dev.hridaya.kubenexus.domain.model
 
 import dev.hridaya.kubenexus.core.common.util.K8sNames
+import dev.hridaya.kubenexus.domain.common.namespaceError
 
 data class DataEntryDraft(val key: String, val value: String)
 
@@ -29,11 +30,7 @@ data class DataObjectDraft(
                     "Use lowercase letters, numbers, '-' and '.' (up to 253 characters)"
         }
 
-        when {
-            namespace.isBlank() -> errors["namespace"] = "Namespace is required"
-            !K8sNames.isValidDnsLabel(namespace) ->
-                errors["namespace"] = "Use lowercase letters, numbers and '-'"
-        }
+        namespaceError(namespace)?.let { errors["namespace"] = it }
 
         val seen = mutableSetOf<String>()
         entries.forEachIndexed { index, entry ->
