@@ -422,7 +422,9 @@ class PodDetailViewModel @AssistedInject constructor(
                 getPodLogsUseCase(cid, namespace, podName, container, overrideTail)) {
                 is Result.Success -> {
                     logsContainer = container
-                    val lines = result.data.lines().takeLast(MAX_LOG_LINES)
+                    val lines = result.data.lines()
+                        .dropLastWhile { it.isEmpty() }
+                        .takeLast(MAX_LOG_LINES)
                     _uiState.update {
                         it.copy(
                             isLoadingLogs = false,
@@ -433,7 +435,7 @@ class PodDetailViewModel @AssistedInject constructor(
                 }
 
                 is Result.Error -> {
-                    logsContainer = container
+                    logsContainer = null
                     _uiState.update {
                         it.copy(
                             isLoadingLogs = false,

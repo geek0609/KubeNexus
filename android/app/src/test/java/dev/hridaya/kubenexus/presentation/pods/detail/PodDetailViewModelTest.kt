@@ -175,6 +175,35 @@ class PodDetailViewModelTest {
     }
 
     @Test
+    fun `reopening the logs tab after a failed fetch tries again`() = vmTest {
+        idleNow()
+        fakePodRepository.logsResult = Result.Error(AppError.Network("connection reset"))
+        viewModel.onAction(PodDetailUiAction.SelectTab(PodDetailTab.LOGS))
+        idleNow()
+
+        fakePodRepository.logsResult = Result.Success("recovered")
+        viewModel.onAction(PodDetailUiAction.SelectTab(PodDetailTab.TERMINAL))
+        viewModel.onAction(PodDetailUiAction.SelectTab(PodDetailTab.LOGS))
+        idleNow()
+
+        assertEquals(listOf("recovered"), viewModel.uiState.value.logs)
+    }
+
+    @Test
+    fun `log lines keep blank lines inside the output but none after it`() = vmTest {
+        idleNow()
+        fakePodRepository.logsResult = Result.Success("one\n\ntwo\n")
+        viewModel.onAction(PodDetailUiAction.SelectTab(PodDetailTab.LOGS))
+        idleNow()
+        assertEquals(listOf("one", "", "two"), viewModel.uiState.value.logs)
+
+        fakePodRepository.logsResult = Result.Success("")
+        viewModel.onAction(PodDetailUiAction.FetchLogs)
+        idleNow()
+        assertTrue(viewModel.uiState.value.logs.isEmpty())
+    }
+
+    @Test
     fun `switching tab to TERMINAL updates selected tab`() = vmTest {
         idleNow()
 
@@ -549,6 +578,10 @@ class PodDetailViewModelTest {
         }
 
 
+        var logsResult: Result<String> = Result.Success(
+            "Starting service...\nListening on port 8080\nReady to accept connections.",
+        )
+
         override suspend fun getSinglePodMetrics(
             clusterId: String?,
             namespace: String,
@@ -565,9 +598,7 @@ class PodDetailViewModelTest {
         ): Result<String> {
             lastGetPodLogsTail = tailLines
             lastGetPodLogsContainer = containerName
-            return Result.Success(
-                "Starting service...\nListening on port 8080\nReady to accept connections.",
-            )
+            return logsResult
         }
 
         override fun streamPodLogs(
