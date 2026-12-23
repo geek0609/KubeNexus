@@ -1,17 +1,27 @@
 package dev.hridaya.kubenexus.presentation.main
 
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Badge
-import androidx.compose.material3.FadeThroughNavigationTransitions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.presentation.explore.ExploreRoute
@@ -25,6 +35,8 @@ import dev.hridaya.kubenexus.presentation.navigation.Destination
 import dev.hridaya.kubenexus.presentation.navigation.Screen
 import dev.hridaya.kubenexus.presentation.settings.SettingsScreen
 import dev.hridaya.kubenexus.presentation.settings.SettingsViewModel
+import kotlin.math.abs
+import kotlinx.coroutines.flow.drop
 
 @Composable
 internal fun MainTopLevelScaffold(
@@ -39,6 +51,31 @@ internal fun MainTopLevelScaffold(
     modifier: Modifier = Modifier,
 ) {
     val favouritesViewModel: FavouritesViewModel = hiltViewModel()
+
+    val pagerState = rememberPagerState(initialPage = currentDestination.ordinal) {
+        Destination.topLevelDestinations.size
+    }
+    // A swipe is followed by the pager itself. A navigation bar tap fades through instead:
+    // 0 is at rest, -1 and 1 are faded out to either side.
+    val fadeShift = remember { Animatable(0f) }
+    LaunchedEffect(currentDestination) {
+        val page = currentDestination.ordinal
+        if (page != pagerState.currentPage) {
+            val direction = if (page > pagerState.currentPage) 1f else -1f
+            fadeShift.animateTo(-direction, tween(90, easing = FastOutLinearInEasing))
+            pagerState.scrollToPage(page)
+            fadeShift.snapTo(direction)
+        }
+        fadeShift.animateTo(0f, tween(210, easing = LinearOutSlowInEasing))
+    }
+    val selectDestination by rememberUpdatedState(onSelectDestination)
+    LaunchedEffect(pagerState) {
+        // The first value is where the pager already was, not a swipe.
+        snapshotFlow { pagerState.settledPage }.drop(1).collect { page ->
+            homeViewModel.onAction(HomeUiAction.DismissFabMenu)
+            selectDestination(Destination.topLevelDestinations[page])
+        }
+    }
 
     NavigationSuiteScaffold(
         navigationItems = {
@@ -63,12 +100,16 @@ internal fun MainTopLevelScaffold(
         },
         modifier = modifier.fillMaxSize(),
     ) {
-        AnimatedContent(
-            targetState = currentDestination,
-            modifier = Modifier.fillMaxSize(),
-            transitionSpec = { FadeThroughNavigationTransitions.transform() },
-            label = "destination",
-        ) { destination ->
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    alpha = 1f - abs(fadeShift.value)
+                    translationX = fadeShift.value * 30.dp.toPx()
+                },
+        ) { page ->
+            val destination = Destination.topLevelDestinations[page]
             tabStateHolder.SaveableStateProvider(destination.name) {
                 when (destination) {
                     Destination.Home -> {
