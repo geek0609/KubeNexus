@@ -31,11 +31,11 @@ object ServicesPresentation : ResourcePresentation<ServiceSummary> {
         searchTerms = listOf(item.type, item.clusterIP),
     )
 
-    /** Compact one-line breakdown, e.g. "80:8080/TCP, 443/TCP". */
+    /** Compact one-line breakdown, e.g. "80:8080/TCP, 443/TCP, 9090:metrics/TCP". */
     private fun portsSummary(ports: List<ServicePortDetail>): String =
         ports.joinToString(separator = ", ") { port ->
-            val mapping =
-                if (port.targetPort == port.port) "${port.port}" else "${port.port}:${port.targetPort}"
+            val target = port.targetPortName ?: port.targetPort
+            val mapping = if (target == port.port) "${port.port}" else "${port.port}:$target"
             "$mapping/${port.protocol}"
         }
 }

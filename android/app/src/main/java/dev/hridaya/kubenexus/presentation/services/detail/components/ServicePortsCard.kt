@@ -49,7 +49,7 @@ private fun ServicePortRow(port: ServicePortDetail, modifier: Modifier = Modifie
         )
         Text(
             text = buildString {
-                append(port.targetPort)
+                append(port.targetPortName ?: port.targetPort)
                 port.nodePort?.let { nodePort -> append(":$nodePort") }
                 append("/")
                 append(port.protocol.ifBlank { "TCP" })
