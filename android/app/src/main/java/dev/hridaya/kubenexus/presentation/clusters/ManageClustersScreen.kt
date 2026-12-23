@@ -26,7 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.domain.model.Cluster
+import dev.hridaya.kubenexus.domain.clusters.Cluster
 import dev.hridaya.kubenexus.presentation.clusters.components.EmptyClustersView
 import dev.hridaya.kubenexus.presentation.clusters.components.ManageClusterCard
 import dev.hridaya.kubenexus.presentation.common.aboveSnackbar

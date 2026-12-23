@@ -1,6 +1,6 @@
 package dev.hridaya.kubenexus.presentation.pods.detail.components
 
-import dev.hridaya.kubenexus.domain.model.ContainerDetail
+import dev.hridaya.kubenexus.domain.resources.ContainerDetail
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

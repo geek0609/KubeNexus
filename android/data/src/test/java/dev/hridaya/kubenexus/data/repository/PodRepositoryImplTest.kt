@@ -8,8 +8,8 @@ import dev.hridaya.kubenexus.data.nativebridge.FakeKubeNexusNativeBridge
 import dev.hridaya.kubenexus.data.nativebridge.LogStreamHandle
 import dev.hridaya.kubenexus.data.nativebridge.LogStreamListener
 import dev.hridaya.kubenexus.data.testing.InMemoryClusterDao
-import dev.hridaya.kubenexus.domain.model.ContainerRef
-import dev.hridaya.kubenexus.domain.model.PodMetricSample
+import dev.hridaya.kubenexus.domain.pods.ContainerRef
+import dev.hridaya.kubenexus.domain.pods.PodMetricSample
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest

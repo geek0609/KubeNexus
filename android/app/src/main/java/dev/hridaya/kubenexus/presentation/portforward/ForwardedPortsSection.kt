@@ -3,7 +3,7 @@ package dev.hridaya.kubenexus.presentation.portforward
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
+import dev.hridaya.kubenexus.domain.portforward.ActivePortForwardSession
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
 import dev.hridaya.kubenexus.presentation.portforward.sessions.PortForwardSessionRow
 import dev.hridaya.kubenexus.presentation.portforward.sessions.PortForwardSessionsUiAction

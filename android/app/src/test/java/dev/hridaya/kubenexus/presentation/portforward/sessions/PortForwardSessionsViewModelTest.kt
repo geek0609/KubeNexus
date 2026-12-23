@@ -1,6 +1,6 @@
 package dev.hridaya.kubenexus.presentation.portforward.sessions
 
-import dev.hridaya.kubenexus.domain.model.ServiceForwardTarget
+import dev.hridaya.kubenexus.domain.portforward.ServiceForwardTarget
 import dev.hridaya.kubenexus.presentation.testing.FakePortForwardSessionRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

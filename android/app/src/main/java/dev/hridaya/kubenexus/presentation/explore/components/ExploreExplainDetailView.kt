@@ -20,9 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.domain.model.APIResource
-import dev.hridaya.kubenexus.domain.model.ResourceExplain
-import dev.hridaya.kubenexus.domain.model.ResourceField
+import dev.hridaya.kubenexus.domain.explore.APIResource
+import dev.hridaya.kubenexus.domain.explore.ResourceExplain
+import dev.hridaya.kubenexus.domain.explore.ResourceField
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.SearchField
 import dev.hridaya.kubenexus.presentation.common.components.SectionTitle

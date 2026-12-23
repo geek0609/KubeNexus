@@ -9,7 +9,7 @@ import androidx.core.app.ServiceCompat
 import dagger.hilt.android.AndroidEntryPoint
 import dev.hridaya.kubenexus.core.common.log.APP_LOG_TAG_PREFIX
 import dev.hridaya.kubenexus.core.security.LogSanitizer
-import dev.hridaya.kubenexus.domain.repository.PortForwardSessionRepository
+import dev.hridaya.kubenexus.domain.portforward.PortForwardSessionRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

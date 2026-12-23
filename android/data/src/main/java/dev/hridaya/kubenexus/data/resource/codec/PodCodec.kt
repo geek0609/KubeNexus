@@ -6,9 +6,9 @@ import dev.hridaya.kubenexus.data.resource.JsonResourceCodec
 import dev.hridaya.kubenexus.data.source.remote.dto.EventDto
 import dev.hridaya.kubenexus.data.source.remote.dto.K8sJson
 import dev.hridaya.kubenexus.data.source.remote.dto.PodDto
-import dev.hridaya.kubenexus.domain.model.Pod
-import dev.hridaya.kubenexus.domain.model.PodDetails
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.resources.Pod
+import dev.hridaya.kubenexus.domain.resources.PodDetails
+import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 
 object PodCodec :
     JsonResourceCodec<PodDto, Pod, PodDetails>(ResourceKinds.Pods, PodDto.serializer()) {

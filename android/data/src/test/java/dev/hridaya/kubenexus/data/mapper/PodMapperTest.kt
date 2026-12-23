@@ -5,7 +5,7 @@ import dev.hridaya.kubenexus.data.source.remote.dto.K8sJson
 import dev.hridaya.kubenexus.data.source.remote.dto.K8sListDto
 import dev.hridaya.kubenexus.data.source.remote.dto.NamespaceListDto
 import dev.hridaya.kubenexus.data.source.remote.dto.PodDto
-import dev.hridaya.kubenexus.domain.model.PodStatus
+import dev.hridaya.kubenexus.domain.resources.PodStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

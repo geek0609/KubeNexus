@@ -29,8 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.domain.model.ServiceDetails
-import dev.hridaya.kubenexus.domain.model.ServicePortDetail
+import dev.hridaya.kubenexus.domain.resources.ServiceDetails
+import dev.hridaya.kubenexus.domain.resources.ServicePortDetail
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.portforward.CloseWhenStarted
 import dev.hridaya.kubenexus.presentation.portforward.LocalPortField

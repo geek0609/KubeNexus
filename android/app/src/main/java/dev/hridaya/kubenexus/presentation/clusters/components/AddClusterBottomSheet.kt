@@ -36,7 +36,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.domain.model.Cluster
+import dev.hridaya.kubenexus.domain.clusters.Cluster
 import dev.hridaya.kubenexus.presentation.common.components.AppTextField
 import dev.hridaya.kubenexus.presentation.common.components.LargeActionButton
 import dev.hridaya.kubenexus.presentation.common.components.TileColors

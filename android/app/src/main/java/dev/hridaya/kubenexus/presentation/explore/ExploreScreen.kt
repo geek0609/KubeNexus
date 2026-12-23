@@ -30,8 +30,8 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import dev.hridaya.kubenexus.domain.model.APIResource
-import dev.hridaya.kubenexus.domain.model.Cluster
+import dev.hridaya.kubenexus.domain.clusters.Cluster
+import dev.hridaya.kubenexus.domain.explore.APIResource
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.OnTabReselect
 import dev.hridaya.kubenexus.presentation.common.components.rememberSyncedTextFieldState

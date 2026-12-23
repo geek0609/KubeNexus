@@ -3,9 +3,9 @@ package dev.hridaya.kubenexus.presentation.deployments.logs
 import androidx.lifecycle.viewModelScope
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.model.DeploymentDetails
-import dev.hridaya.kubenexus.domain.model.Pod
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.resources.DeploymentDetails
+import dev.hridaya.kubenexus.domain.resources.Pod
+import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import dev.hridaya.kubenexus.presentation.logs.LogsUiState

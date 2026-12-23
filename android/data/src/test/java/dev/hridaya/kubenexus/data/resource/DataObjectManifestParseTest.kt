@@ -1,10 +1,10 @@
 package dev.hridaya.kubenexus.data.resource
 
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.model.DataEntryDraft
-import dev.hridaya.kubenexus.domain.model.DataObjectDraft
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.util.DataObjectManifests
+import dev.hridaya.kubenexus.domain.resources.DataEntryDraft
+import dev.hridaya.kubenexus.domain.resources.DataObjectDraft
+import dev.hridaya.kubenexus.domain.resources.DataObjectManifests
+import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -4,10 +4,10 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
-import dev.hridaya.kubenexus.domain.model.K8sEventSummary
-import dev.hridaya.kubenexus.domain.model.Pod
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
-import dev.hridaya.kubenexus.domain.repository.ResourceRepository
+import dev.hridaya.kubenexus.domain.resources.K8sEventSummary
+import dev.hridaya.kubenexus.domain.resources.Pod
+import dev.hridaya.kubenexus.domain.resources.ResourceKind
+import dev.hridaya.kubenexus.domain.resources.ResourceRepository
 import dev.hridaya.kubenexus.presentation.common.onReconnected
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job

@@ -17,7 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.domain.model.LogLevel
+import dev.hridaya.kubenexus.domain.logcat.LogLevel
 import dev.hridaya.kubenexus.presentation.common.components.ChoiceToggleButton
 import dev.hridaya.kubenexus.ui.theme.logColors
 

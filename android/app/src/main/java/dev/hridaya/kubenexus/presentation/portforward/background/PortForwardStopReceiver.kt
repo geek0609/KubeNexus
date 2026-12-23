@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import dagger.hilt.android.AndroidEntryPoint
-import dev.hridaya.kubenexus.domain.repository.PortForwardSessionRepository
+import dev.hridaya.kubenexus.domain.portforward.PortForwardSessionRepository
 import javax.inject.Inject
 
 /** Closes every port forward when "Stop" is tapped on the notification. */

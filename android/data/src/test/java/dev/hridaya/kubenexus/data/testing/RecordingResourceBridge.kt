@@ -4,7 +4,7 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.data.nativebridge.FakeKubeNexusNativeBridge
 import dev.hridaya.kubenexus.data.nativebridge.WatchHandle
 import dev.hridaya.kubenexus.data.nativebridge.WatchListener
-import dev.hridaya.kubenexus.domain.model.resource.ResourceType
+import dev.hridaya.kubenexus.domain.resources.ResourceType
 
 /**
  * Records the generic resource calls and answers with configurable results.

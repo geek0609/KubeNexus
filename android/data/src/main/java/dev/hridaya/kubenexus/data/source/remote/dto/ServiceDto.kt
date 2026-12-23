@@ -6,7 +6,7 @@ import kotlinx.serialization.json.JsonPrimitive
 /**
  * Sentinel for a Service targetPort the API server sent as a *named* port
  * (e.g. "http"), which cannot map onto the Int field of
- * [dev.hridaya.kubenexus.domain.model.ServicePortDetail]. Kept visible instead
+ * [dev.hridaya.kubenexus.domain.resources.ServicePortDetail]. Kept visible instead
  * of silently dropping the port row.
  */
 const val NAMED_PORT_UNRESOLVED = -1

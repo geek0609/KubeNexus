@@ -19,10 +19,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
-import dev.hridaya.kubenexus.domain.model.Pod
-import dev.hridaya.kubenexus.domain.model.ServiceDetails
-import dev.hridaya.kubenexus.domain.model.ServicePortDetail
+import dev.hridaya.kubenexus.domain.portforward.ActivePortForwardSession
+import dev.hridaya.kubenexus.domain.resources.Pod
+import dev.hridaya.kubenexus.domain.resources.ServiceDetails
+import dev.hridaya.kubenexus.domain.resources.ServicePortDetail
 import dev.hridaya.kubenexus.presentation.common.aboveSnackbar
 import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.MetadataEntriesCard

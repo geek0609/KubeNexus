@@ -1,8 +1,8 @@
 package dev.hridaya.kubenexus.presentation.resources.kinds
 
 import androidx.compose.ui.graphics.vector.ImageVector
-import dev.hridaya.kubenexus.domain.model.resource.GenericKind
-import dev.hridaya.kubenexus.domain.model.resource.GenericObjectSummary
+import dev.hridaya.kubenexus.domain.resources.GenericKind
+import dev.hridaya.kubenexus.domain.resources.GenericObjectSummary
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
 import dev.hridaya.kubenexus.presentation.resources.ResourceRow
 

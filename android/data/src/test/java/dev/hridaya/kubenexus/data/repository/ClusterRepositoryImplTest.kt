@@ -9,7 +9,7 @@ import dev.hridaya.kubenexus.data.kubeconfig.ParsedKubeconfig
 import dev.hridaya.kubenexus.data.nativebridge.FakeKubeNexusNativeBridge
 import dev.hridaya.kubenexus.data.source.local.entity.ClusterEntity
 import dev.hridaya.kubenexus.data.testing.InMemoryClusterDao
-import dev.hridaya.kubenexus.domain.model.ClusterInfo
+import dev.hridaya.kubenexus.domain.clusters.ClusterInfo
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher

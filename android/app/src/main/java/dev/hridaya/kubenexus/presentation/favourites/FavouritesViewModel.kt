@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
-import dev.hridaya.kubenexus.domain.repository.FavouriteResourcesRepository
+import dev.hridaya.kubenexus.domain.favourites.FavouriteResourcesRepository
 import dev.hridaya.kubenexus.presentation.resources.CustomResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation

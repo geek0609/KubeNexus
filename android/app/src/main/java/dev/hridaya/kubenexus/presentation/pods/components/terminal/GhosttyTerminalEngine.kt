@@ -7,7 +7,7 @@ import dev.hridaya.kubenexus.core.terminal.GhosttyBridge
 import dev.hridaya.kubenexus.core.terminal.GhosttyKeyAction
 import dev.hridaya.kubenexus.core.terminal.KeyMapper
 import dev.hridaya.kubenexus.core.terminal.TerminalSnapshot
-import dev.hridaya.kubenexus.domain.model.TerminalSession
+import dev.hridaya.kubenexus.domain.pods.TerminalSession
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

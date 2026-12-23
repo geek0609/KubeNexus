@@ -8,8 +8,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
-import dev.hridaya.kubenexus.domain.model.LogLevel
+import dev.hridaya.kubenexus.domain.clusters.ClusterConnectionStatus
+import dev.hridaya.kubenexus.domain.logcat.LogLevel
 
 /** A faded Play Store blue on cool, nearly neutral surfaces, with a teal accent. */
 internal val BlueLightColorScheme = lightColorScheme(

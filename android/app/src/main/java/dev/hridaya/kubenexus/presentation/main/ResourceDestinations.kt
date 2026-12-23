@@ -11,8 +11,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.hridaya.kubenexus.domain.create.DeploymentDraft
 import dev.hridaya.kubenexus.domain.create.PodDraft
 import dev.hridaya.kubenexus.domain.create.ServiceDraft
-import dev.hridaya.kubenexus.domain.model.resource.GenericKind
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.resources.GenericKind
+import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.create.CreateResourceRoute
 import dev.hridaya.kubenexus.presentation.deployments.detail.DeploymentDetailRoute

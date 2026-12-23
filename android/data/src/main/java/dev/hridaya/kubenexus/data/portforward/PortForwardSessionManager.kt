@@ -5,10 +5,10 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.di.ApplicationScope
 import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridge
 import dev.hridaya.kubenexus.data.repository.ResolvedCluster
-import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
-import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
-import dev.hridaya.kubenexus.domain.model.ServiceForwardTarget
+import dev.hridaya.kubenexus.domain.portforward.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.portforward.PortForwardKeepAlive
+import dev.hridaya.kubenexus.domain.portforward.PortForwardSessionStatus
+import dev.hridaya.kubenexus.domain.portforward.ServiceForwardTarget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow

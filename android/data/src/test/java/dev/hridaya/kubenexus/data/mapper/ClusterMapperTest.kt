@@ -5,7 +5,7 @@ import dev.hridaya.kubenexus.core.security.KubeconfigDecryptionException
 import dev.hridaya.kubenexus.core.security.KubeconfigEncryptor
 import dev.hridaya.kubenexus.core.testing.NoOpKubeconfigEncryptor
 import dev.hridaya.kubenexus.data.source.local.entity.ClusterEntity
-import dev.hridaya.kubenexus.domain.model.Cluster
+import dev.hridaya.kubenexus.domain.clusters.Cluster
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

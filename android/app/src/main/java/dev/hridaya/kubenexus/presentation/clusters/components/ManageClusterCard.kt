@@ -47,7 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.domain.model.Cluster
+import dev.hridaya.kubenexus.domain.clusters.Cluster
 import dev.hridaya.kubenexus.presentation.clusters.ClusterTestStatus
 import dev.hridaya.kubenexus.presentation.clusters.serverAddress
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator

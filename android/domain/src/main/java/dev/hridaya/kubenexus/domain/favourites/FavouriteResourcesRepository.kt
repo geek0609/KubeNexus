@@ -1,0 +1,21 @@
+package dev.hridaya.kubenexus.domain.favourites
+
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * The resource kinds kept on the Favourites screen, named by
+ * [dev.hridaya.kubenexus.domain.resources.ResourceType.key].
+ */
+interface FavouriteResourcesRepository {
+
+    /** Favourite type keys in the order they were added. */
+    fun getFavouritesStream(): Flow<List<String>>
+
+    /** Adds [typeKey] to the end of the favourites; adding an existing favourite changes nothing. */
+    suspend fun addFavourite(typeKey: String)
+
+    suspend fun removeFavourite(typeKey: String)
+
+    /** Moves favourite [typeKey] to [toIndex], clamped to the list; a key that is not a favourite changes nothing. */
+    suspend fun moveFavourite(typeKey: String, toIndex: Int)
+}

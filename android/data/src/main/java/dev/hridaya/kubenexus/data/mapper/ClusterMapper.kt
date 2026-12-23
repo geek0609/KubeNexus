@@ -3,7 +3,7 @@ package dev.hridaya.kubenexus.data.mapper
 import dev.hridaya.kubenexus.core.security.KubeconfigEncryptor
 import dev.hridaya.kubenexus.data.kubeconfig.KubeconfigParser
 import dev.hridaya.kubenexus.data.source.local.entity.ClusterEntity
-import dev.hridaya.kubenexus.domain.model.Cluster
+import dev.hridaya.kubenexus.domain.clusters.Cluster
 
 fun ClusterEntity.toDomain(encryptor: KubeconfigEncryptor): Cluster {
     val kubeconfig = encryptor.decryptOrEmpty(rawKubeconfig)

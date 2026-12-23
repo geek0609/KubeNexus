@@ -1,10 +1,10 @@
 package dev.hridaya.kubenexus.domain.testing
 
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.model.APIResource
-import dev.hridaya.kubenexus.domain.model.ResourceExplain
-import dev.hridaya.kubenexus.domain.model.ResourceField
-import dev.hridaya.kubenexus.domain.repository.ExploreRepository
+import dev.hridaya.kubenexus.domain.explore.APIResource
+import dev.hridaya.kubenexus.domain.explore.ExploreRepository
+import dev.hridaya.kubenexus.domain.explore.ResourceExplain
+import dev.hridaya.kubenexus.domain.explore.ResourceField
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow

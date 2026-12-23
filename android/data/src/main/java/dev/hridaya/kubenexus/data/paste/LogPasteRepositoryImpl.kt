@@ -8,10 +8,10 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.data.source.local.readablePreferences
-import dev.hridaya.kubenexus.domain.model.LogPasteProvider
-import dev.hridaya.kubenexus.domain.model.LogPasteSettings
-import dev.hridaya.kubenexus.domain.model.PasteApi
-import dev.hridaya.kubenexus.domain.repository.LogPasteRepository
+import dev.hridaya.kubenexus.domain.logs.LogPasteProvider
+import dev.hridaya.kubenexus.domain.logs.LogPasteRepository
+import dev.hridaya.kubenexus.domain.logs.LogPasteSettings
+import dev.hridaya.kubenexus.domain.logs.PasteApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged

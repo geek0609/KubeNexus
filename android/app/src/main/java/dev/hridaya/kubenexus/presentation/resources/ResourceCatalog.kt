@@ -1,9 +1,9 @@
 package dev.hridaya.kubenexus.presentation.resources
 
 import androidx.compose.ui.graphics.vector.ImageVector
-import dev.hridaya.kubenexus.domain.model.resource.GenericKind
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.model.resource.ResourceType
+import dev.hridaya.kubenexus.domain.resources.GenericKind
+import dev.hridaya.kubenexus.domain.resources.ResourceKinds
+import dev.hridaya.kubenexus.domain.resources.ResourceType
 import dev.hridaya.kubenexus.presentation.resources.kinds.DeploymentsPresentation
 import dev.hridaya.kubenexus.presentation.resources.kinds.GenericPresentation
 import dev.hridaya.kubenexus.presentation.resources.kinds.PodsPresentation

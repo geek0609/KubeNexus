@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.core.common.util.TimeFormatter
-import dev.hridaya.kubenexus.domain.model.PodDetails
+import dev.hridaya.kubenexus.domain.resources.PodDetails
 import dev.hridaya.kubenexus.presentation.common.components.Fact
 import dev.hridaya.kubenexus.presentation.common.components.FactGrid
 import dev.hridaya.kubenexus.presentation.common.components.HeroCard

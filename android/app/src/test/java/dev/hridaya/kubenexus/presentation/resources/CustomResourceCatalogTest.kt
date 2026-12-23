@@ -1,6 +1,6 @@
 package dev.hridaya.kubenexus.presentation.resources
 
-import dev.hridaya.kubenexus.domain.model.APIResource
+import dev.hridaya.kubenexus.domain.explore.APIResource
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeExploreRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf

@@ -19,8 +19,8 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
-import dev.hridaya.kubenexus.domain.repository.ThemePreferencesRepository
-import dev.hridaya.kubenexus.domain.usecase.ObserveThemeSettingsUseCase
+import dev.hridaya.kubenexus.domain.settings.ObserveThemeSettingsUseCase
+import dev.hridaya.kubenexus.domain.settings.ThemePreferencesRepository
 import dev.hridaya.kubenexus.presentation.clusters.ClustersViewModel
 import dev.hridaya.kubenexus.presentation.main.LaunchRequest
 import dev.hridaya.kubenexus.presentation.main.MainScreen

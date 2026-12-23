@@ -1,11 +1,11 @@
 package dev.hridaya.kubenexus.presentation.testing
 
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.model.ContainerRef
-import dev.hridaya.kubenexus.domain.model.PodMetricSample
-import dev.hridaya.kubenexus.domain.model.TerminalListener
-import dev.hridaya.kubenexus.domain.model.TerminalSession
-import dev.hridaya.kubenexus.domain.repository.PodRepository
+import dev.hridaya.kubenexus.domain.pods.ContainerRef
+import dev.hridaya.kubenexus.domain.pods.PodMetricSample
+import dev.hridaya.kubenexus.domain.pods.PodRepository
+import dev.hridaya.kubenexus.domain.pods.TerminalListener
+import dev.hridaya.kubenexus.domain.pods.TerminalSession
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow

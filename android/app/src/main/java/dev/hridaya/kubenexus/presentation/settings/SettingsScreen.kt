@@ -36,8 +36,8 @@ import dev.hridaya.kubenexus.BuildConfig
 import dev.hridaya.kubenexus.R
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.model.LogPasteProvider
-import dev.hridaya.kubenexus.domain.model.LogPasteSettings
+import dev.hridaya.kubenexus.domain.logs.LogPasteProvider
+import dev.hridaya.kubenexus.domain.logs.LogPasteSettings
 import dev.hridaya.kubenexus.presentation.common.AppMessenger
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.OnTabReselect

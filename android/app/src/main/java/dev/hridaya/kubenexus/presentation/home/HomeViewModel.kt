@@ -10,8 +10,8 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.onError
 import dev.hridaya.kubenexus.core.security.LogSanitizer
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.repository.ResourceRepository
+import dev.hridaya.kubenexus.domain.resources.ResourceKinds
+import dev.hridaya.kubenexus.domain.resources.ResourceRepository
 import dev.hridaya.kubenexus.presentation.resources.CustomResourceCatalog
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel

@@ -9,11 +9,11 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.common.result.onError
 import dev.hridaya.kubenexus.core.common.result.onSuccess
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
-import dev.hridaya.kubenexus.domain.model.ContainerRef
-import dev.hridaya.kubenexus.domain.model.LogPasteProvider
-import dev.hridaya.kubenexus.domain.repository.LogPasteRepository
-import dev.hridaya.kubenexus.domain.repository.PodRepository
-import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
+import dev.hridaya.kubenexus.domain.logs.LogPasteProvider
+import dev.hridaya.kubenexus.domain.logs.LogPasteRepository
+import dev.hridaya.kubenexus.domain.logs.UploadLogsUseCase
+import dev.hridaya.kubenexus.domain.pods.ContainerRef
+import dev.hridaya.kubenexus.domain.pods.PodRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async

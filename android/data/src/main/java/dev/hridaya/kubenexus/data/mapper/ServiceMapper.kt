@@ -4,9 +4,9 @@ import dev.hridaya.kubenexus.core.common.time.K8sTime
 import dev.hridaya.kubenexus.data.source.remote.dto.NAMED_PORT_UNRESOLVED
 import dev.hridaya.kubenexus.data.source.remote.dto.ServiceDto
 import dev.hridaya.kubenexus.data.source.remote.dto.ServicePortDto
-import dev.hridaya.kubenexus.domain.model.ServiceDetails
-import dev.hridaya.kubenexus.domain.model.ServicePortDetail
-import dev.hridaya.kubenexus.domain.model.ServiceSummary
+import dev.hridaya.kubenexus.domain.resources.ServiceDetails
+import dev.hridaya.kubenexus.domain.resources.ServicePortDetail
+import dev.hridaya.kubenexus.domain.resources.ServiceSummary
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 

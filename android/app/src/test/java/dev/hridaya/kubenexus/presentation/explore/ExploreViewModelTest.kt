@@ -1,10 +1,10 @@
 package dev.hridaya.kubenexus.presentation.explore
 
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
-import dev.hridaya.kubenexus.domain.model.APIResource
-import dev.hridaya.kubenexus.domain.model.Cluster
-import dev.hridaya.kubenexus.domain.model.ResourceExplain
-import dev.hridaya.kubenexus.domain.model.ResourceField
+import dev.hridaya.kubenexus.domain.clusters.Cluster
+import dev.hridaya.kubenexus.domain.explore.APIResource
+import dev.hridaya.kubenexus.domain.explore.ResourceExplain
+import dev.hridaya.kubenexus.domain.explore.ResourceField
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeExploreRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf

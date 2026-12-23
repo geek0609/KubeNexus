@@ -2,7 +2,7 @@ package dev.hridaya.kubenexus.data.source.local
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
-import dev.hridaya.kubenexus.domain.model.ThemeMode
+import dev.hridaya.kubenexus.domain.settings.ThemeMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher

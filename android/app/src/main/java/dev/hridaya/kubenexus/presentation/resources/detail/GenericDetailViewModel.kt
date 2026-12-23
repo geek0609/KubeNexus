@@ -8,11 +8,11 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
-import dev.hridaya.kubenexus.domain.model.resource.GenericObjectSummary
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
-import dev.hridaya.kubenexus.domain.model.resource.podIntermediates
-import dev.hridaya.kubenexus.domain.repository.ExploreRepository
+import dev.hridaya.kubenexus.domain.explore.ExploreRepository
+import dev.hridaya.kubenexus.domain.resources.GenericObjectDetails
+import dev.hridaya.kubenexus.domain.resources.GenericObjectSummary
+import dev.hridaya.kubenexus.domain.resources.ResourceKind
+import dev.hridaya.kubenexus.domain.resources.podIntermediates
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

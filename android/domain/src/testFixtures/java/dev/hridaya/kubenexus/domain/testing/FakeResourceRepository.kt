@@ -2,14 +2,14 @@ package dev.hridaya.kubenexus.domain.testing
 
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.model.K8sEventSummary
-import dev.hridaya.kubenexus.domain.model.Pod
-import dev.hridaya.kubenexus.domain.model.resource.EditableManifest
-import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
-import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
-import dev.hridaya.kubenexus.domain.model.resource.ResourceType
-import dev.hridaya.kubenexus.domain.repository.ResourceRepository
+import dev.hridaya.kubenexus.domain.resources.EditableManifest
+import dev.hridaya.kubenexus.domain.resources.K8sEventSummary
+import dev.hridaya.kubenexus.domain.resources.KubeObjectSummary
+import dev.hridaya.kubenexus.domain.resources.NamespaceScope
+import dev.hridaya.kubenexus.domain.resources.Pod
+import dev.hridaya.kubenexus.domain.resources.ResourceKind
+import dev.hridaya.kubenexus.domain.resources.ResourceRepository
+import dev.hridaya.kubenexus.domain.resources.ResourceType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map

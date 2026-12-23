@@ -6,7 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import dev.hridaya.kubenexus.domain.model.LogPasteProvider
+import dev.hridaya.kubenexus.domain.logs.LogPasteProvider
 
 /** Asks before logs leave the device for a paste service, where the link alone gives access. */
 @Composable

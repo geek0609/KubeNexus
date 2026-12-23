@@ -3,7 +3,7 @@ package dev.hridaya.kubenexus.data.resource
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.data.source.remote.dto.K8sJson
-import dev.hridaya.kubenexus.domain.model.resource.EditableManifest
+import dev.hridaya.kubenexus.domain.resources.EditableManifest
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement

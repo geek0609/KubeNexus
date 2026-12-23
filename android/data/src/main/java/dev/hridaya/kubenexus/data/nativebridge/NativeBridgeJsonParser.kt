@@ -1,9 +1,9 @@
 package dev.hridaya.kubenexus.data.nativebridge
 
-import dev.hridaya.kubenexus.domain.model.APIResource
-import dev.hridaya.kubenexus.domain.model.ClusterHealth
-import dev.hridaya.kubenexus.domain.model.ResourceExplain
-import dev.hridaya.kubenexus.domain.model.ResourceField
+import dev.hridaya.kubenexus.domain.clusters.ClusterHealth
+import dev.hridaya.kubenexus.domain.explore.APIResource
+import dev.hridaya.kubenexus.domain.explore.ResourceExplain
+import dev.hridaya.kubenexus.domain.explore.ResourceField
 import org.json.JSONArray
 import org.json.JSONObject
 import javax.inject.Inject

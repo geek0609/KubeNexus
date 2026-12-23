@@ -1,10 +1,10 @@
 package dev.hridaya.kubenexus.presentation.testing
 
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
-import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
-import dev.hridaya.kubenexus.domain.model.ServiceForwardTarget
-import dev.hridaya.kubenexus.domain.repository.PortForwardSessionRepository
+import dev.hridaya.kubenexus.domain.portforward.ActivePortForwardSession
+import dev.hridaya.kubenexus.domain.portforward.PortForwardSessionRepository
+import dev.hridaya.kubenexus.domain.portforward.PortForwardSessionStatus
+import dev.hridaya.kubenexus.domain.portforward.ServiceForwardTarget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 

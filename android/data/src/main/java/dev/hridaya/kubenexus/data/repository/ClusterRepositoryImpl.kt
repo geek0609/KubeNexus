@@ -12,11 +12,11 @@ import dev.hridaya.kubenexus.data.mapper.toEntity
 import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridge
 import dev.hridaya.kubenexus.data.source.local.dao.ClusterDao
 import dev.hridaya.kubenexus.data.source.remote.dto.buildClusterInfo
-import dev.hridaya.kubenexus.domain.model.Cluster
-import dev.hridaya.kubenexus.domain.model.ClusterHealth
-import dev.hridaya.kubenexus.domain.model.ClusterInfo
-import dev.hridaya.kubenexus.domain.model.resource.ResourceType
-import dev.hridaya.kubenexus.domain.repository.ClusterRepository
+import dev.hridaya.kubenexus.domain.clusters.Cluster
+import dev.hridaya.kubenexus.domain.clusters.ClusterHealth
+import dev.hridaya.kubenexus.domain.clusters.ClusterInfo
+import dev.hridaya.kubenexus.domain.clusters.ClusterRepository
+import dev.hridaya.kubenexus.domain.resources.ResourceType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn

@@ -5,8 +5,8 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.data.source.local.LogcatCollector
 import dev.hridaya.kubenexus.data.source.local.LogcatLocalDataSource
-import dev.hridaya.kubenexus.domain.model.LogcatEntry
-import dev.hridaya.kubenexus.domain.repository.LogcatRepository
+import dev.hridaya.kubenexus.domain.logcat.LogcatEntry
+import dev.hridaya.kubenexus.domain.logcat.LogcatRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map

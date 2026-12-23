@@ -10,9 +10,9 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
-import dev.hridaya.kubenexus.domain.model.resource.EditableManifest
-import dev.hridaya.kubenexus.domain.model.resource.GenericKind
-import dev.hridaya.kubenexus.domain.repository.ResourceRepository
+import dev.hridaya.kubenexus.domain.resources.EditableManifest
+import dev.hridaya.kubenexus.domain.resources.GenericKind
+import dev.hridaya.kubenexus.domain.resources.ResourceRepository
 import dev.hridaya.kubenexus.presentation.common.diffJson
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.hridaya.kubenexus.domain.model.ServiceDetails
+import dev.hridaya.kubenexus.domain.resources.ServiceDetails
 import dev.hridaya.kubenexus.presentation.common.components.HeroCard
 import dev.hridaya.kubenexus.presentation.common.components.Tag
 

@@ -1,6 +1,6 @@
 package dev.hridaya.kubenexus.presentation.resources.kinds
 
-import dev.hridaya.kubenexus.domain.model.DeploymentSummary
+import dev.hridaya.kubenexus.domain.resources.DeploymentSummary
 import dev.hridaya.kubenexus.presentation.resources.shortImageName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

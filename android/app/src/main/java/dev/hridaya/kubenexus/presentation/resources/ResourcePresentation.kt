@@ -1,8 +1,8 @@
 package dev.hridaya.kubenexus.presentation.resources
 
 import androidx.compose.ui.graphics.vector.ImageVector
-import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
+import dev.hridaya.kubenexus.domain.resources.KubeObjectSummary
+import dev.hridaya.kubenexus.domain.resources.ResourceKind
 
 /**
  * How one resource kind appears in the shared screens: its names, its icon and

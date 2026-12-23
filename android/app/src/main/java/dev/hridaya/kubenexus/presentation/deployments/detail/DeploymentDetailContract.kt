@@ -1,7 +1,7 @@
 package dev.hridaya.kubenexus.presentation.deployments.detail
 
-import dev.hridaya.kubenexus.domain.model.DeploymentDetails
-import dev.hridaya.kubenexus.domain.model.Pod
+import dev.hridaya.kubenexus.domain.resources.DeploymentDetails
+import dev.hridaya.kubenexus.domain.resources.Pod
 import dev.hridaya.kubenexus.presentation.resources.detail.DetailState
 
 data class DeploymentDetailUiState(

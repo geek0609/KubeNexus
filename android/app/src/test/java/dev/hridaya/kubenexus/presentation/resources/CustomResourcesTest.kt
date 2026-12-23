@@ -1,6 +1,6 @@
 package dev.hridaya.kubenexus.presentation.resources
 
-import dev.hridaya.kubenexus.domain.model.APIResource
+import dev.hridaya.kubenexus.domain.explore.APIResource
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

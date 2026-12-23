@@ -1,6 +1,6 @@
 package dev.hridaya.kubenexus.presentation.clusters
 
-import dev.hridaya.kubenexus.domain.model.NodeInfo
+import dev.hridaya.kubenexus.domain.clusters.NodeInfo
 
 internal fun testNode(
     cpuUsed: Double?,

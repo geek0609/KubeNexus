@@ -32,9 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.model.LogPasteProvider
-import dev.hridaya.kubenexus.domain.model.LogPasteSettings
-import dev.hridaya.kubenexus.domain.model.PasteApi
+import dev.hridaya.kubenexus.domain.logs.LogPasteProvider
+import dev.hridaya.kubenexus.domain.logs.LogPasteSettings
+import dev.hridaya.kubenexus.domain.logs.PasteApi
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.AppTextField
 import dev.hridaya.kubenexus.ui.icons.AppIcons

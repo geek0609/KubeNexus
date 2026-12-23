@@ -3,8 +3,8 @@ package dev.hridaya.kubenexus.presentation.resources.edit
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
-import dev.hridaya.kubenexus.domain.model.resource.EditableManifest
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.resources.EditableManifest
+import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import kotlinx.coroutines.Dispatchers

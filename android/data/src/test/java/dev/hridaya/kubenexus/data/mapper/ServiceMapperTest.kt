@@ -3,7 +3,7 @@ package dev.hridaya.kubenexus.data.mapper
 import dev.hridaya.kubenexus.data.source.remote.dto.K8sJson
 import dev.hridaya.kubenexus.data.source.remote.dto.NAMED_PORT_UNRESOLVED
 import dev.hridaya.kubenexus.data.source.remote.dto.ServiceDto
-import dev.hridaya.kubenexus.domain.model.ServicePortDetail
+import dev.hridaya.kubenexus.domain.resources.ServicePortDetail
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant

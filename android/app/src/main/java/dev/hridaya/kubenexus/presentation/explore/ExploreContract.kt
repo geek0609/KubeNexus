@@ -1,9 +1,9 @@
 package dev.hridaya.kubenexus.presentation.explore
 
-import dev.hridaya.kubenexus.domain.model.APIResource
-import dev.hridaya.kubenexus.domain.model.Cluster
-import dev.hridaya.kubenexus.domain.model.ResourceExplain
-import dev.hridaya.kubenexus.domain.model.ResourceField
+import dev.hridaya.kubenexus.domain.clusters.Cluster
+import dev.hridaya.kubenexus.domain.explore.APIResource
+import dev.hridaya.kubenexus.domain.explore.ResourceExplain
+import dev.hridaya.kubenexus.domain.explore.ResourceField
 
 /** The filter chips above the resource list. */
 enum class ExploreCategory(val label: String, val matches: (APIResource) -> Boolean) {

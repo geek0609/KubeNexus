@@ -34,9 +34,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.hridaya.kubenexus.domain.model.Pod
-import dev.hridaya.kubenexus.domain.model.resource.DataEntry
-import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
+import dev.hridaya.kubenexus.domain.resources.DataEntry
+import dev.hridaya.kubenexus.domain.resources.GenericObjectDetails
+import dev.hridaya.kubenexus.domain.resources.Pod
 import dev.hridaya.kubenexus.presentation.common.components.JsonFields
 import dev.hridaya.kubenexus.presentation.common.components.ObjectMetadataCard
 import dev.hridaya.kubenexus.ui.icons.AppIcons

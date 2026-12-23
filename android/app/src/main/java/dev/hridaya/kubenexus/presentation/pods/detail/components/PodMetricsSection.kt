@@ -14,7 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.domain.model.PodMetricSample
+import dev.hridaya.kubenexus.domain.pods.PodMetricSample
 import dev.hridaya.kubenexus.presentation.common.components.SectionTitle
 import dev.hridaya.kubenexus.presentation.common.components.SingleChoiceButtonGroup
 import dev.hridaya.kubenexus.presentation.common.formatBytes

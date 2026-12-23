@@ -16,7 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.domain.model.LogcatEntry
+import dev.hridaya.kubenexus.domain.logcat.LogcatEntry
 
 @Composable
 fun LogcatLogList(

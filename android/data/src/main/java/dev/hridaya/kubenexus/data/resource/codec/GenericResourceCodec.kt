@@ -7,10 +7,10 @@ import dev.hridaya.kubenexus.data.source.remote.dto.EventDto
 import dev.hridaya.kubenexus.data.source.remote.dto.K8sJson
 import dev.hridaya.kubenexus.data.source.remote.dto.KubeObjectDto
 import dev.hridaya.kubenexus.data.source.remote.dto.ObjectMetaDto
-import dev.hridaya.kubenexus.domain.model.resource.DataEntry
-import dev.hridaya.kubenexus.domain.model.resource.GenericKind
-import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
-import dev.hridaya.kubenexus.domain.model.resource.GenericObjectSummary
+import dev.hridaya.kubenexus.domain.resources.DataEntry
+import dev.hridaya.kubenexus.domain.resources.GenericKind
+import dev.hridaya.kubenexus.domain.resources.GenericObjectDetails
+import dev.hridaya.kubenexus.domain.resources.GenericObjectSummary
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json

@@ -2,7 +2,7 @@ package dev.hridaya.kubenexus.data.repository
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher

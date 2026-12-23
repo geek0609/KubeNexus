@@ -1,8 +1,8 @@
 package dev.hridaya.kubenexus.data.source.remote.dto
 
 import dev.hridaya.kubenexus.core.common.util.QuantityParser
-import dev.hridaya.kubenexus.domain.model.ClusterInfo
-import dev.hridaya.kubenexus.domain.model.NodeInfo
+import dev.hridaya.kubenexus.domain.clusters.ClusterInfo
+import dev.hridaya.kubenexus.domain.clusters.NodeInfo
 import kotlinx.serialization.Serializable
 
 @Serializable

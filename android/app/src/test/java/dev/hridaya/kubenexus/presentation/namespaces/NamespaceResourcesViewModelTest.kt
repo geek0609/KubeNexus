@@ -4,11 +4,11 @@ import androidx.lifecycle.viewModelScope
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
-import dev.hridaya.kubenexus.domain.model.ServicePortDetail
-import dev.hridaya.kubenexus.domain.model.ServiceSummary
-import dev.hridaya.kubenexus.domain.model.resource.GenericObjectSummary
-import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.resources.GenericObjectSummary
+import dev.hridaya.kubenexus.domain.resources.NamespaceScope
+import dev.hridaya.kubenexus.domain.resources.ResourceKinds
+import dev.hridaya.kubenexus.domain.resources.ServicePortDetail
+import dev.hridaya.kubenexus.domain.resources.ServiceSummary
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog

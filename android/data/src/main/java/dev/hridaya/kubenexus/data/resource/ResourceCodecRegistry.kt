@@ -1,10 +1,10 @@
 package dev.hridaya.kubenexus.data.resource
 
 import dev.hridaya.kubenexus.data.resource.codec.GenericResourceCodec
-import dev.hridaya.kubenexus.domain.model.resource.GenericKind
-import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
-import dev.hridaya.kubenexus.domain.model.resource.ResourceType
+import dev.hridaya.kubenexus.domain.resources.GenericKind
+import dev.hridaya.kubenexus.domain.resources.KubeObjectSummary
+import dev.hridaya.kubenexus.domain.resources.ResourceKind
+import dev.hridaya.kubenexus.domain.resources.ResourceType
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton

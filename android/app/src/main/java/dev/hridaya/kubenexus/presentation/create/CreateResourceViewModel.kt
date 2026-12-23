@@ -10,8 +10,8 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.create.CreateDraft
-import dev.hridaya.kubenexus.domain.repository.NamespaceRepository
-import dev.hridaya.kubenexus.domain.repository.ResourceRepository
+import dev.hridaya.kubenexus.domain.namespaces.NamespaceRepository
+import dev.hridaya.kubenexus.domain.resources.ResourceRepository
 import dev.hridaya.kubenexus.presentation.common.NamespaceNameValidator
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow

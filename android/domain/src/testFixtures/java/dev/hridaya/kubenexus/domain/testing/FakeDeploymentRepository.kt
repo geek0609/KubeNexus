@@ -1,7 +1,7 @@
 package dev.hridaya.kubenexus.domain.testing
 
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.repository.DeploymentRepository
+import dev.hridaya.kubenexus.domain.deployments.DeploymentRepository
 
 /** Records the last rollout call and answers with [result]. */
 class FakeDeploymentRepository : DeploymentRepository {

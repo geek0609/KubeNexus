@@ -1,7 +1,7 @@
 package dev.hridaya.kubenexus.data.source.local
 
 import dev.hridaya.kubenexus.core.di.ApplicationScope
-import dev.hridaya.kubenexus.domain.model.LogcatEntry
+import dev.hridaya.kubenexus.domain.logcat.LogcatEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin

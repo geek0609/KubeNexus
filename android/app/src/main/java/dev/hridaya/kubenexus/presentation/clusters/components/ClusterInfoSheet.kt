@@ -27,9 +27,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.domain.model.Cluster
-import dev.hridaya.kubenexus.domain.model.ClusterInfo
-import dev.hridaya.kubenexus.domain.model.NodeInfo
+import dev.hridaya.kubenexus.domain.clusters.Cluster
+import dev.hridaya.kubenexus.domain.clusters.ClusterInfo
+import dev.hridaya.kubenexus.domain.clusters.NodeInfo
 import dev.hridaya.kubenexus.presentation.clusters.ClusterInfoUiState
 import dev.hridaya.kubenexus.presentation.clusters.usageStats
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator

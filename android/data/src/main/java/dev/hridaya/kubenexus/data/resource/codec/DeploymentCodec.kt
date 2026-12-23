@@ -6,9 +6,9 @@ import dev.hridaya.kubenexus.data.resource.JsonResourceCodec
 import dev.hridaya.kubenexus.data.source.remote.dto.DeploymentDto
 import dev.hridaya.kubenexus.data.source.remote.dto.EventDto
 import dev.hridaya.kubenexus.data.source.remote.dto.K8sJson
-import dev.hridaya.kubenexus.domain.model.DeploymentDetails
-import dev.hridaya.kubenexus.domain.model.DeploymentSummary
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.resources.DeploymentDetails
+import dev.hridaya.kubenexus.domain.resources.DeploymentSummary
+import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 
 object DeploymentCodec : JsonResourceCodec<DeploymentDto, DeploymentSummary, DeploymentDetails>(
     ResourceKinds.Deployments,

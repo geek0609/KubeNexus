@@ -1,9 +1,9 @@
 package dev.hridaya.kubenexus.domain.testing
 
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.model.LogPasteProvider
-import dev.hridaya.kubenexus.domain.model.LogPasteSettings
-import dev.hridaya.kubenexus.domain.repository.LogPasteRepository
+import dev.hridaya.kubenexus.domain.logs.LogPasteProvider
+import dev.hridaya.kubenexus.domain.logs.LogPasteRepository
+import dev.hridaya.kubenexus.domain.logs.LogPasteSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Accepts every upload and keeps the last one. */

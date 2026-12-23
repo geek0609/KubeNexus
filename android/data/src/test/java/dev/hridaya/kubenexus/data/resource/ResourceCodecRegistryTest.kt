@@ -3,10 +3,10 @@ package dev.hridaya.kubenexus.data.resource
 import dev.hridaya.kubenexus.data.resource.codec.DeploymentCodec
 import dev.hridaya.kubenexus.data.resource.codec.PodCodec
 import dev.hridaya.kubenexus.data.resource.codec.ServiceCodec
-import dev.hridaya.kubenexus.domain.model.Pod
-import dev.hridaya.kubenexus.domain.model.PodDetails
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.model.resource.ResourceType
+import dev.hridaya.kubenexus.domain.resources.Pod
+import dev.hridaya.kubenexus.domain.resources.PodDetails
+import dev.hridaya.kubenexus.domain.resources.ResourceKinds
+import dev.hridaya.kubenexus.domain.resources.ResourceType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame

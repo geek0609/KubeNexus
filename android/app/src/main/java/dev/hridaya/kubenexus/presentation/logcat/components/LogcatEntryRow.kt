@@ -26,8 +26,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.domain.model.LogLevel
-import dev.hridaya.kubenexus.domain.model.LogcatEntry
+import dev.hridaya.kubenexus.domain.logcat.LogLevel
+import dev.hridaya.kubenexus.domain.logcat.LogcatEntry
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.logColors
 

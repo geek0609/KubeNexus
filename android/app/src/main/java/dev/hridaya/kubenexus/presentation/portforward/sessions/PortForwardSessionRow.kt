@@ -17,8 +17,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
-import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
+import dev.hridaya.kubenexus.domain.portforward.ActivePortForwardSession
+import dev.hridaya.kubenexus.domain.portforward.PortForwardSessionStatus
 import dev.hridaya.kubenexus.presentation.portforward.PortForwardListItem
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import kotlinx.coroutines.launch

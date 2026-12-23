@@ -4,10 +4,10 @@ import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
-import dev.hridaya.kubenexus.domain.repository.ClusterRepository
-import dev.hridaya.kubenexus.domain.repository.NamespaceRepository
-import dev.hridaya.kubenexus.domain.repository.ResourceRepository
-import dev.hridaya.kubenexus.domain.usecase.RefreshWorkloadsUseCase
+import dev.hridaya.kubenexus.domain.clusters.ClusterRepository
+import dev.hridaya.kubenexus.domain.clusters.RefreshWorkloadsUseCase
+import dev.hridaya.kubenexus.domain.namespaces.NamespaceRepository
+import dev.hridaya.kubenexus.domain.resources.ResourceRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob

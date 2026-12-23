@@ -7,8 +7,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.data.source.local.readablePreferences
-import dev.hridaya.kubenexus.domain.model.NamespaceFilter
-import dev.hridaya.kubenexus.domain.repository.NamespaceFilterRepository
+import dev.hridaya.kubenexus.domain.namespaces.NamespaceFilter
+import dev.hridaya.kubenexus.domain.namespaces.NamespaceFilterRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine

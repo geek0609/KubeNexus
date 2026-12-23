@@ -1,7 +1,7 @@
 package dev.hridaya.kubenexus.data.kubeconfig
 
 import dev.hridaya.kubenexus.core.common.util.K8sNames
-import dev.hridaya.kubenexus.domain.model.Cluster
+import dev.hridaya.kubenexus.domain.clusters.Cluster
 import org.snakeyaml.engine.v2.api.Load
 import org.snakeyaml.engine.v2.api.LoadSettings
 

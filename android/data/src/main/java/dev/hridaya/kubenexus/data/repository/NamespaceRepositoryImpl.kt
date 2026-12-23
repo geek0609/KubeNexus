@@ -9,7 +9,7 @@ import dev.hridaya.kubenexus.data.mapper.toDomainName
 import dev.hridaya.kubenexus.data.mapper.toEntity
 import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridge
 import dev.hridaya.kubenexus.data.source.local.dao.NamespaceDao
-import dev.hridaya.kubenexus.domain.repository.NamespaceRepository
+import dev.hridaya.kubenexus.domain.namespaces.NamespaceRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn

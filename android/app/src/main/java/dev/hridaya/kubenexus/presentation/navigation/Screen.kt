@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
  * An entry of the navigation back stack. [TopLevel] is always the first and holds the tab
  * bar; every other screen opens over it.
  *
- * Resource screens name their kind by [dev.hridaya.kubenexus.domain.model.resource.ResourceType.key],
+ * Resource screens name their kind by [dev.hridaya.kubenexus.domain.resources.ResourceType.key],
  * so one entry type serves every kind and a new kind needs no new navigation state.
  */
 @Serializable

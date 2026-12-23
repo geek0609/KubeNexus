@@ -1,6 +1,6 @@
 package dev.hridaya.kubenexus.presentation.resources.detail
 
-import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
+import dev.hridaya.kubenexus.domain.resources.GenericObjectDetails
 
 data class GenericDetailUiState(
     val name: String,

@@ -28,18 +28,18 @@ import dev.hridaya.kubenexus.data.source.local.DataStoreThemePreferencesDataSour
 import dev.hridaya.kubenexus.data.source.local.DefaultLogcatLocalDataSource
 import dev.hridaya.kubenexus.data.source.local.LogcatLocalDataSource
 import dev.hridaya.kubenexus.data.source.local.ThemePreferencesLocalDataSource
-import dev.hridaya.kubenexus.domain.repository.ClusterRepository
-import dev.hridaya.kubenexus.domain.repository.DeploymentRepository
-import dev.hridaya.kubenexus.domain.repository.ExploreRepository
-import dev.hridaya.kubenexus.domain.repository.FavouriteResourcesRepository
-import dev.hridaya.kubenexus.domain.repository.LogPasteRepository
-import dev.hridaya.kubenexus.domain.repository.LogcatRepository
-import dev.hridaya.kubenexus.domain.repository.NamespaceFilterRepository
-import dev.hridaya.kubenexus.domain.repository.NamespaceRepository
-import dev.hridaya.kubenexus.domain.repository.PodRepository
-import dev.hridaya.kubenexus.domain.repository.PortForwardSessionRepository
-import dev.hridaya.kubenexus.domain.repository.ResourceRepository
-import dev.hridaya.kubenexus.domain.repository.ThemePreferencesRepository
+import dev.hridaya.kubenexus.domain.clusters.ClusterRepository
+import dev.hridaya.kubenexus.domain.deployments.DeploymentRepository
+import dev.hridaya.kubenexus.domain.explore.ExploreRepository
+import dev.hridaya.kubenexus.domain.favourites.FavouriteResourcesRepository
+import dev.hridaya.kubenexus.domain.logcat.LogcatRepository
+import dev.hridaya.kubenexus.domain.logs.LogPasteRepository
+import dev.hridaya.kubenexus.domain.namespaces.NamespaceFilterRepository
+import dev.hridaya.kubenexus.domain.namespaces.NamespaceRepository
+import dev.hridaya.kubenexus.domain.pods.PodRepository
+import dev.hridaya.kubenexus.domain.portforward.PortForwardSessionRepository
+import dev.hridaya.kubenexus.domain.resources.ResourceRepository
+import dev.hridaya.kubenexus.domain.settings.ThemePreferencesRepository
 import javax.inject.Singleton
 
 /**

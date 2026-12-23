@@ -2,9 +2,9 @@ package dev.hridaya.kubenexus.data.mapper
 
 import dev.hridaya.kubenexus.data.source.local.entity.APIResourceEntity
 import dev.hridaya.kubenexus.data.source.local.entity.ExplainedResourceEntity
-import dev.hridaya.kubenexus.domain.model.APIResource
-import dev.hridaya.kubenexus.domain.model.ResourceExplain
-import dev.hridaya.kubenexus.domain.model.ResourceField
+import dev.hridaya.kubenexus.domain.explore.APIResource
+import dev.hridaya.kubenexus.domain.explore.ResourceExplain
+import dev.hridaya.kubenexus.domain.explore.ResourceField
 import org.json.JSONArray
 import org.json.JSONObject
 

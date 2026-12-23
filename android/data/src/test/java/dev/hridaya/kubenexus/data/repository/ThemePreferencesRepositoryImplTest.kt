@@ -1,7 +1,7 @@
 package dev.hridaya.kubenexus.data.repository
 
 import dev.hridaya.kubenexus.data.source.local.ThemePreferencesLocalDataSource
-import dev.hridaya.kubenexus.domain.model.ThemeMode
+import dev.hridaya.kubenexus.domain.settings.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first

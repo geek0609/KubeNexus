@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
+import dev.hridaya.kubenexus.domain.portforward.ActivePortForwardSession
 
 /** Local ports are device-wide, so every active forward holds one, whatever its cluster. */
 internal fun List<ActivePortForwardSession>.takenLocalPorts(): Set<Int> =

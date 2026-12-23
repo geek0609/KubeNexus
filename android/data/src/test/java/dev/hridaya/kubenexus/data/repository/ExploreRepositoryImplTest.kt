@@ -17,7 +17,7 @@ import dev.hridaya.kubenexus.data.source.local.entity.ExplainedResourceEntity
 import dev.hridaya.kubenexus.data.source.local.entity.OpenApiSchemaEntity
 import dev.hridaya.kubenexus.data.source.local.entity.SyncMetadataEntity
 import dev.hridaya.kubenexus.data.testing.InMemoryClusterDao
-import dev.hridaya.kubenexus.domain.model.APIResource
+import dev.hridaya.kubenexus.domain.explore.APIResource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow

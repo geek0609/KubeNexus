@@ -3,8 +3,8 @@ package dev.hridaya.kubenexus.data.resource
 import dev.hridaya.kubenexus.data.source.remote.dto.K8sJson
 import dev.hridaya.kubenexus.data.source.remote.dto.K8sListDto
 import dev.hridaya.kubenexus.data.source.remote.dto.KubeObjectDto
-import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
+import dev.hridaya.kubenexus.domain.resources.KubeObjectSummary
+import dev.hridaya.kubenexus.domain.resources.ResourceKind
 import kotlinx.serialization.KSerializer
 
 /**

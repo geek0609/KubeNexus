@@ -2,7 +2,7 @@ package dev.hridaya.kubenexus.data.repository
 
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridge
-import dev.hridaya.kubenexus.domain.repository.DeploymentRepository
+import dev.hridaya.kubenexus.domain.deployments.DeploymentRepository
 import javax.inject.Inject
 
 class DeploymentRepositoryImpl @Inject constructor(

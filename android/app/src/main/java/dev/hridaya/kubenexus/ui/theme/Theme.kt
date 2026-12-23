@@ -22,7 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
-import dev.hridaya.kubenexus.domain.model.ThemeMode
+import dev.hridaya.kubenexus.domain.settings.ThemeMode
 
 val LocalThemeMode = compositionLocalOf { ThemeMode.SYSTEM }
 val LocalOnThemeModeChange = compositionLocalOf<(ThemeMode) -> Unit> { {} }

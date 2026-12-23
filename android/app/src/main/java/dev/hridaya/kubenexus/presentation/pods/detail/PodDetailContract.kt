@@ -1,7 +1,7 @@
 package dev.hridaya.kubenexus.presentation.pods.detail
 
-import dev.hridaya.kubenexus.domain.model.PodDetails
-import dev.hridaya.kubenexus.domain.model.PodMetricSample
+import dev.hridaya.kubenexus.domain.pods.PodMetricSample
+import dev.hridaya.kubenexus.domain.resources.PodDetails
 import dev.hridaya.kubenexus.presentation.resources.detail.DetailState
 
 enum class PodDetailTab(val title: String) {

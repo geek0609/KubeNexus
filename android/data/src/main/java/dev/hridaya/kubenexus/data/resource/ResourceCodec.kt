@@ -1,8 +1,8 @@
 package dev.hridaya.kubenexus.data.resource
 
 import dev.hridaya.kubenexus.data.source.remote.dto.EventDto
-import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
+import dev.hridaya.kubenexus.domain.resources.KubeObjectSummary
+import dev.hridaya.kubenexus.domain.resources.ResourceKind
 
 /**
  * Translates one resource kind between the API server's JSON and its domain models.

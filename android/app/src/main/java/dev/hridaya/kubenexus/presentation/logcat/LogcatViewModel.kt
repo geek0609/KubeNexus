@@ -6,11 +6,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.security.LogSanitizer
-import dev.hridaya.kubenexus.domain.model.LogLevel
-import dev.hridaya.kubenexus.domain.model.LogcatEntry
-import dev.hridaya.kubenexus.domain.repository.LogPasteRepository
-import dev.hridaya.kubenexus.domain.repository.LogcatRepository
-import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
+import dev.hridaya.kubenexus.domain.logcat.LogLevel
+import dev.hridaya.kubenexus.domain.logcat.LogcatEntry
+import dev.hridaya.kubenexus.domain.logcat.LogcatRepository
+import dev.hridaya.kubenexus.domain.logs.LogPasteRepository
+import dev.hridaya.kubenexus.domain.logs.UploadLogsUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow

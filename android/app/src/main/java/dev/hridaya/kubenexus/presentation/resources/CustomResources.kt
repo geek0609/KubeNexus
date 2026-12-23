@@ -2,12 +2,12 @@ package dev.hridaya.kubenexus.presentation.resources
 
 import dev.hridaya.kubenexus.core.di.ApplicationScope
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
-import dev.hridaya.kubenexus.domain.model.APIResource
-import dev.hridaya.kubenexus.domain.model.resource.BUILT_IN_API_GROUPS
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.model.resource.ResourceType
-import dev.hridaya.kubenexus.domain.repository.ExploreRepository
-import dev.hridaya.kubenexus.domain.usecase.RefreshStaleAPIResourcesUseCase
+import dev.hridaya.kubenexus.domain.explore.APIResource
+import dev.hridaya.kubenexus.domain.explore.ExploreRepository
+import dev.hridaya.kubenexus.domain.explore.RefreshStaleAPIResourcesUseCase
+import dev.hridaya.kubenexus.domain.resources.BUILT_IN_API_GROUPS
+import dev.hridaya.kubenexus.domain.resources.ResourceKinds
+import dev.hridaya.kubenexus.domain.resources.ResourceType
 import dev.hridaya.kubenexus.presentation.resources.kinds.GenericPresentation
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import kotlinx.coroutines.CoroutineScope

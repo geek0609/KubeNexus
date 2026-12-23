@@ -1,6 +1,6 @@
 package dev.hridaya.kubenexus.presentation.pods.detail
 
-import dev.hridaya.kubenexus.domain.model.PodMetricSample
+import dev.hridaya.kubenexus.domain.pods.PodMetricSample
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

@@ -9,13 +9,13 @@ import dev.hridaya.kubenexus.data.source.remote.dto.EventDto
 import dev.hridaya.kubenexus.data.source.remote.dto.NamespaceDto
 import dev.hridaya.kubenexus.data.source.remote.dto.PodConditionDto
 import dev.hridaya.kubenexus.data.source.remote.dto.PodDto
-import dev.hridaya.kubenexus.domain.model.ContainerDetail
-import dev.hridaya.kubenexus.domain.model.Namespace
-import dev.hridaya.kubenexus.domain.model.Pod
-import dev.hridaya.kubenexus.domain.model.PodConditionDetail
-import dev.hridaya.kubenexus.domain.model.PodDetails
-import dev.hridaya.kubenexus.domain.model.PodEventDetail
-import dev.hridaya.kubenexus.domain.model.PodStatus
+import dev.hridaya.kubenexus.domain.namespaces.Namespace
+import dev.hridaya.kubenexus.domain.resources.ContainerDetail
+import dev.hridaya.kubenexus.domain.resources.Pod
+import dev.hridaya.kubenexus.domain.resources.PodConditionDetail
+import dev.hridaya.kubenexus.domain.resources.PodDetails
+import dev.hridaya.kubenexus.domain.resources.PodEventDetail
+import dev.hridaya.kubenexus.domain.resources.PodStatus
 
 private const val CRASH_LOOP_BACK_OFF = "CrashLoopBackOff"
 

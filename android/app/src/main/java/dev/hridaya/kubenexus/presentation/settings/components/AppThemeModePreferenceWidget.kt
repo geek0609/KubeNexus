@@ -4,7 +4,7 @@ import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import dev.hridaya.kubenexus.domain.model.ThemeMode
+import dev.hridaya.kubenexus.domain.settings.ThemeMode
 import dev.hridaya.kubenexus.presentation.common.components.SingleChoiceButtonGroup
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme

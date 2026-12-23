@@ -2,8 +2,8 @@ package dev.hridaya.kubenexus.data.source.local
 
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.log.APP_LOG_TAG_PREFIX
-import dev.hridaya.kubenexus.domain.model.LogLevel
-import dev.hridaya.kubenexus.domain.model.LogcatEntry
+import dev.hridaya.kubenexus.domain.logcat.LogLevel
+import dev.hridaya.kubenexus.domain.logcat.LogcatEntry
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay

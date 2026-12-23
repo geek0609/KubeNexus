@@ -31,10 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.hridaya.kubenexus.domain.model.ContainerDetail
-import dev.hridaya.kubenexus.domain.model.PodConditionDetail
-import dev.hridaya.kubenexus.domain.model.PodDetails
-import dev.hridaya.kubenexus.domain.model.PodStatus
+import dev.hridaya.kubenexus.domain.resources.ContainerDetail
+import dev.hridaya.kubenexus.domain.resources.PodConditionDetail
+import dev.hridaya.kubenexus.domain.resources.PodDetails
+import dev.hridaya.kubenexus.domain.resources.PodStatus
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.components.DetailTopBar
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom

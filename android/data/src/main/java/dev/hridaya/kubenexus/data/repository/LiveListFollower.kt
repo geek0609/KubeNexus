@@ -11,7 +11,7 @@ import dev.hridaya.kubenexus.data.resource.LiveObject
 import dev.hridaya.kubenexus.data.resource.ResourceCodec
 import dev.hridaya.kubenexus.data.source.remote.dto.K8sJson
 import dev.hridaya.kubenexus.data.source.remote.dto.ObjectMetaDto
-import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
+import dev.hridaya.kubenexus.domain.resources.KubeObjectSummary
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow

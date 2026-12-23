@@ -1,6 +1,6 @@
 package dev.hridaya.kubenexus.presentation.services.detail
 
-import dev.hridaya.kubenexus.domain.model.ServiceDetails
+import dev.hridaya.kubenexus.domain.resources.ServiceDetails
 import dev.hridaya.kubenexus.presentation.resources.detail.DetailState
 
 data class ServiceDetailUiState(

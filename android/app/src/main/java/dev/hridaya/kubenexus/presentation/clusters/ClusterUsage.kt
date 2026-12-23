@@ -1,7 +1,7 @@
 package dev.hridaya.kubenexus.presentation.clusters
 
-import dev.hridaya.kubenexus.domain.model.ClusterInfo
-import dev.hridaya.kubenexus.domain.model.NodeInfo
+import dev.hridaya.kubenexus.domain.clusters.ClusterInfo
+import dev.hridaya.kubenexus.domain.clusters.NodeInfo
 import dev.hridaya.kubenexus.presentation.common.formatBytes
 import dev.hridaya.kubenexus.presentation.common.formatCores
 

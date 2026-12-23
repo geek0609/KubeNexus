@@ -1,6 +1,6 @@
 package dev.hridaya.kubenexus.presentation.clusters
 
-import dev.hridaya.kubenexus.domain.model.ClusterInfo
+import dev.hridaya.kubenexus.domain.clusters.ClusterInfo
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

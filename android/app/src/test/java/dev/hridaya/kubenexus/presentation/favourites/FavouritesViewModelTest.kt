@@ -1,7 +1,7 @@
 package dev.hridaya.kubenexus.presentation.favourites
 
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
-import dev.hridaya.kubenexus.domain.repository.FavouriteResourcesRepository
+import dev.hridaya.kubenexus.domain.favourites.FavouriteResourcesRepository
 import dev.hridaya.kubenexus.presentation.resources.kinds.DeploymentsPresentation
 import dev.hridaya.kubenexus.presentation.resources.kinds.PodsPresentation
 import dev.hridaya.kubenexus.presentation.resources.kinds.ServicesPresentation

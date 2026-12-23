@@ -4,10 +4,10 @@ import dev.hridaya.kubenexus.core.common.time.K8sTime
 import dev.hridaya.kubenexus.data.source.remote.dto.DeploymentConditionDto
 import dev.hridaya.kubenexus.data.source.remote.dto.DeploymentDto
 import dev.hridaya.kubenexus.data.source.remote.dto.EventDto
-import dev.hridaya.kubenexus.domain.model.DeploymentCondition
-import dev.hridaya.kubenexus.domain.model.DeploymentDetails
-import dev.hridaya.kubenexus.domain.model.DeploymentSummary
-import dev.hridaya.kubenexus.domain.model.K8sEventSummary
+import dev.hridaya.kubenexus.domain.resources.DeploymentCondition
+import dev.hridaya.kubenexus.domain.resources.DeploymentDetails
+import dev.hridaya.kubenexus.domain.resources.DeploymentSummary
+import dev.hridaya.kubenexus.domain.resources.K8sEventSummary
 
 /**
  * Maps an event to the workload-detail event shape. Kubernetes populates

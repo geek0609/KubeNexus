@@ -14,7 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.domain.model.ContainerDetail
+import dev.hridaya.kubenexus.domain.resources.ContainerDetail
 import dev.hridaya.kubenexus.presentation.common.components.ChoiceToggleButton
 
 /** The container chips above the logs and the terminal. */

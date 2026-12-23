@@ -1,8 +1,8 @@
 package dev.hridaya.kubenexus.presentation.clusters
 
-import dev.hridaya.kubenexus.domain.model.Cluster
-import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
-import dev.hridaya.kubenexus.domain.model.ClusterInfo
+import dev.hridaya.kubenexus.domain.clusters.Cluster
+import dev.hridaya.kubenexus.domain.clusters.ClusterConnectionStatus
+import dev.hridaya.kubenexus.domain.clusters.ClusterInfo
 
 enum class ClusterTestStatus {
     IDLE,

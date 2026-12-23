@@ -2,14 +2,14 @@ package dev.hridaya.kubenexus.data.nativebridge
 
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.data.portforward.PortForwardListener
-import dev.hridaya.kubenexus.domain.model.APIResource
-import dev.hridaya.kubenexus.domain.model.ClusterHealth
-import dev.hridaya.kubenexus.domain.model.ContainerRef
-import dev.hridaya.kubenexus.domain.model.Namespace
-import dev.hridaya.kubenexus.domain.model.PodMetricSample
-import dev.hridaya.kubenexus.domain.model.TerminalListener
-import dev.hridaya.kubenexus.domain.model.TerminalSession
-import dev.hridaya.kubenexus.domain.model.resource.ResourceType
+import dev.hridaya.kubenexus.domain.clusters.ClusterHealth
+import dev.hridaya.kubenexus.domain.explore.APIResource
+import dev.hridaya.kubenexus.domain.namespaces.Namespace
+import dev.hridaya.kubenexus.domain.pods.ContainerRef
+import dev.hridaya.kubenexus.domain.pods.PodMetricSample
+import dev.hridaya.kubenexus.domain.pods.TerminalListener
+import dev.hridaya.kubenexus.domain.pods.TerminalSession
+import dev.hridaya.kubenexus.domain.resources.ResourceType
 
 /**
  * Receives the lines of a log stream started by [KubeNexusNativeBridge.streamPodLogs], from a

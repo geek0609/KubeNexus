@@ -1,6 +1,6 @@
 package dev.hridaya.kubenexus.presentation.logs
 
-import dev.hridaya.kubenexus.domain.model.LogPasteProvider
+import dev.hridaya.kubenexus.domain.logs.LogPasteProvider
 
 data class LogsUiState(
     val lines: List<String> = emptyList(),

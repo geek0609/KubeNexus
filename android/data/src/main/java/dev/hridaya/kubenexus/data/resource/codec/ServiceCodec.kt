@@ -6,9 +6,9 @@ import dev.hridaya.kubenexus.data.resource.JsonResourceCodec
 import dev.hridaya.kubenexus.data.source.remote.dto.EventDto
 import dev.hridaya.kubenexus.data.source.remote.dto.K8sJson
 import dev.hridaya.kubenexus.data.source.remote.dto.ServiceDto
-import dev.hridaya.kubenexus.domain.model.ServiceDetails
-import dev.hridaya.kubenexus.domain.model.ServiceSummary
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.resources.ResourceKinds
+import dev.hridaya.kubenexus.domain.resources.ServiceDetails
+import dev.hridaya.kubenexus.domain.resources.ServiceSummary
 
 object ServiceCodec : JsonResourceCodec<ServiceDto, ServiceSummary, ServiceDetails>(
     ResourceKinds.Services,

@@ -4,10 +4,10 @@ import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
-import dev.hridaya.kubenexus.domain.repository.LogPasteRepository
-import dev.hridaya.kubenexus.domain.repository.PodRepository
+import dev.hridaya.kubenexus.domain.logs.LogPasteRepository
+import dev.hridaya.kubenexus.domain.logs.UploadLogsUseCase
+import dev.hridaya.kubenexus.domain.pods.PodRepository
 import dev.hridaya.kubenexus.domain.testing.FakeLogPasteRepository
-import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
 import dev.hridaya.kubenexus.presentation.logs.LogReader
 import kotlinx.coroutines.CoroutineDispatcher
 

@@ -1,6 +1,6 @@
 package dev.hridaya.kubenexus.data.kubeconfig
 
-import dev.hridaya.kubenexus.domain.model.Cluster
+import dev.hridaya.kubenexus.domain.clusters.Cluster
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

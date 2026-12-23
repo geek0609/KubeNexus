@@ -1,7 +1,7 @@
 package dev.hridaya.kubenexus.presentation.resources.kinds
 
-import dev.hridaya.kubenexus.domain.model.Pod
-import dev.hridaya.kubenexus.domain.model.PodStatus
+import dev.hridaya.kubenexus.domain.resources.Pod
+import dev.hridaya.kubenexus.domain.resources.PodStatus
 import dev.hridaya.kubenexus.presentation.common.components.StatusTone
 import org.junit.Assert.assertEquals
 import org.junit.Test

@@ -1,8 +1,8 @@
 package dev.hridaya.kubenexus.data.resource
 
 import dev.hridaya.kubenexus.data.resource.codec.GenericResourceCodec
-import dev.hridaya.kubenexus.domain.model.resource.DataEntry
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.resources.DataEntry
+import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

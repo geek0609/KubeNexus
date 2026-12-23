@@ -11,7 +11,7 @@ import dev.hridaya.kubenexus.data.resource.codec.DeploymentCodec
 import dev.hridaya.kubenexus.data.resource.codec.GenericResourceCodec
 import dev.hridaya.kubenexus.data.resource.codec.PodCodec
 import dev.hridaya.kubenexus.data.resource.codec.ServiceCodec
-import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
+import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 
 /**
  * Registers the resource kinds the data layer can list, cache, describe, create

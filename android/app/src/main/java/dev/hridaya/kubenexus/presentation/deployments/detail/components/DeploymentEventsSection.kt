@@ -2,7 +2,7 @@ package dev.hridaya.kubenexus.presentation.deployments.detail.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import dev.hridaya.kubenexus.domain.model.K8sEventSummary
+import dev.hridaya.kubenexus.domain.resources.K8sEventSummary
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
 import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
 import dev.hridaya.kubenexus.presentation.resources.detail.EventCard

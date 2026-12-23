@@ -1,6 +1,6 @@
 package dev.hridaya.kubenexus.presentation.portforward.sessions
 
-import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
+import dev.hridaya.kubenexus.domain.portforward.ActivePortForwardSession
 
 /**
  * State of the global port-forward sessions sheet. [sessions] mirrors the manager flow

@@ -3,11 +3,11 @@ package dev.hridaya.kubenexus.presentation.logcat
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
-import dev.hridaya.kubenexus.domain.model.LogLevel
-import dev.hridaya.kubenexus.domain.model.LogcatEntry
-import dev.hridaya.kubenexus.domain.repository.LogcatRepository
+import dev.hridaya.kubenexus.domain.logcat.LogLevel
+import dev.hridaya.kubenexus.domain.logcat.LogcatEntry
+import dev.hridaya.kubenexus.domain.logcat.LogcatRepository
+import dev.hridaya.kubenexus.domain.logs.UploadLogsUseCase
 import dev.hridaya.kubenexus.domain.testing.FakeLogPasteRepository
-import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

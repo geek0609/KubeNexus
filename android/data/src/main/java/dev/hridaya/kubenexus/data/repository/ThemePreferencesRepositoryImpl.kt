@@ -1,8 +1,8 @@
 package dev.hridaya.kubenexus.data.repository
 
 import dev.hridaya.kubenexus.data.source.local.ThemePreferencesLocalDataSource
-import dev.hridaya.kubenexus.domain.model.ThemeMode
-import dev.hridaya.kubenexus.domain.repository.ThemePreferencesRepository
+import dev.hridaya.kubenexus.domain.settings.ThemeMode
+import dev.hridaya.kubenexus.domain.settings.ThemePreferencesRepository
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 

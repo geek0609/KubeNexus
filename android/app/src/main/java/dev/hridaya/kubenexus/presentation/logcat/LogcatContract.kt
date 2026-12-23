@@ -1,8 +1,8 @@
 package dev.hridaya.kubenexus.presentation.logcat
 
-import dev.hridaya.kubenexus.domain.model.LogLevel
-import dev.hridaya.kubenexus.domain.model.LogPasteProvider
-import dev.hridaya.kubenexus.domain.model.LogcatEntry
+import dev.hridaya.kubenexus.domain.logcat.LogLevel
+import dev.hridaya.kubenexus.domain.logcat.LogcatEntry
+import dev.hridaya.kubenexus.domain.logs.LogPasteProvider
 
 data class LogcatUiState(
     val logs: List<LogcatEntry> = emptyList(),
