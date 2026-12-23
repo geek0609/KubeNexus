@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.home.components
+package dev.hridaya.kubenexus.presentation.clusters.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.home.components
+package dev.hridaya.kubenexus.presentation.clusters.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,12 +48,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.Cluster
+import dev.hridaya.kubenexus.presentation.clusters.ClusterTestStatus
+import dev.hridaya.kubenexus.presentation.clusters.serverAddress
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.SpoilerText
 import dev.hridaya.kubenexus.presentation.common.components.Tag
 import dev.hridaya.kubenexus.presentation.common.components.TileColors
-import dev.hridaya.kubenexus.presentation.home.ClusterTestStatus
-import dev.hridaya.kubenexus.presentation.home.serverAddress
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.statusColors

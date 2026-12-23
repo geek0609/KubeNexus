@@ -2,24 +2,10 @@ package dev.hridaya.kubenexus.presentation.home
 
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
-import dev.hridaya.kubenexus.domain.model.ClusterInfo
-
-enum class ClusterTestStatus {
-    IDLE,
-    TESTING,
-    HEALTHY,
-    UNHEALTHY,
-}
-
-data class ErrorDialogData(val title: String, val errorMessage: String, val rawErrorTrace: String)
-
-/** The Cluster information sheet for [cluster]: loading, then either [info] or [error]. */
-data class ClusterInfoUiState(
-    val cluster: Cluster,
-    val isLoading: Boolean = true,
-    val info: ClusterInfo? = null,
-    val error: String? = null,
-)
+import dev.hridaya.kubenexus.presentation.clusters.ClusterInfoUiState
+import dev.hridaya.kubenexus.presentation.clusters.ClusterTestStatus
+import dev.hridaya.kubenexus.presentation.clusters.ErrorDialogData
+import dev.hridaya.kubenexus.presentation.clusters.UsageStat
 
 data class HomeUiState(
     val isLoading: Boolean = true,

@@ -37,6 +37,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
+import dev.hridaya.kubenexus.presentation.clusters.components.ClusterInfoSheet
+import dev.hridaya.kubenexus.presentation.clusters.components.ClusterSelectorSection
+import dev.hridaya.kubenexus.presentation.clusters.components.DeleteClusterDialog
+import dev.hridaya.kubenexus.presentation.clusters.components.EditClusterDialog
+import dev.hridaya.kubenexus.presentation.clusters.components.EmptyClustersView
+import dev.hridaya.kubenexus.presentation.clusters.components.ErrorDialog
 import dev.hridaya.kubenexus.presentation.common.OnTabReselect
 import dev.hridaya.kubenexus.presentation.common.aboveSnackbar
 import dev.hridaya.kubenexus.presentation.common.components.LoadingContent
@@ -46,13 +52,7 @@ import dev.hridaya.kubenexus.presentation.common.rememberFabVisible
 import dev.hridaya.kubenexus.presentation.favourites.FavouritesSection
 import dev.hridaya.kubenexus.presentation.favourites.FavouritesUiAction
 import dev.hridaya.kubenexus.presentation.favourites.FavouritesViewModel
-import dev.hridaya.kubenexus.presentation.home.components.ClusterInfoSheet
-import dev.hridaya.kubenexus.presentation.home.components.ClusterSelectorSection
 import dev.hridaya.kubenexus.presentation.home.components.CreateFabMenu
-import dev.hridaya.kubenexus.presentation.home.components.DeleteClusterDialog
-import dev.hridaya.kubenexus.presentation.home.components.EditClusterDialog
-import dev.hridaya.kubenexus.presentation.home.components.EmptyClustersView
-import dev.hridaya.kubenexus.presentation.home.components.ErrorDialog
 import dev.hridaya.kubenexus.presentation.home.components.HomeWorkloadsList
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation

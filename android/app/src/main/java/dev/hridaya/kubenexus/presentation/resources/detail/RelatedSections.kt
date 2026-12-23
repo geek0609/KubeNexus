@@ -25,8 +25,8 @@ import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.K8sEventSummary
 import dev.hridaya.kubenexus.domain.model.Pod
+import dev.hridaya.kubenexus.presentation.common.components.AccordionHeader
 import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
-import dev.hridaya.kubenexus.presentation.home.components.AccordionHeader
 import dev.hridaya.kubenexus.presentation.resources.kinds.PodsPresentation
 import dev.hridaya.kubenexus.presentation.resources.list.components.ResourceCard
 import dev.hridaya.kubenexus.ui.icons.AppIcons

@@ -70,11 +70,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import dev.hridaya.kubenexus.presentation.common.components.ResourceGroupHeader
+import dev.hridaya.kubenexus.presentation.common.components.ResourcePreferenceCard
 import dev.hridaya.kubenexus.presentation.common.components.defaultTileColors
 import dev.hridaya.kubenexus.presentation.common.components.iconShape
 import dev.hridaya.kubenexus.presentation.common.components.segmentedListItemColors
-import dev.hridaya.kubenexus.presentation.home.components.ResourceGroupHeader
-import dev.hridaya.kubenexus.presentation.home.components.ResourcePreferenceCard
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceGroup
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation

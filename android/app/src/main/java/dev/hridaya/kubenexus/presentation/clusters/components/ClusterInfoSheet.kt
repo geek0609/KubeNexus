@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.home.components
+package dev.hridaya.kubenexus.presentation.clusters.components
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
@@ -30,13 +30,13 @@ import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterInfo
 import dev.hridaya.kubenexus.domain.model.NodeInfo
+import dev.hridaya.kubenexus.presentation.clusters.ClusterInfoUiState
+import dev.hridaya.kubenexus.presentation.clusters.usageStats
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.Tag
 import dev.hridaya.kubenexus.presentation.common.components.itemMotion
-import dev.hridaya.kubenexus.presentation.home.ClusterInfoUiState
-import dev.hridaya.kubenexus.presentation.home.usageStats
-import dev.hridaya.kubenexus.presentation.pods.detail.components.formatBytes
-import dev.hridaya.kubenexus.presentation.pods.detail.components.formatCores
+import dev.hridaya.kubenexus.presentation.common.formatBytes
+import dev.hridaya.kubenexus.presentation.common.formatCores
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.statusColors
 

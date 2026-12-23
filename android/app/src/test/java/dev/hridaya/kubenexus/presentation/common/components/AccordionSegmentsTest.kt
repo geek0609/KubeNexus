@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.home.components
+package dev.hridaya.kubenexus.presentation.common.components
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

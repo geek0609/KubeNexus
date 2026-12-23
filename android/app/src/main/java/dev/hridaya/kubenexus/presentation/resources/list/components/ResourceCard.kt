@@ -23,10 +23,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.presentation.common.components.StatusShape
+import dev.hridaya.kubenexus.presentation.common.components.StatusTone
 import dev.hridaya.kubenexus.presentation.common.components.Tag
 import dev.hridaya.kubenexus.presentation.resources.ResourceRow
 import dev.hridaya.kubenexus.presentation.resources.RowDetail
-import dev.hridaya.kubenexus.presentation.resources.StatusTone
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 /** One list row of any resource kind. */

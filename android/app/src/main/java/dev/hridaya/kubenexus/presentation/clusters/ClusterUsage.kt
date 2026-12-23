@@ -1,9 +1,9 @@
-package dev.hridaya.kubenexus.presentation.home
+package dev.hridaya.kubenexus.presentation.clusters
 
 import dev.hridaya.kubenexus.domain.model.ClusterInfo
 import dev.hridaya.kubenexus.domain.model.NodeInfo
-import dev.hridaya.kubenexus.presentation.pods.detail.components.formatBytes
-import dev.hridaya.kubenexus.presentation.pods.detail.components.formatCores
+import dev.hridaya.kubenexus.presentation.common.formatBytes
+import dev.hridaya.kubenexus.presentation.common.formatCores
 
 /** How much of one resource a cluster's nodes use; [fraction] is 0 to 1. */
 data class UsageStat(val label: String, val fraction: Float, val used: String, val total: String) {

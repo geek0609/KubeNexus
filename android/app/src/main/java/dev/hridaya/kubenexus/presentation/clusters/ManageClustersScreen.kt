@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.home
+package dev.hridaya.kubenexus.presentation.clusters
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,17 +27,19 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.Cluster
+import dev.hridaya.kubenexus.presentation.clusters.components.DeleteClusterDialog
+import dev.hridaya.kubenexus.presentation.clusters.components.EditClusterDialog
+import dev.hridaya.kubenexus.presentation.clusters.components.EmptyClustersView
+import dev.hridaya.kubenexus.presentation.clusters.components.ErrorDialog
+import dev.hridaya.kubenexus.presentation.clusters.components.ManageClusterCard
 import dev.hridaya.kubenexus.presentation.common.aboveSnackbar
 import dev.hridaya.kubenexus.presentation.common.components.collapsedAppBarScrollBehavior
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.common.components.itemMotion
 import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
 import dev.hridaya.kubenexus.presentation.common.rememberFabVisible
-import dev.hridaya.kubenexus.presentation.home.components.DeleteClusterDialog
-import dev.hridaya.kubenexus.presentation.home.components.EditClusterDialog
-import dev.hridaya.kubenexus.presentation.home.components.EmptyClustersView
-import dev.hridaya.kubenexus.presentation.home.components.ErrorDialog
-import dev.hridaya.kubenexus.presentation.home.components.ManageClusterCard
+import dev.hridaya.kubenexus.presentation.home.HomeUiAction
+import dev.hridaya.kubenexus.presentation.home.HomeUiState
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.appBarColors

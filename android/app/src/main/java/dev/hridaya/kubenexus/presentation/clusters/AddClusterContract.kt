@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.home
+package dev.hridaya.kubenexus.presentation.clusters
 
 data class AddClusterUiState(
     val isSheetOpen: Boolean = false,

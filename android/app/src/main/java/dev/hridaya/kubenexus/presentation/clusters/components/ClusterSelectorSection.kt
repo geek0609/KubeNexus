@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.home.components
+package dev.hridaya.kubenexus.presentation.clusters.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SharedTransitionLayout
@@ -54,11 +54,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
+import dev.hridaya.kubenexus.presentation.clusters.UsageStat
 import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.StatusDot
 import dev.hridaya.kubenexus.presentation.common.components.TileColors
 import dev.hridaya.kubenexus.presentation.common.components.rememberFirstLoadTurn
-import dev.hridaya.kubenexus.presentation.home.UsageStat
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.LocalStatusColors

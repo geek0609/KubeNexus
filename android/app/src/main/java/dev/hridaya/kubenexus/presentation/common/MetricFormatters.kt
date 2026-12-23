@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.pods.detail.components
+package dev.hridaya.kubenexus.presentation.common
 
 import kotlin.math.roundToInt
 

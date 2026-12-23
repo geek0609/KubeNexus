@@ -1,6 +1,7 @@
 package dev.hridaya.kubenexus.presentation.resources
 
 import androidx.compose.runtime.Immutable
+import dev.hridaya.kubenexus.presentation.common.components.StatusTone
 
 /**
  * What a list shows for one object, whatever its kind.
@@ -43,18 +44,6 @@ data class RowDetail(
     /** Read out instead of [text] when that is shortened. */
     val spokenText: String? = null,
 )
-
-/** The health a row's status shape conveys; mapped to theme colors when drawn. */
-enum class StatusTone {
-    Healthy,
-    Pending,
-
-    /** Working, but not fully or not reliably. */
-    Warning,
-    Completed,
-    Failed,
-    Unknown,
-}
 
 /** `registry.example.com/team/api:1.2` as `api:1.2`, without any digest. */
 fun shortImageName(image: String): String {

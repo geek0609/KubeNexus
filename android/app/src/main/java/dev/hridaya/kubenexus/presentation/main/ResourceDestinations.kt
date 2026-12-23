@@ -48,7 +48,7 @@ import dev.hridaya.kubenexus.presentation.services.detail.ServiceDetailViewModel
  */
 
 private val PODS = ResourceKinds.Pods.type.key
-internal val NAMESPACES = ResourceKinds.Namespaces.type.key
+private val NAMESPACES = ResourceKinds.Namespaces.type.key
 private val DEPLOYMENTS = ResourceKinds.Deployments.type.key
 private val SERVICES = ResourceKinds.Services.type.key
 

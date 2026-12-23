@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.PodMetricSample
 import dev.hridaya.kubenexus.presentation.common.components.SectionTitle
 import dev.hridaya.kubenexus.presentation.common.components.SingleChoiceButtonGroup
+import dev.hridaya.kubenexus.presentation.common.formatBytes
+import dev.hridaya.kubenexus.presentation.common.formatCores
 import dev.hridaya.kubenexus.presentation.pods.detail.MetricsRange
 import kotlin.math.roundToLong
 

@@ -1,47 +1,66 @@
-package dev.hridaya.kubenexus.presentation.home.components
+package dev.hridaya.kubenexus.presentation.clusters.components
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import dev.hridaya.kubenexus.domain.model.Cluster
-import dev.hridaya.kubenexus.presentation.common.withConfirmHaptic
+import dev.hridaya.kubenexus.presentation.common.components.AppTextField
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 @Composable
-fun DeleteClusterDialog(
+fun EditClusterDialog(
     cluster: Cluster,
     onDismiss: () -> Unit,
-    onConfirmDelete: (String) -> Unit,
+    onSaveName: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var nameInput by remember { mutableStateOf(cluster.name) }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Remove ${cluster.name}?",
+                text = "Edit Cluster Alias",
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         },
         text = {
-            Text(
-                text = "Its saved kubeconfig is deleted too.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                AppTextField(
+                    value = nameInput,
+                    onValueChange = { nameInput = it },
+                    label = { Text("Cluster Alias") },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         },
         confirmButton = {
             TextButton(
-                onClick = withConfirmHaptic { onConfirmDelete(cluster.id) },
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                onClick = {
+                    if (nameInput.isNotBlank()) {
+                        onSaveName(cluster.id, nameInput.trim())
+                    }
+                },
+                enabled = nameInput.isNotBlank(),
                 shapes = ButtonDefaults.shapes(),
             ) {
-                Text("Remove")
+                Text("Save")
             }
         },
         dismissButton = {
@@ -57,19 +76,19 @@ fun DeleteClusterDialog(
 
 @Preview(showBackground = true)
 @Composable
-private fun DeleteClusterDialogPreview() {
+private fun EditClusterDialogPreview() {
     KubeNexusTheme {
-        DeleteClusterDialog(
+        EditClusterDialog(
             cluster = Cluster(
                 id = "1",
-                name = "production-cluster",
+                name = "k8s-production",
                 serverUrl = "https://k8s.example.com:6443",
                 contextName = "prod-context",
                 userName = "admin",
                 namespace = "default",
             ),
             onDismiss = {},
-            onConfirmDelete = {},
+            onSaveName = { _, _ -> },
         )
     }
 }

@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.home
+package dev.hridaya.kubenexus.presentation.clusters
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -7,9 +7,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hridaya.kubenexus.presentation.clusters.components.AddClusterBottomSheet
+import dev.hridaya.kubenexus.presentation.clusters.components.ErrorDialog
 import dev.hridaya.kubenexus.presentation.common.rememberLocalNetworkPermissionRequest
-import dev.hridaya.kubenexus.presentation.home.components.AddClusterBottomSheet
-import dev.hridaya.kubenexus.presentation.home.components.ErrorDialog
 import kotlinx.coroutines.launch
 
 /** The add-cluster sheet and its failure dialog, shown over whichever screen opened them. */
