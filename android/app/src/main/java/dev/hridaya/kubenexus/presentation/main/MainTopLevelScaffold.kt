@@ -136,6 +136,7 @@ internal fun MainTopLevelScaffold(
     ) {
         HorizontalPager(
             state = pagerState,
+            userScrollEnabled = !fabMenuOpen,
             modifier = Modifier
                 .fillMaxSize()
                 .onPlaced { page ->
