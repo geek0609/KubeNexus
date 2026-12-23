@@ -82,9 +82,7 @@ class DeploymentDetailViewModel @AssistedInject constructor(
         when (action) {
             DeploymentDetailUiAction.Refresh -> load()
             DeploymentDetailUiAction.OpenScaleDialog -> {
-                val currentDesired = _uiState.value.details?.desiredReplicas
-                    ?: _uiState.value.deployment?.desiredReplicas
-                    ?: 1
+                val currentDesired = _uiState.value.deployment?.desiredReplicas ?: 1
                 _uiState.update { it.copy(showScaleDialog = true, scaleInput = currentDesired) }
             }
 
@@ -122,93 +120,32 @@ class DeploymentDetailViewModel @AssistedInject constructor(
     }
 
     private fun load() {
-        val isExplicitRefresh = _uiState.value.deployment != null
-        _uiState.update { state ->
-            state.copy(
-                isRefreshing = isExplicitRefresh,
-                isLoading = !isExplicitRefresh && state.isLoading,
+        _uiState.update {
+            it.copy(
+                isRefreshing = it.deployment != null,
+                isLoading = it.deployment == null,
                 errorMessage = null,
             )
         }
-        val dispatcher = dispatcherProvider.main
         loadJob?.cancel()
-        loadJob = viewModelScope.launch(dispatcher) {
+        loadJob = viewModelScope.launch(dispatcherProvider.main) {
             val clusterId = getActiveClusterUseCase().firstOrNull()?.id
-            val summaryJob = launch { loadSummary(clusterId) }
-            val detailsJob = launch { loadDetails(clusterId) }
-            summaryJob.join()
-            detailsJob.join()
-            _uiState.update { state ->
-                state.copy(isRefreshing = false)
-            }
-        }
-    }
-
-    private suspend fun loadSummary(clusterId: String?) {
-        _uiState.update { state ->
-            state.copy(isLoading = state.deployment == null, errorMessage = null)
-        }
-
-        when (val result =
-            listResources(clusterId, ResourceKinds.Deployments, NamespaceScope.Only(namespace))) {
-            is Result.Success -> {
-                val match = result.data.firstOrNull { candidate ->
-                    candidate.name == deploymentName && candidate.namespace == namespace
+            when (val result =
+                describeResource(clusterId, ResourceKinds.Deployments, namespace, deploymentName)) {
+                is Result.Success -> {
+                    _uiState.update { it.copy(isLoading = false, deployment = result.data) }
+                    loadPodsForSelector(clusterId, result.data.selectorMatchLabels)
                 }
-                _uiState.update { state ->
-                    if (match != null) {
-                        state.copy(isLoading = false, deployment = match, errorMessage = null)
-                    } else if (state.deployment == null) {
-                        state.copy(
-                            isLoading = false,
-                            deployment = null,
-                            errorMessage =
-                                "Deployment \"$deploymentName\" no longer exists",
-                        )
-                    } else {
-                        state.copy(isLoading = false)
+
+                is Result.Error -> if (_uiState.value.deployment == null) {
+                    _uiState.update {
+                        it.copy(isLoading = false, errorMessage = result.error.message)
                     }
-                }
-            }
-
-            is Result.Error -> {
-                _uiState.update { state ->
-                    state.copy(
-                        isLoading = false,
-                        errorMessage = if (state.deployment == null) LOAD_ERROR_MESSAGE else null,
-                    )
-                }
-                if (_uiState.value.deployment != null) {
+                } else {
                     _effects.send(DeploymentDetailUiEffect.ShowSnackbar(STALE_REFRESH_MESSAGE))
                 }
             }
-        }
-    }
-
-    private suspend fun loadDetails(clusterId: String?) {
-        _uiState.update { state ->
-            state.copy(isDetailsLoading = state.details == null, detailsErrorMessage = null)
-        }
-        when (val result =
-            describeResource(clusterId, ResourceKinds.Deployments, namespace, deploymentName)) {
-            is Result.Success -> {
-                val details = result.data
-                _uiState.update { state ->
-                    state.copy(
-                        isDetailsLoading = false,
-                        details = details,
-                        detailsErrorMessage = null,
-                    )
-                }
-                loadPodsForSelector(clusterId, details.selectorMatchLabels)
-            }
-
-            is Result.Error -> _uiState.update { state ->
-                state.copy(
-                    isDetailsLoading = false,
-                    detailsErrorMessage = if (state.deployment == null) DETAILS_ERROR_MESSAGE else null,
-                )
-            }
+            _uiState.update { it.copy(isRefreshing = false) }
         }
     }
 
@@ -300,11 +237,6 @@ class DeploymentDetailViewModel @AssistedInject constructor(
     }
 
     private companion object {
-        const val LOAD_ERROR_MESSAGE =
-            "Couldn't load this deployment. Check that the cluster is reachable."
         const val STALE_REFRESH_MESSAGE = "Couldn't refresh. Showing the last known state."
-
-        const val DETAILS_ERROR_MESSAGE =
-            "Couldn't load details"
     }
 }

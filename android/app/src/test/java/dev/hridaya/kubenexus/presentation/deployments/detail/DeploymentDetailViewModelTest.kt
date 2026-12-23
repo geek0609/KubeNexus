@@ -7,7 +7,6 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterStatus
 import dev.hridaya.kubenexus.domain.model.DeploymentDetails
-import dev.hridaya.kubenexus.domain.model.DeploymentSummary
 import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.PodStatus
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
@@ -54,17 +53,6 @@ class DeploymentDetailViewModelTest {
     private lateinit var fakeClusterRepository: FakeClusterRepository
     private lateinit var fakeDeploymentRepository: FakeDeploymentRepository
     private val resources = FakeResourceRepository()
-
-    private val sampleSummary = DeploymentSummary(
-        id = "c1_default_nginx",
-        name = "nginx",
-        namespace = "default",
-        desiredReplicas = 3,
-        readyReplicas = 3,
-        availableReplicas = 3,
-        images = listOf("nginx:1.27"),
-        creationTimestampMillis = 1000L,
-    )
 
     private val sampleDetails = DeploymentDetails(
         name = "nginx",
@@ -142,15 +130,14 @@ class DeploymentDetailViewModelTest {
         )
     }
 
-    private fun givenDeployments(vararg deployments: DeploymentSummary) {
-        resources.givenList(ResourceKinds.Deployments, Result.Success(deployments.toList()))
+    private fun givenDeployment(result: Result<DeploymentDetails> = Result.Success(sampleDetails)) {
+        resources.givenDescribe(ResourceKinds.Deployments, result)
     }
 
     @Test
-    fun `loads the live summary and details`() =
+    fun `loads the deployment and its pods`() =
         runTest(testDispatcher) {
-            givenDeployments(sampleSummary)
-            resources.givenDescribe(ResourceKinds.Deployments, Result.Success(sampleDetails))
+            givenDeployment()
             resources.givenList(ResourceKinds.Pods, Result.Success(listOf(samplePod)))
 
             val viewModel = createViewModel()
@@ -158,20 +145,53 @@ class DeploymentDetailViewModelTest {
 
             val state = viewModel.uiState.value
             assertFalse(state.isLoading)
-            assertEquals(sampleSummary, state.deployment)
-            assertFalse(state.isDetailsLoading)
-            assertEquals(sampleDetails, state.details)
+            assertEquals(sampleDetails, state.deployment)
             assertEquals(listOf(samplePod), state.associatedPods)
             assertNull(state.errorMessage)
-            assertNull(state.detailsErrorMessage)
+            assertEquals(listOf(ResourceKinds.Pods), resources.listCalls.map { it.kind })
 
             viewModel.viewModelScope.cancel()
         }
 
     @Test
+    fun `a deployment that cannot be read says why`() = runTest(testDispatcher) {
+        givenDeployment(Result.Error(AppError.Network("deployments.apps \"nginx\" is forbidden")))
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals("deployments.apps \"nginx\" is forbidden", state.errorMessage)
+        assertFalse(state.isLoading)
+
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `a failed refresh keeps the deployment and says so`() = runTest(testDispatcher) {
+        givenDeployment()
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        val effects = mutableListOf<DeploymentDetailUiEffect>()
+        val job = launch { viewModel.effects.toList(effects) }
+
+        givenDeployment(Result.Error(AppError.Network("timeout")))
+        viewModel.onAction(DeploymentDetailUiAction.Refresh)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(sampleDetails, state.deployment)
+        assertNull(state.errorMessage)
+        assertFalse(state.isRefreshing)
+        assertEquals(1, effects.size)
+
+        job.cancel()
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
     fun `confirming delete twice sends one request`() = runTest(testDispatcher) {
-        givenDeployments(sampleSummary)
-        resources.givenDescribe(ResourceKinds.Deployments, Result.Success(sampleDetails))
+        givenDeployment()
         val viewModel = createViewModel()
         advanceUntilIdle()
 
@@ -185,8 +205,7 @@ class DeploymentDetailViewModelTest {
 
     @Test
     fun `performScale scales deployment and reloads on success`() = runTest(testDispatcher) {
-        givenDeployments(sampleSummary)
-        resources.givenDescribe(ResourceKinds.Deployments, Result.Success(sampleDetails))
+        givenDeployment()
 
         val viewModel = createViewModel()
         advanceUntilIdle()
@@ -202,16 +221,13 @@ class DeploymentDetailViewModelTest {
         assertEquals(5, viewModel.uiState.value.scaleInput)
 
         val requestsBeforeScale = resources.describeCalls.size
-        resources.givenDescribe(
-            ResourceKinds.Deployments,
-            Result.Success(sampleDetails.copy(desiredReplicas = 5))
-        )
+        givenDeployment(Result.Success(sampleDetails.copy(desiredReplicas = 5)))
 
         viewModel.onAction(DeploymentDetailUiAction.ConfirmScale)
         advanceUntilIdle()
 
         assertEquals(requestsBeforeScale + 1, resources.describeCalls.size)
-        assertEquals(5, viewModel.uiState.value.details?.desiredReplicas)
+        assertEquals(5, viewModel.uiState.value.deployment?.desiredReplicas)
         assertEquals(5, fakeDeploymentRepository.capturedScaleReplicas)
         assertEquals("c1", fakeDeploymentRepository.capturedScaleClusterId)
         assertEquals("default", fakeDeploymentRepository.capturedScaleNamespace)
@@ -230,7 +246,7 @@ class DeploymentDetailViewModelTest {
     @Test
     fun `performScale surfaces error and emits snackbar when scale fails`() =
         runTest(testDispatcher) {
-            givenDeployments(sampleSummary)
+            givenDeployment()
             fakeDeploymentRepository.scaleResult =
                 Result.Error(AppError.Network("RBAC denied scaling"))
 
@@ -259,8 +275,7 @@ class DeploymentDetailViewModelTest {
     @Test
     fun `performRestart triggers rollout restart and refreshes on success`() =
         runTest(testDispatcher) {
-            givenDeployments(sampleSummary)
-            resources.givenDescribe(ResourceKinds.Deployments, Result.Success(sampleDetails))
+            givenDeployment()
 
             val viewModel = createViewModel()
             advanceUntilIdle()
@@ -289,7 +304,7 @@ class DeploymentDetailViewModelTest {
     @Test
     fun `performDelete deletes deployment and emits NavigateBack on success`() =
         runTest(testDispatcher) {
-            givenDeployments(sampleSummary)
+            givenDeployment()
 
             val viewModel = createViewModel()
             advanceUntilIdle()
@@ -343,24 +358,20 @@ class DeploymentDetailViewModelTest {
 
     @Test
     fun `refresh action triggers reload`() = runTest(testDispatcher) {
-        givenDeployments(sampleSummary)
-        resources.givenDescribe(ResourceKinds.Deployments, Result.Success(sampleDetails))
+        givenDeployment()
 
         val viewModel = createViewModel()
         advanceUntilIdle()
 
         val requestsBeforeRefresh = resources.describeCalls.size
-        resources.givenDescribe(
-            ResourceKinds.Deployments,
-            Result.Success(sampleDetails.copy(readyReplicas = 1))
-        )
+        givenDeployment(Result.Success(sampleDetails.copy(readyReplicas = 1)))
 
         viewModel.onAction(DeploymentDetailUiAction.Refresh)
         advanceUntilIdle()
 
         // Refresh must fetch again and show what it fetched, not just keep the old state.
         assertEquals(requestsBeforeRefresh + 1, resources.describeCalls.size)
-        assertEquals(1, viewModel.uiState.value.details?.readyReplicas)
+        assertEquals(1, viewModel.uiState.value.deployment?.readyReplicas)
         assertFalse(viewModel.uiState.value.isRefreshing)
 
         viewModel.viewModelScope.cancel()

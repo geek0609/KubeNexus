@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.DeploymentDetails
-import dev.hridaya.kubenexus.domain.model.DeploymentSummary
 import dev.hridaya.kubenexus.presentation.common.components.Fact
 import dev.hridaya.kubenexus.presentation.common.components.FactGrid
 import dev.hridaya.kubenexus.presentation.common.components.HeroCard
@@ -28,15 +27,12 @@ import dev.hridaya.kubenexus.presentation.resources.kinds.DeploymentHealth
 /** How many replicas are ready, large, over the rollout's progress. */
 @Composable
 internal fun DeploymentStatusCard(
-    deployment: DeploymentSummary,
+    deployment: DeploymentDetails,
     modifier: Modifier = Modifier,
-    details: DeploymentDetails? = null,
 ) {
-    val desired = details?.desiredReplicas ?: deployment.desiredReplicas
-    val ready = details?.readyReplicas ?: deployment.readyReplicas
-    val available = details?.availableReplicas ?: deployment.availableReplicas
-    val updated = details?.updatedReplicas ?: ready
-    val health = DeploymentHealth.of(desired, ready, available)
+    val desired = deployment.desiredReplicas
+    val ready = deployment.readyReplicas
+    val health = DeploymentHealth.of(desired, ready, deployment.availableReplicas)
     val scheme = MaterialTheme.colorScheme
 
     HeroCard(modifier = modifier) {
@@ -73,8 +69,8 @@ internal fun DeploymentStatusCard(
             facts = listOf(
                 Fact("Desired", "$desired"),
                 Fact("Ready", "$ready"),
-                Fact("Available", "$available"),
-                Fact("Updated", "$updated"),
+                Fact("Available", "${deployment.availableReplicas}"),
+                Fact("Updated", "${deployment.updatedReplicas}"),
             ),
             minColumnWidth = 60.dp,
         )

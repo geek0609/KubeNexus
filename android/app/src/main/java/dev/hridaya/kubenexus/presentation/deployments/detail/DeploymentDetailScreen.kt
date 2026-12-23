@@ -35,7 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.hridaya.kubenexus.domain.model.DeploymentSummary
+import dev.hridaya.kubenexus.domain.model.DeploymentDetails
 import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
@@ -198,7 +198,6 @@ fun DeploymentDetailScreen(
 
                         DeploymentStatusCard(
                             deployment = deployment,
-                            details = uiState.details,
                             modifier = Modifier.fillMaxWidth(),
                         )
 
@@ -242,13 +241,8 @@ fun DeploymentDetailScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
 
-                        // Describe sections load independently; the overview above
-                        // keeps rendering while they stream in or fail.
                         DeploymentDetailsSection(
-                            isDetailsLoading = uiState.isDetailsLoading,
-                            details = uiState.details,
-                            detailsErrorMessage = uiState.detailsErrorMessage,
-                            onRetry = { onAction(DeploymentDetailUiAction.Refresh) },
+                            details = deployment,
                             modifier = Modifier.fillMaxWidth(),
                         )
 
@@ -299,18 +293,23 @@ private fun DeploymentDetailScreenPreview() {
                 deploymentName = "web-frontend",
                 namespace = "default",
                 isLoading = false,
-                deployment = DeploymentSummary(
-                    id = "default/web-frontend",
+                deployment = DeploymentDetails(
                     name = "web-frontend",
                     namespace = "default",
+                    creationTimestampMillis = System.currentTimeMillis(),
                     desiredReplicas = 3,
                     readyReplicas = 2,
                     availableReplicas = 2,
+                    updatedReplicas = 3,
+                    strategyType = "RollingUpdate",
+                    minReadySeconds = null,
+                    selectorMatchLabels = mapOf("app" to "web-frontend"),
+                    labels = mapOf("app" to "web-frontend"),
+                    annotations = emptyMap(),
+                    conditions = emptyList(),
                     images = listOf("nginx:1.27", "registry.example.com/sidecar:v0.9"),
-                    creationTimestampMillis = System.currentTimeMillis(),
+                    events = emptyList(),
                 ),
-                isDetailsLoading = false,
-                detailsErrorMessage = "Couldn't load the describe details for this deployment.",
             ),
             onAction = {},
             onNavigateBack = {},
