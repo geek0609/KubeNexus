@@ -44,7 +44,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
@@ -56,7 +55,6 @@ import androidx.compose.ui.zIndex
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
-import dev.hridaya.kubenexus.presentation.common.components.SpoilerText
 import dev.hridaya.kubenexus.presentation.common.components.StatusDot
 import dev.hridaya.kubenexus.presentation.common.components.TileColors
 import dev.hridaya.kubenexus.presentation.common.components.rememberFirstLoadTurn
@@ -309,11 +307,6 @@ private fun HeroContent(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = nameModifier,
-        )
-        SpoilerText(
-            text = cluster.serverUrl,
-            hiddenDescription = "Server address hidden",
-            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
         )
         AnimatedPresence(usage.ifEmpty { null }) { stats ->
             UsageRow(stats, modifier = Modifier.padding(top = 16.dp))
