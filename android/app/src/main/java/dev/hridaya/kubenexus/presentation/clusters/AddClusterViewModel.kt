@@ -6,7 +6,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.repository.ClusterRepository
-import dev.hridaya.kubenexus.presentation.home.HomeUiEffect
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,7 +17,7 @@ import javax.inject.Inject
 
 /**
  * The add-cluster sheet: its form, and saving the cluster. Saving makes the new cluster
- * active, which [HomeViewModel] picks up from the database like any other change.
+ * active, which [ClustersViewModel] picks up from the database like any other change.
  */
 @HiltViewModel
 class AddClusterViewModel @Inject constructor(
@@ -29,8 +28,10 @@ class AddClusterViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(AddClusterUiState())
     val uiState: StateFlow<AddClusterUiState> = _uiState.asStateFlow()
 
-    private val _effects = Channel<HomeUiEffect>(Channel.BUFFERED)
-    val effects = _effects.receiveAsFlow()
+    private val _added = Channel<String>(Channel.BUFFERED)
+
+    /** The name of each cluster once it is saved and active. */
+    val added = _added.receiveAsFlow()
 
     fun onAction(action: AddClusterUiAction) {
         when (action) {
@@ -85,8 +86,7 @@ class AddClusterViewModel @Inject constructor(
             when (result) {
                 is Result.Success -> {
                     _uiState.update { AddClusterUiState() }
-                    _effects.send(HomeUiEffect.ShowMessage("Connected to ${result.data.name}"))
-                    _effects.send(HomeUiEffect.NavigateToHome)
+                    _added.send(result.data.name)
                 }
 
                 is Result.Error -> _uiState.update {

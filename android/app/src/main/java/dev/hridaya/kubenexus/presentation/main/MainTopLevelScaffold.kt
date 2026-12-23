@@ -21,7 +21,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -36,6 +35,8 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hridaya.kubenexus.presentation.clusters.ClustersUiAction
+import dev.hridaya.kubenexus.presentation.clusters.ClustersViewModel
 import dev.hridaya.kubenexus.presentation.common.HandleBack
 import dev.hridaya.kubenexus.presentation.common.LocalTabReselect
 import dev.hridaya.kubenexus.presentation.explore.ExploreRoute
@@ -58,17 +59,16 @@ import kotlin.math.abs
 
 @Composable
 internal fun MainTopLevelScaffold(
+    navigation: MainNavigation,
     homeViewModel: HomeViewModel,
+    clustersViewModel: ClustersViewModel,
     onAddCluster: () -> Unit,
-    currentDestination: Destination,
-    onSelectDestination: (Destination) -> Unit,
-    onOpen: (Screen) -> Unit,
     activeForwardCount: Int?,
-    onOpenPortForwardSessions: () -> Unit,
     tabStateHolder: SaveableStateHolder,
     modifier: Modifier = Modifier,
 ) {
     val favouritesViewModel: FavouritesViewModel = hiltViewModel()
+    val currentDestination = navigation.currentDestination
 
     val pagerState = rememberPagerState(initialPage = currentDestination.ordinal) {
         Destination.topLevelDestinations.size
@@ -86,18 +86,17 @@ internal fun MainTopLevelScaffold(
         }
         fadeShift.animateTo(0f, tween(210, easing = LinearOutSlowInEasing))
     }
-    val selectDestination by rememberUpdatedState(onSelectDestination)
-    LaunchedEffect(pagerState) {
+    LaunchedEffect(pagerState, navigation) {
         // The first value is where the pager already was, not a swipe.
         snapshotFlow { pagerState.settledPage }.drop(1).collect { page ->
             homeViewModel.onAction(HomeUiAction.DismissFabMenu)
-            selectDestination(Destination.topLevelDestinations[page])
+            navigation.currentDestination = Destination.topLevelDestinations[page]
         }
     }
 
     // Registered before the pages, so anything they have open closes first.
     HandleBack(enabled = currentDestination != Destination.Home) {
-        onSelectDestination(Destination.Home)
+        navigation.currentDestination = Destination.Home
     }
     val reselects = remember { MutableSharedFlow<Destination>(extraBufferCapacity = 1) }
 
@@ -115,8 +114,11 @@ internal fun MainTopLevelScaffold(
                     selected = selected,
                     onClick = {
                         homeViewModel.onAction(HomeUiAction.DismissFabMenu)
-                        if (selected) reselects.tryEmit(destination)
-                        else onSelectDestination(destination)
+                        if (selected) {
+                            reselects.tryEmit(destination)
+                        } else {
+                            navigation.currentDestination = destination
+                        }
                     },
                     icon = {
                         Icon(
@@ -155,24 +157,26 @@ internal fun MainTopLevelScaffold(
                         Destination.Home -> {
                             HomeRoute(
                                 homeViewModel = homeViewModel,
+                                clustersViewModel = clustersViewModel,
                                 favouritesViewModel = favouritesViewModel,
                                 onAddCluster = onAddCluster,
-                                onNavigateToManageClusters = { onOpen(Screen.ManageClusters) },
-                                onOpenResources = { onOpen(Screen.ResourceList(it.key)) },
-                                onCreateResource = { onOpen(Screen.CreateResource(it.key)) },
+                                onNavigateToManageClusters = { navigation.open(Screen.ManageClusters) },
+                                onOpenResources = { navigation.open(Screen.ResourceList(it.key)) },
+                                onCreateResource = { navigation.open(Screen.CreateResource(it.key)) },
                                 activePortForwardCount = activeForwardCount,
-                                onOpenPortForwardSessions = onOpenPortForwardSessions,
+                                onOpenPortForwardSessions = { navigation.showPortForwards = true },
                             )
                         }
 
                         Destination.Resources -> {
                             ResourcesRoute(
-                                viewModel = homeViewModel,
+                                homeViewModel = homeViewModel,
+                                clustersViewModel = clustersViewModel,
                                 onAddCluster = onAddCluster,
-                                onOpenResources = { onOpen(Screen.ResourceList(it.key)) },
-                                onCreateResource = { onOpen(Screen.CreateResource(it.key)) },
+                                onOpenResources = { navigation.open(Screen.ResourceList(it.key)) },
+                                onCreateResource = { navigation.open(Screen.CreateResource(it.key)) },
                                 activePortForwardCount = activeForwardCount,
-                                onOpenPortForwardSessions = onOpenPortForwardSessions,
+                                onOpenPortForwardSessions = { navigation.showPortForwards = true },
                             )
                         }
 
@@ -190,9 +194,9 @@ internal fun MainTopLevelScaffold(
                                 logPasteSettings = logPasteSettings,
                                 onLogPasteSettingsChange = settingsViewModel::saveLogPasteSettings,
                                 onDetectLogPasteServer = settingsViewModel::detectLogPasteServer,
-                                onNavigateToLogcat = { onOpen(Screen.Logcat) },
-                                onNavigateToOpenSourceLicenses = { onOpen(Screen.OpenSourceLicenses) },
-                                onClearCachedData = { homeViewModel.onAction(HomeUiAction.ClearCachedData) },
+                                onNavigateToLogcat = { navigation.open(Screen.Logcat) },
+                                onNavigateToOpenSourceLicenses = { navigation.open(Screen.OpenSourceLicenses) },
+                                onClearCachedData = { clustersViewModel.onAction(ClustersUiAction.ClearCachedData) },
                             )
                         }
                     }

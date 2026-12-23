@@ -27,10 +27,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.Cluster
-import dev.hridaya.kubenexus.presentation.clusters.components.DeleteClusterDialog
-import dev.hridaya.kubenexus.presentation.clusters.components.EditClusterDialog
 import dev.hridaya.kubenexus.presentation.clusters.components.EmptyClustersView
-import dev.hridaya.kubenexus.presentation.clusters.components.ErrorDialog
 import dev.hridaya.kubenexus.presentation.clusters.components.ManageClusterCard
 import dev.hridaya.kubenexus.presentation.common.aboveSnackbar
 import dev.hridaya.kubenexus.presentation.common.components.collapsedAppBarScrollBehavior
@@ -38,16 +35,14 @@ import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.common.components.itemMotion
 import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
 import dev.hridaya.kubenexus.presentation.common.rememberFabVisible
-import dev.hridaya.kubenexus.presentation.home.HomeUiAction
-import dev.hridaya.kubenexus.presentation.home.HomeUiState
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.appBarColors
 
 @Composable
 fun ManageClustersScreen(
-    uiState: HomeUiState,
-    onAction: (HomeUiAction) -> Unit,
+    uiState: ClustersUiState,
+    onAction: (ClustersUiAction) -> Unit,
     onAddCluster: () -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -134,46 +129,17 @@ fun ManageClustersScreen(
                                 segmentedShape(index - activeCount, clusters.size - activeCount)
                             },
                             cluster = cluster,
-                            testStatus = uiState.clusterTestStatuses[cluster.id]
+                            testStatus = uiState.testStatuses[cluster.id]
                                 ?: ClusterTestStatus.IDLE,
-                            onSelectActive = { onAction(HomeUiAction.SelectClusterClicked(cluster.id)) },
-                            onTestConnection = {
-                                onAction(
-                                    HomeUiAction.TestClusterConnectionClicked(
-                                        cluster.id,
-                                    ),
-                                )
-                            },
-                            onEdit = { onAction(HomeUiAction.RequestEditCluster(cluster)) },
-                            onDelete = { onAction(HomeUiAction.RequestDeleteCluster(cluster)) },
+                            onSelectActive = { onAction(ClustersUiAction.Select(cluster.id)) },
+                            onTestConnection = { onAction(ClustersUiAction.Test(cluster.id)) },
+                            onEdit = { onAction(ClustersUiAction.RequestRename(cluster)) },
+                            onDelete = { onAction(ClustersUiAction.RequestDelete(cluster)) },
                         )
                     }
                 }
             }
         }
-    }
-
-    uiState.editingCluster?.let { cluster ->
-        EditClusterDialog(
-            cluster = cluster,
-            onDismiss = { onAction(HomeUiAction.DismissEditCluster) },
-            onSaveName = { id, newName -> onAction(HomeUiAction.SaveClusterName(id, newName)) },
-        )
-    }
-
-    uiState.clusterToDelete?.let { cluster ->
-        DeleteClusterDialog(
-            cluster = cluster,
-            onDismiss = { onAction(HomeUiAction.DismissDeleteCluster) },
-            onConfirmDelete = { id -> onAction(HomeUiAction.ConfirmDeleteCluster(id)) },
-        )
-    }
-
-    uiState.errorDialogData?.let { data ->
-        ErrorDialog(
-            data = data,
-            onDismiss = { onAction(HomeUiAction.DismissErrorDialog) },
-        )
     }
 }
 
@@ -182,7 +148,7 @@ fun ManageClustersScreen(
 private fun ManageClustersScreenPreview() {
     KubeNexusTheme {
         ManageClustersScreen(
-            uiState = HomeUiState(
+            uiState = ClustersUiState(
                 clusters = listOf(
                     Cluster(
                         id = "1",

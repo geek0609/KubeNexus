@@ -54,6 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
+import dev.hridaya.kubenexus.presentation.clusters.ClustersUiAction
+import dev.hridaya.kubenexus.presentation.clusters.ClustersUiState
 import dev.hridaya.kubenexus.presentation.clusters.UsageStat
 import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.StatusDot
@@ -68,24 +70,19 @@ private val MinStatWidth = 92.dp
 private val TileGap = 8.dp
 
 /**
- * Home category of clusters: the active one as the page's hero with its live [usage], then the
+ * Home category of clusters: the active one as the page's hero with its live usage, then the
  * others as tiles that switch to them, ending with Manage clusters. Switching makes the two
  * clusters trade places: each card stays the same element and moves, resizes and recolours.
  */
 @Composable
 fun ClusterSelectorSection(
-    clusters: List<Cluster>,
-    activeClusterId: String?,
-    connectionStatus: ClusterConnectionStatus,
-    onSelectCluster: (String) -> Unit,
-    onManageClustersClick: () -> Unit,
+    uiState: ClustersUiState,
+    onAction: (ClustersUiAction) -> Unit,
+    onManageClusters: () -> Unit,
     modifier: Modifier = Modifier,
-    usage: List<UsageStat> = emptyList(),
-    onRenameCluster: (Cluster) -> Unit = {},
-    onDeleteCluster: (Cluster) -> Unit = {},
-    onShowClusterInfo: (Cluster) -> Unit = {},
 ) {
-    val byId = clusters.associateBy { it.id }
+    val activeClusterId = uiState.activeCluster?.id
+    val byId = uiState.clusters.associateBy { it.id }
     var order by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val current = tradePlaces(order, byId.keys, activeClusterId)
     if (current != order) order = current
@@ -121,12 +118,16 @@ fun ClusterSelectorSection(
                             ClusterCard(
                                 cluster = cluster,
                                 active = active,
-                                connectionStatus = connectionStatus,
-                                usage = usage,
+                                connectionStatus = uiState.connectionStatus,
+                                usage = uiState.usage,
                                 turn = turn,
                                 onClick = {
-                                    if (active) onShowClusterInfo(cluster) else onSelectCluster(
-                                        cluster.id
+                                    onAction(
+                                        if (active) {
+                                            ClustersUiAction.ShowInfo(cluster)
+                                        } else {
+                                            ClustersUiAction.Select(cluster.id)
+                                        },
                                     )
                                 },
                                 onLongClick = { menuExpanded = true },
@@ -134,15 +135,15 @@ fun ClusterSelectorSection(
                             ClusterActionsMenu(
                                 expanded = menuExpanded,
                                 onDismiss = { menuExpanded = false },
-                                onEdit = { onRenameCluster(cluster) },
-                                onDelete = { onDeleteCluster(cluster) },
-                                onInfo = { onShowClusterInfo(cluster) },
+                                onEdit = { onAction(ClustersUiAction.RequestRename(cluster)) },
+                                onDelete = { onAction(ClustersUiAction.RequestDelete(cluster)) },
+                                onInfo = { onAction(ClustersUiAction.ShowInfo(cluster)) },
                             )
                         }
                     }
                 }
                 Surface(
-                    onClick = onManageClustersClick,
+                    onClick = onManageClusters,
                     shape = MaterialTheme.shapes.largeIncreased,
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     contentColor = MaterialTheme.colorScheme.onSurface,
@@ -450,37 +451,41 @@ private fun HeroGrid(
 @Preview(showBackground = true)
 @Composable
 private fun ClusterSelectorSectionPreview() {
+    val production = Cluster(
+        id = "1",
+        name = "production-cluster",
+        serverUrl = "https://k8s.example.com:6443",
+        contextName = "prod",
+        userName = "admin",
+        namespace = "default",
+        isActive = true,
+    )
     KubeNexusTheme {
         Box(modifier = Modifier.padding(16.dp)) {
             ClusterSelectorSection(
-                clusters = listOf(
-                    Cluster(
-                        id = "1",
-                        name = "production-cluster",
-                        serverUrl = "https://k8s.example.com:6443",
-                        contextName = "prod",
-                        userName = "admin",
-                        namespace = "default",
-                        isActive = true,
+                uiState = ClustersUiState(
+                    isLoading = false,
+                    clusters = listOf(
+                        production,
+                        Cluster(
+                            id = "2",
+                            name = "minikube",
+                            serverUrl = "https://127.0.0.1:8443",
+                            contextName = "minikube",
+                            userName = "minikube",
+                            namespace = "default",
+                        ),
                     ),
-                    Cluster(
-                        id = "2",
-                        name = "minikube",
-                        serverUrl = "https://127.0.0.1:8443",
-                        contextName = "minikube",
-                        userName = "minikube",
-                        namespace = "default",
+                    activeCluster = production,
+                    connectionStatus = ClusterConnectionStatus.CONNECTED,
+                    usage = listOf(
+                        UsageStat("CPU", 0.38f, "4.56 core", "12.00 core"),
+                        UsageStat("Memory", 0.61f, "29.3 GiB", "48.0 GiB"),
+                        UsageStat("Pods", 0.27f, "89", "330"),
                     ),
                 ),
-                activeClusterId = "1",
-                connectionStatus = ClusterConnectionStatus.CONNECTED,
-                usage = listOf(
-                    UsageStat("CPU", 0.38f, "4.56 core", "12.00 core"),
-                    UsageStat("Memory", 0.61f, "29.3 GiB", "48.0 GiB"),
-                    UsageStat("Pods", 0.27f, "89", "330"),
-                ),
-                onSelectCluster = {},
-                onManageClustersClick = {},
+                onAction = {},
+                onManageClusters = {},
             )
         }
     }

@@ -21,7 +21,7 @@ import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import dev.hridaya.kubenexus.domain.repository.ThemePreferencesRepository
 import dev.hridaya.kubenexus.domain.usecase.ObserveThemeSettingsUseCase
-import dev.hridaya.kubenexus.presentation.home.HomeViewModel
+import dev.hridaya.kubenexus.presentation.clusters.ClustersViewModel
 import dev.hridaya.kubenexus.presentation.main.LaunchRequest
 import dev.hridaya.kubenexus.presentation.main.MainScreen
 import dev.hridaya.kubenexus.presentation.main.toLaunchRequest
@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var themePreferencesRepository: ThemePreferencesRepository
 
-    private val viewModel: HomeViewModel by viewModels()
+    private val clustersViewModel: ClustersViewModel by viewModels()
 
     private var launchRequest by mutableStateOf<LaunchRequest?>(null)
 
@@ -108,7 +108,7 @@ class MainActivity : ComponentActivity() {
                     dynamicColor = dynamicColor,
                 ) {
                     MainScreen(
-                        homeViewModel = viewModel,
+                        clustersViewModel = clustersViewModel,
                         launchRequest = launchRequest,
                         onLaunchRequestHandled = { launchRequest = null },
                     )
@@ -133,7 +133,7 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Keeps the system splash screen (the launcher icon on the window background, shown by
-     * Android 12+) up until the first Home state is ready, instead of following it with a
+     * Android 12+) up until the saved clusters are known, instead of following it with a
      * second, in-app splash. Capped, so a stuck load can never hold the app on the splash.
      */
     private fun keepSystemSplashWhileLoading() {
@@ -142,7 +142,7 @@ class MainActivity : ComponentActivity() {
         content.viewTreeObserver.addOnPreDrawListener(
             object : ViewTreeObserver.OnPreDrawListener {
                 override fun onPreDraw(): Boolean {
-                    val ready = (themeLoaded && !viewModel.uiState.value.isLoading) ||
+                    val ready = (themeLoaded && !clustersViewModel.uiState.value.isLoading) ||
                             SystemClock.uptimeMillis() - startedAt > MAX_SPLASH_MS
                     if (ready) content.viewTreeObserver.removeOnPreDrawListener(this)
                     return ready

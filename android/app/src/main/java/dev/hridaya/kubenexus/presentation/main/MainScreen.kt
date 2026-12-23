@@ -7,181 +7,64 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.HorizontalSharedAxisNavigationTransitions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
-import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
-import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.NavEntryDecorator
-import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.rememberNavBackStack
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.ui.LocalNavAnimatedContentScope
-import androidx.navigation3.ui.NavDisplay
-import androidx.navigationevent.NavigationEventTransitionState
-import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import dev.hridaya.kubenexus.presentation.clusters.AddClusterHost
 import dev.hridaya.kubenexus.presentation.clusters.AddClusterUiAction
 import dev.hridaya.kubenexus.presentation.clusters.AddClusterViewModel
-import dev.hridaya.kubenexus.presentation.clusters.ManageClustersScreen
+import dev.hridaya.kubenexus.presentation.clusters.ClusterDialogsHost
+import dev.hridaya.kubenexus.presentation.clusters.ClustersViewModel
 import dev.hridaya.kubenexus.presentation.common.AppMessenger
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.components.AppSnackbarHost
-import dev.hridaya.kubenexus.presentation.common.components.LoadingContent
-import dev.hridaya.kubenexus.presentation.common.components.roundedWhileMoving
-import dev.hridaya.kubenexus.presentation.common.rememberLocalNetworkPermissionRequest
 import dev.hridaya.kubenexus.presentation.home.HomeUiAction
-import dev.hridaya.kubenexus.presentation.home.HomeUiEffect
 import dev.hridaya.kubenexus.presentation.home.HomeViewModel
-import dev.hridaya.kubenexus.presentation.licenses.OpenSourceLicensesScreen
-import dev.hridaya.kubenexus.presentation.logcat.LogcatRoute
-import dev.hridaya.kubenexus.presentation.logcat.LogcatViewModel
-import dev.hridaya.kubenexus.presentation.namespaces.NamespaceResourcesDestination
-import dev.hridaya.kubenexus.presentation.navigation.Destination
 import dev.hridaya.kubenexus.presentation.navigation.Screen
-import dev.hridaya.kubenexus.presentation.navigation.isClusterBound
 import dev.hridaya.kubenexus.presentation.portforward.sessions.PortForwardSessionsViewModel
 import dev.hridaya.kubenexus.presentation.portforward.sessions.rememberPortForwardSessionsState
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+/** The root of the app: the open screen, with what any screen can show over it. */
 @Composable
 fun MainScreen(
-    homeViewModel: HomeViewModel,
+    clustersViewModel: ClustersViewModel,
     modifier: Modifier = Modifier,
     launchRequest: LaunchRequest? = null,
     onLaunchRequestHandled: () -> Unit = {},
 ) {
-    var currentDestination by rememberSaveable { mutableStateOf(Destination.Home) }
-    val backStack = rememberNavBackStack(Screen.TopLevel)
+    val homeViewModel: HomeViewModel = hiltViewModel()
+    val addClusterViewModel: AddClusterViewModel = hiltViewModel()
     val portForwardSessionsViewModel: PortForwardSessionsViewModel = hiltViewModel()
     val portForwardSessionsState by rememberPortForwardSessionsState(portForwardSessionsViewModel)
-    var showPortForwardSessions by rememberSaveable { mutableStateOf(false) }
-    val tabStateHolder = rememberSaveableStateHolder()
-
-    // Only the cluster id, so MainScreen does not recompose on every Home state change.
-    val activeClusterId by homeViewModel.activeClusterId.collectAsStateWithLifecycle()
-    val clustersLoaded by homeViewModel.clustersLoaded.collectAsStateWithLifecycle()
-    val customResources by homeViewModel.customResources.collectAsStateWithLifecycle()
-
-    // The active cluster is not known until the clusters load, so a change is only a change
-    // once they have; before that a restored screen must be left alone.
-    LaunchedEffect(clustersLoaded) {
-        if (!clustersLoaded) return@LaunchedEffect
-        snapshotFlow { activeClusterId }.distinctUntilChanged().drop(1).collect {
-            backStack.removeAll { key -> (key as? Screen)?.isClusterBound == true }
-        }
-    }
-
-    val addClusterViewModel: AddClusterViewModel = hiltViewModel()
+    val navigation = rememberMainNavigation()
     val messenger = remember { AppMessenger() }
-    val handleEffect: (HomeUiEffect) -> Unit = { effect ->
-        when (effect) {
-            is HomeUiEffect.ShowMessage -> messenger.show(effect.message)
 
-            HomeUiEffect.NavigateToHome -> {
-                backStack.removeAll { it != Screen.TopLevel }
-                showPortForwardSessions = false
-                currentDestination = Destination.Home
-            }
+    // The only collectors of these: they come from Channels, which hand each event to exactly
+    // one collector, so a second one elsewhere would silently take half of them.
+    LaunchedEffect(homeViewModel) { homeViewModel.messages.collect { messenger.show(it) } }
+    LaunchedEffect(clustersViewModel) { clustersViewModel.messages.collect { messenger.show(it) } }
+    LaunchedEffect(addClusterViewModel) {
+        addClusterViewModel.added.collect { name ->
+            messenger.show("Connected to $name")
+            navigation.showHome()
         }
     }
-    // The only collectors of these effects. They come from Channels, which hand each event to
-    // exactly one collector, so a second collector elsewhere silently took half of them.
-    LaunchedEffect(homeViewModel.effects) { homeViewModel.effects.collect(handleEffect) }
-    LaunchedEffect(addClusterViewModel.effects) { addClusterViewModel.effects.collect(handleEffect) }
-    val openAddCluster = { addClusterViewModel.onAction(AddClusterUiAction.Open) }
 
-    val askForLocalNetwork = rememberLocalNetworkPermissionRequest { allowed ->
-        if (allowed) homeViewModel.onAction(HomeUiAction.RefreshWorkloads)
-    }
-    // Once per launch: rotating restarts the effect, and Android makes a second refusal final.
-    var askedForLocalNetwork by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(clustersLoaded) {
-        if (!clustersLoaded || askedForLocalNetwork) return@LaunchedEffect
-        askedForLocalNetwork = true
-        askForLocalNetwork(homeViewModel.uiState.value.clusters.joinToString { it.serverUrl })
-    }
-
-    val openScreen: (Screen) -> Unit = { backStack.add(it) }
-
-    val context = LocalContext.current
-    LaunchedEffect(clustersLoaded) {
-        if (!clustersLoaded) return@LaunchedEffect
-        homeViewModel.uiState
-            .map { state -> state.clusters.map { it.id to it.name } }
-            .distinctUntilChanged()
-            .collect { publishLauncherShortcuts(context, it) }
-    }
-    LaunchedEffect(launchRequest, clustersLoaded) {
-        val request = launchRequest ?: return@LaunchedEffect
-        if (!clustersLoaded) return@LaunchedEffect
-        val showTopLevel = {
-            backStack.removeAll { it != Screen.TopLevel }
-            showPortForwardSessions = false
-        }
-        when (request) {
-            LaunchRequest.PortForwards -> showPortForwardSessions = true
-            LaunchRequest.AppLogs -> {
-                showTopLevel()
-                openScreen(Screen.Logcat)
-                ShortcutManagerCompat.reportShortcutUsed(context, APP_LOGS_SHORTCUT)
-            }
-
-            is LaunchRequest.Cluster -> {
-                val clusters = homeViewModel.uiState.first { state -> !state.isLoading }.clusters
-                if (clusters.any { it.id == request.id }) {
-                    showTopLevel()
-                    currentDestination = Destination.Home
-                    homeViewModel.onAction(HomeUiAction.SelectClusterClicked(request.id))
-                    ShortcutManagerCompat.reportShortcutUsed(context, clusterShortcut(request.id))
-                }
-            }
-        }
-        onLaunchRequestHandled()
-    }
-    // In the two-pane layout the list stays beside the opened item, so choosing another row
-    // replaces the item instead of stacking a second one over it.
-    val openFromList: (Screen) -> Unit = { screen ->
-        if (screen is Screen.ResourceDetail && backStack.lastOrNull() is Screen.ResourceDetail) {
-            backStack.removeLastOrNull()
-        }
-        backStack.add(screen)
-    }
-    val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
-    val goBack: () -> Unit = { if (backStack.size > 1) backStack.removeLastOrNull() }
-
-    val density = LocalDensity.current
-    val scrimColor = HorizontalSharedAxisNavigationTransitions.scrimColor
+    CloseScreensOnClusterChange(clustersViewModel, navigation)
+    AskForLocalNetwork(clustersViewModel) { homeViewModel.onAction(HomeUiAction.RefreshWorkloads) }
+    PublishLauncherShortcuts(clustersViewModel)
+    HandleLaunchRequest(launchRequest, onLaunchRequestHandled, clustersViewModel, navigation)
 
     CompositionLocalProvider(LocalAppMessenger provides messenger) {
         // The darker backdrop shows around pages while they move.
@@ -190,186 +73,36 @@ fun MainScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.surfaceContainer)
         ) {
-            NavDisplay(
-                backStack = backStack,
-                modifier = Modifier.fillMaxSize(),
-                onBack = goBack,
-                sceneStrategies = listOf(listDetailStrategy),
-                entryDecorators = listOf(
-                    rememberSaveableStateHolderNavEntryDecorator(),
-                    rememberViewModelStoreNavEntryDecorator(),
-                    remember(backStack) { pageDecorator(backStack) },
-                ),
-                transitionSpec = { HorizontalSharedAxisNavigationTransitions.forwardTransform() },
-                popTransitionSpec = { HorizontalSharedAxisNavigationTransitions.backwardTransform() },
-                predictivePopTransformSpec = { backEvent ->
-                    HorizontalSharedAxisNavigationTransitions.predictiveBackTransform(
-                        backEvent = backEvent,
-                        density = density,
-                        scrimColor = scrimColor,
-                    )
-                },
-                entryProvider = entryProvider {
-                    entry<Screen.TopLevel> {
-                        MainTopLevelScaffold(
-                            homeViewModel = homeViewModel,
-                            onAddCluster = openAddCluster,
-                            currentDestination = currentDestination,
-                            onSelectDestination = { currentDestination = it },
-                            onOpen = openScreen,
-                            activeForwardCount = portForwardSessionsState.badgeCount,
-                            onOpenPortForwardSessions = { showPortForwardSessions = true },
-                            tabStateHolder = tabStateHolder,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-
-                    entry<Screen.ResourceList>(
-                        metadata = ListDetailSceneStrategy.listPane(
-                            detailPlaceholder = { DetailPlaceholder() },
-                        ),
-                    ) { screen ->
-                        ClustersLoadedGate(clustersLoaded) {
-                            ResourceListDestination(
-                                screen = screen,
-                                customResources = customResources,
-                                onNavigateBack = goBack,
-                                onOpen = openFromList,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                    }
-
-                    entry<Screen.ResourceDetail>(metadata = ListDetailSceneStrategy.detailPane()) { screen ->
-                        ClustersLoadedGate(clustersLoaded) {
-                            ResourceDetailDestination(
-                                screen = screen,
-                                customResources = customResources,
-                                onNavigateBack = goBack,
-                                onOpen = openScreen,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                    }
-
-                    entry<Screen.NamespaceResources>(metadata = ListDetailSceneStrategy.detailPane()) { screen ->
-                        ClustersLoadedGate(clustersLoaded) {
-                            NamespaceResourcesDestination(
-                                screen = screen,
-                                onNavigateBack = goBack,
-                                onOpen = openScreen,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                    }
-
-                    entry<Screen.CreateResource> { screen ->
-                        ClustersLoadedGate(clustersLoaded) {
-                            CreateResourceDestination(
-                                screen = screen,
-                                onDismiss = goBack,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                    }
-
-                    entry<Screen.EditResource> { screen ->
-                        ClustersLoadedGate(clustersLoaded) {
-                            EditResourceDestination(
-                                screen = screen,
-                                customResources = customResources,
-                                onDismiss = goBack,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                    }
-
-                    entry<Screen.Logcat> {
-                        ClustersLoadedGate(clustersLoaded) {
-                            val logcatViewModel: LogcatViewModel = hiltViewModel()
-                            LogcatRoute(
-                                viewModel = logcatViewModel,
-                                onNavigateBack = goBack,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                    }
-
-                    // Its state is the Activity-scoped HomeViewModel's.
-                    entry<Screen.ManageClusters> {
-                        ClustersLoadedGate(clustersLoaded) {
-                            val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
-                            ManageClustersScreen(
-                                uiState = uiState,
-                                onAction = homeViewModel::onAction,
-                                onAddCluster = openAddCluster,
-                                onNavigateBack = goBack,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                    }
-
-                    entry<Screen.OpenSourceLicenses> {
-                        ClustersLoadedGate(clustersLoaded) {
-                            OpenSourceLicensesScreen(
-                                onNavigateBack = goBack,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                    }
-                },
+            MainNavDisplay(
+                navigation = navigation,
+                homeViewModel = homeViewModel,
+                clustersViewModel = clustersViewModel,
+                onAddCluster = { addClusterViewModel.onAction(AddClusterUiAction.Open) },
+                activeForwardCount = portForwardSessionsState.badgeCount,
             )
 
             AddClusterHost(addClusterViewModel)
+            ClusterDialogsHost(clustersViewModel)
 
             AppSnackbarHost(
                 messenger = messenger,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(bottom = if (backStack.lastOrNull() == Screen.TopLevel) navigationBarHeight() else 0.dp),
+                    .padding(
+                        bottom = if (navigation.backStack.lastOrNull() == Screen.TopLevel) {
+                            navigationBarHeight()
+                        } else {
+                            0.dp
+                        },
+                    ),
             )
         }
 
-        if (showPortForwardSessions) {
-            MainPortForwardSessionsEntry(
-                onDismiss = { showPortForwardSessions = false },
-            )
+        if (navigation.showPortForwards) {
+            MainPortForwardSessionsEntry(onDismiss = { navigation.showPortForwards = false })
         }
     }
-}
-
-/** Backs every page, so a transparent one does not show the page under it, and rounds it in motion. */
-private fun pageDecorator(backStack: List<NavKey>) = NavEntryDecorator<NavKey>(decorate = { entry ->
-    val transition = LocalNavAnimatedContentScope.current.transition
-    val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
-    val gesture = dispatcher?.transitionState?.collectAsState()?.value
-    // With nothing to go back to, a gesture belongs to a handler inside the page.
-    val dragged = gesture is NavigationEventTransitionState.InProgress && backStack.size > 1
-    val moving = dragged || transition.currentState != transition.targetState
-    Box(
-        Modifier
-            .roundedWhileMoving(moving)
-            .background(MaterialTheme.colorScheme.background),
-    ) { entry.Content() }
-})
-
-/** What the detail pane shows beside a resource list until an item is opened. */
-@Composable
-private fun DetailPlaceholder() {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(
-            text = "Select an item to see its details",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-/** Shows a loading state until the clusters are known, since every screen depends on them. */
-@Composable
-private fun ClustersLoadedGate(loaded: Boolean, content: @Composable () -> Unit) {
-    if (loaded) content() else LoadingContent(modifier = Modifier.fillMaxSize())
 }
 
 /** The height of the bar under the top-level screens: none when the navigation is a side rail. */

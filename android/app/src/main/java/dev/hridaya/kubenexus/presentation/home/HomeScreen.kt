@@ -36,13 +36,11 @@ import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.domain.model.Cluster
-import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
-import dev.hridaya.kubenexus.presentation.clusters.components.ClusterInfoSheet
+import dev.hridaya.kubenexus.presentation.clusters.ClustersUiAction
+import dev.hridaya.kubenexus.presentation.clusters.ClustersUiState
+import dev.hridaya.kubenexus.presentation.clusters.ClustersViewModel
 import dev.hridaya.kubenexus.presentation.clusters.components.ClusterSelectorSection
-import dev.hridaya.kubenexus.presentation.clusters.components.DeleteClusterDialog
-import dev.hridaya.kubenexus.presentation.clusters.components.EditClusterDialog
 import dev.hridaya.kubenexus.presentation.clusters.components.EmptyClustersView
-import dev.hridaya.kubenexus.presentation.clusters.components.ErrorDialog
 import dev.hridaya.kubenexus.presentation.common.OnTabReselect
 import dev.hridaya.kubenexus.presentation.common.aboveSnackbar
 import dev.hridaya.kubenexus.presentation.common.components.LoadingContent
@@ -63,6 +61,7 @@ import dev.hridaya.kubenexus.ui.theme.appBarColors
 @Composable
 fun HomeRoute(
     homeViewModel: HomeViewModel,
+    clustersViewModel: ClustersViewModel,
     favouritesViewModel: FavouritesViewModel,
     onAddCluster: () -> Unit,
     onNavigateToManageClusters: () -> Unit,
@@ -73,12 +72,14 @@ fun HomeRoute(
     onOpenPortForwardSessions: () -> Unit = {},
 ) {
     val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    val clustersState by clustersViewModel.uiState.collectAsStateWithLifecycle()
     val favourites by favouritesViewModel.favourites.collectAsStateWithLifecycle()
     val customResources by homeViewModel.customResources.collectAsStateWithLifecycle()
 
     HomeScreen(
         title = "Home",
         uiState = uiState,
+        clustersState = clustersState,
         onAction = homeViewModel::onAction,
         onAddCluster = onAddCluster,
         creatableResources = favourites.orEmpty(),
@@ -88,12 +89,9 @@ fun HomeRoute(
         modifier = modifier,
     ) { listState ->
         HomeCategoriesList(
-            uiState = uiState,
-            onSelectCluster = { homeViewModel.onAction(HomeUiAction.SelectClusterClicked(it)) },
+            clustersState = clustersState,
+            onClusterAction = clustersViewModel::onAction,
             onManageClusters = onNavigateToManageClusters,
-            onRenameCluster = { homeViewModel.onAction(HomeUiAction.RequestEditCluster(it)) },
-            onDeleteCluster = { homeViewModel.onAction(HomeUiAction.RequestDeleteCluster(it)) },
-            onShowClusterInfo = { homeViewModel.onAction(HomeUiAction.ShowClusterInfo(it)) },
             listState = listState,
         ) {
             FavouritesSection(
@@ -117,42 +115,14 @@ fun HomeRoute(
             )
         }
     }
-
-    uiState.editingCluster?.let { cluster ->
-        EditClusterDialog(
-            cluster = cluster,
-            onDismiss = { homeViewModel.onAction(HomeUiAction.DismissEditCluster) },
-            onSaveName = { id, newName ->
-                homeViewModel.onAction(HomeUiAction.SaveClusterName(id, newName))
-            },
-        )
-    }
-
-    uiState.clusterInfo?.let { info ->
-        ClusterInfoSheet(
-            state = info,
-            onDismiss = { homeViewModel.onAction(HomeUiAction.DismissClusterInfo) },
-        )
-    }
-
-    uiState.clusterToDelete?.let { cluster ->
-        DeleteClusterDialog(
-            cluster = cluster,
-            onDismiss = { homeViewModel.onAction(HomeUiAction.DismissDeleteCluster) },
-            onConfirmDelete = { id -> homeViewModel.onAction(HomeUiAction.ConfirmDeleteCluster(id)) },
-        )
-    }
 }
 
 /** Home tab categories: the cluster picker, then [favourites]. */
 @Composable
 private fun HomeCategoriesList(
-    uiState: HomeUiState,
-    onSelectCluster: (String) -> Unit,
+    clustersState: ClustersUiState,
+    onClusterAction: (ClustersUiAction) -> Unit,
     onManageClusters: () -> Unit,
-    onRenameCluster: (Cluster) -> Unit,
-    onDeleteCluster: (Cluster) -> Unit,
-    onShowClusterInfo: (Cluster) -> Unit,
     listState: LazyListState,
     favourites: @Composable () -> Unit,
 ) {
@@ -169,15 +139,9 @@ private fun HomeCategoriesList(
     ) {
         item(key = "category/Cluster") {
             ClusterSelectorSection(
-                clusters = uiState.clusters,
-                activeClusterId = uiState.activeCluster?.id,
-                connectionStatus = uiState.clusterConnectionStatus,
-                usage = uiState.usage,
-                onSelectCluster = onSelectCluster,
-                onManageClustersClick = onManageClusters,
-                onRenameCluster = onRenameCluster,
-                onDeleteCluster = onDeleteCluster,
-                onShowClusterInfo = onShowClusterInfo,
+                uiState = clustersState,
+                onAction = onClusterAction,
+                onManageClusters = onManageClusters,
             )
         }
 
@@ -189,7 +153,8 @@ private fun HomeCategoriesList(
 
 @Composable
 fun ResourcesRoute(
-    viewModel: HomeViewModel,
+    homeViewModel: HomeViewModel,
+    clustersViewModel: ClustersViewModel,
     onAddCluster: () -> Unit,
     onOpenResources: (ResourcePresentation<*>) -> Unit,
     onCreateResource: (ResourcePresentation<*>) -> Unit,
@@ -197,16 +162,16 @@ fun ResourcesRoute(
     activePortForwardCount: Int? = null,
     onOpenPortForwardSessions: () -> Unit = {},
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val customResources by viewModel.customResources.collectAsStateWithLifecycle()
-
-    // Toasts are shown by MainScreen, the single collector of viewModel.effects.
+    val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    val clustersState by clustersViewModel.uiState.collectAsStateWithLifecycle()
+    val customResources by homeViewModel.customResources.collectAsStateWithLifecycle()
 
     HomeScreen(
         title = "Resources",
-        subtitle = uiState.activeCluster?.name,
+        subtitle = clustersState.activeCluster?.name,
         uiState = uiState,
-        onAction = viewModel::onAction,
+        clustersState = clustersState,
+        onAction = homeViewModel::onAction,
         onAddCluster = onAddCluster,
         creatableResources = ResourceCatalog.all,
         onCreateResource = onCreateResource,
@@ -228,6 +193,7 @@ fun ResourcesRoute(
 fun HomeScreen(
     title: String,
     uiState: HomeUiState,
+    clustersState: ClustersUiState,
     onAction: (HomeUiAction) -> Unit,
     onAddCluster: () -> Unit,
     creatableResources: List<ResourcePresentation<*>>,
@@ -293,11 +259,11 @@ fun HomeScreen(
                     .padding(innerPadding),
             ) {
                 when {
-                    uiState.isLoading -> {
+                    clustersState.isLoading -> {
                         LoadingContent(message = "Connecting to cluster")
                     }
 
-                    uiState.clusters.isEmpty() -> {
+                    clustersState.clusters.isEmpty() -> {
                         EmptyClustersView(
                             onAddClusterClick = onAddCluster,
                         )
@@ -319,7 +285,7 @@ fun HomeScreen(
             )
         }
 
-        if (uiState.clusters.isNotEmpty()) {
+        if (clustersState.clusters.isNotEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -344,13 +310,6 @@ fun HomeScreen(
                 )
             }
         }
-
-        uiState.errorDialogData?.let { errorData ->
-            ErrorDialog(
-                data = errorData,
-                onDismiss = { onAction(HomeUiAction.DismissErrorDialog) },
-            )
-        }
     }
 }
 
@@ -360,7 +319,9 @@ private fun HomeScreenPreview() {
     KubeNexusTheme {
         HomeScreen(
             title = "Resources",
-            uiState = HomeUiState(
+            uiState = HomeUiState(),
+            clustersState = ClustersUiState(
+                isLoading = false,
                 clusters = listOf(
                     Cluster(
                         id = "1",
@@ -372,16 +333,6 @@ private fun HomeScreenPreview() {
                         isActive = true,
                     )
                 ),
-                activeCluster = Cluster(
-                    id = "1",
-                    name = "production-cluster",
-                    serverUrl = "https://10.0.0.1:6443",
-                    contextName = "prod",
-                    userName = "admin",
-                    namespace = "default",
-                    isActive = true,
-                ),
-                clusterConnectionStatus = ClusterConnectionStatus.CONNECTED,
             ),
             onAction = {},
             onAddCluster = {},
@@ -403,10 +354,8 @@ private fun HomeScreenEmptyPreview() {
     KubeNexusTheme {
         HomeScreen(
             title = "Home",
-            uiState = HomeUiState(
-                clusters = emptyList(),
-                activeCluster = null,
-            ),
+            uiState = HomeUiState(),
+            clustersState = ClustersUiState(isLoading = false),
             onAction = {},
             onAddCluster = {},
             creatableResources = ResourceCatalog.all,

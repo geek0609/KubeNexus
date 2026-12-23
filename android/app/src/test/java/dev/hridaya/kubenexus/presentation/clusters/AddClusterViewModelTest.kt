@@ -4,7 +4,6 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
-import dev.hridaya.kubenexus.presentation.home.HomeUiEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -81,8 +80,8 @@ class AddClusterViewModelTest {
 
     @Test
     fun `a saved cluster closes the sheet and reports success`() = runTest(testDispatcher) {
-        val effects = mutableListOf<HomeUiEffect>()
-        val job = launch { viewModel.effects.collect { effects += it } }
+        val added = mutableListOf<String>()
+        val job = launch { viewModel.added.collect { added += it } }
         advanceUntilIdle()
         viewModel.onAction(AddClusterUiAction.Open)
         viewModel.onAction(AddClusterUiAction.KubeconfigInputChanged("apiVersion: v1"))
@@ -91,13 +90,7 @@ class AddClusterViewModelTest {
         advanceUntilIdle()
 
         assertEquals(AddClusterUiState(), viewModel.uiState.value)
-        assertEquals(
-            listOf(
-                HomeUiEffect.ShowMessage("Connected to test-cluster"),
-                HomeUiEffect.NavigateToHome,
-            ),
-            effects,
-        )
+        assertEquals(listOf("test-cluster"), added)
         job.cancel()
     }
 
