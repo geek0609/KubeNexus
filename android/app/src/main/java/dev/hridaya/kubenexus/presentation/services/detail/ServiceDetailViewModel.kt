@@ -134,7 +134,7 @@ class ServiceDetailViewModel @AssistedInject constructor(
                     state.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        errorMessage = if (state.service == null) LOAD_ERROR_MESSAGE else null,
+                        errorMessage = if (state.service == null) result.error.message else null,
                         staleNotice = if (state.service == null) null else STALE_REFRESH_NOTICE,
                     )
                 }
@@ -143,8 +143,6 @@ class ServiceDetailViewModel @AssistedInject constructor(
     }
 
     internal companion object {
-        const val LOAD_ERROR_MESSAGE =
-            "Couldn't load this service. Check that the cluster is reachable."
         const val STALE_REFRESH_NOTICE = "Couldn't refresh. Showing the last known state."
     }
 }

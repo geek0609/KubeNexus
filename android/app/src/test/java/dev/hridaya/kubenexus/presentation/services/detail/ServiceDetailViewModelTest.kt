@@ -139,6 +139,20 @@ class ServiceDetailViewModelTest {
         }
 
     @Test
+    fun `a service that cannot be read says why`() = runTest(testDispatcher) {
+        resources.givenDescribe(
+            ResourceKinds.Services,
+            Result.Error(AppError.Network("services \"web\" is forbidden")),
+        )
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertEquals("services \"web\" is forbidden", viewModel.uiState.value.errorMessage)
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
     fun `refresh action reloads service details`() =
         runTest(testDispatcher) {
             resources.givenDescribe(ResourceKinds.Services, Result.Success(sampleDetails))
