@@ -27,7 +27,6 @@ import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.ConditionRow
 import dev.hridaya.kubenexus.presentation.common.components.Fact
 import dev.hridaya.kubenexus.presentation.common.components.FactGrid
-import dev.hridaya.kubenexus.presentation.common.components.LabelTags
 import dev.hridaya.kubenexus.presentation.common.components.MetadataEntriesCard
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedColumn
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
@@ -57,7 +56,7 @@ internal fun DeploymentDetailsSection(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (details.selectorMatchLabels.isNotEmpty()) {
-                    SegmentedListSection(title = "Selector") { LabelTags(details.selectorMatchLabels) }
+                    SegmentedListSection(title = "Selector") { MetadataEntriesCard(details.selectorMatchLabels) }
                 }
 
                 if (details.conditions.isNotEmpty()) {

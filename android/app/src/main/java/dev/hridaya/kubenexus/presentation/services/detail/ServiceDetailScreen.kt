@@ -40,7 +40,7 @@ import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.EventsAccordion
-import dev.hridaya.kubenexus.presentation.common.components.LabelTags
+import dev.hridaya.kubenexus.presentation.common.components.MetadataEntriesCard
 import dev.hridaya.kubenexus.presentation.common.components.ObjectMetadataCard
 import dev.hridaya.kubenexus.presentation.common.components.PodsAccordion
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
@@ -304,7 +304,7 @@ private fun ServiceDetailContent(
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
             } else {
-                LabelTags(service.selector)
+                MetadataEntriesCard(service.selector)
             }
         }
 
