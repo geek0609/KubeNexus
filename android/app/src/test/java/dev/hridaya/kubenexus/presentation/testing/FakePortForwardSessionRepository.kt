@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.update
 class FakePortForwardSessionRepository : PortForwardSessionRepository {
 
     override val sessions = MutableStateFlow<List<ActivePortForwardSession>>(emptyList())
+    override val isForwarding = MutableStateFlow(false)
 
     override suspend fun start(
         clusterId: String?,
@@ -41,6 +42,10 @@ class FakePortForwardSessionRepository : PortForwardSessionRepository {
     override suspend fun stop(handleId: String): Result<Unit> {
         setStatus(handleId, PortForwardSessionStatus.STOPPED)
         return Result.Success(Unit)
+    }
+
+    override fun stopAll(message: String?) = sessions.update { list ->
+        list.map { it.copy(status = PortForwardSessionStatus.STOPPED, message = message) }
     }
 
     override suspend fun restart(handleId: String) =

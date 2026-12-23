@@ -8,6 +8,7 @@ import dev.hridaya.kubenexus.data.repository.ResolvedCluster
 import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
 import dev.hridaya.kubenexus.domain.model.ServiceForwardTarget
+import dev.hridaya.kubenexus.domain.portforward.PortForwardKeepAlive
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,14 +42,10 @@ class PortForwardSessionManager @Inject constructor(
     private val _sessions = MutableStateFlow<List<ActivePortForwardSession>>(emptyList())
     val sessions: StateFlow<List<ActivePortForwardSession>> = _sessions.asStateFlow()
 
-    /** Forwards still dialing. The foreground service stays up for them too. */
+    /** Forwards still dialing. The app is kept alive for them too. */
     private val pendingStarts = MutableStateFlow(0)
 
-    /**
-     * True while any tunnel is open or being opened. The foreground service keeps the
-     * process alive exactly as long as this holds.
-     */
-    val needsForegroundService: StateFlow<Boolean> =
+    val isForwarding: StateFlow<Boolean> =
         combine(
             _sessions,
             pendingStarts
@@ -72,8 +69,8 @@ class PortForwardSessionManager @Inject constructor(
 
     init {
         externalScope.launch(dispatcherProvider.io) {
-            needsForegroundService.collect { needed ->
-                if (!needed) keepAlive.dismiss()
+            isForwarding.collect { forwarding ->
+                if (!forwarding) keepAlive.dismiss()
             }
         }
     }
@@ -135,9 +132,9 @@ class PortForwardSessionManager @Inject constructor(
     }
 
     /**
-     * Opens a tunnel and records it. The foreground service is requested before dialing,
-     * while the user's tap still has the app in the foreground: once the dial has taken
-     * a while the app may be in the background, where Android refuses to start one.
+     * Opens a tunnel and records it. Keeping the app alive is requested before dialing,
+     * while the user's tap still has it in the foreground: once the dial has taken a while
+     * the app may be in the background, where Android refuses to start a service.
      *
      * The native call returns a handle only once the local listener is accepting
      * connections, so a recorded session starts out READY.
@@ -229,8 +226,8 @@ class PortForwardSessionManager @Inject constructor(
     /** Closes every tunnel. Give a [message] when it was not the user's doing. */
     fun stopAll(message: String? = null) {
         val activeHandles = _sessions.value.filter { it.isActive }.map { it.handleId }
-        // Mark them stopped right away, so the foreground service can stop without waiting
-        // for each native teardown.
+        // Mark them stopped right away, so the app need not be kept alive for each native
+        // teardown.
         activeHandles.forEach { handleId ->
             updateSession(handleId) { it.stopped(message) }
             forgetAfterUndoWindow(handleId)

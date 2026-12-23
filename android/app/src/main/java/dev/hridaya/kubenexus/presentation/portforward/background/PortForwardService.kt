@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.data.portforward
+package dev.hridaya.kubenexus.presentation.portforward.background
 
 import android.app.Service
 import android.content.Intent
@@ -6,12 +6,10 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.ServiceCompat
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
+import dagger.hilt.android.AndroidEntryPoint
 import dev.hridaya.kubenexus.core.common.log.APP_LOG_TAG_PREFIX
 import dev.hridaya.kubenexus.core.security.LogSanitizer
+import dev.hridaya.kubenexus.domain.repository.PortForwardSessionRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -19,6 +17,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 /**
  * Foreground Service that keeps Kubernetes port-forward TCP tunnels and native Go
@@ -28,33 +27,20 @@ import kotlinx.coroutines.launch
  * budget runs out the system calls [onTimeout], and the service must stop within seconds
  * or the app is crashed, so it closes the tunnels and tells the user why.
  */
+@AndroidEntryPoint
 class PortForwardService : Service() {
 
-    @EntryPoint
-    @InstallIn(SingletonComponent::class)
-    interface PortForwardServiceEntryPoint {
-        fun sessionManager(): PortForwardSessionManager
-        fun notificationManager(): PortForwardNotificationManager
-    }
+    @Inject
+    lateinit var portForwards: PortForwardSessionRepository
+
+    @Inject
+    lateinit var notificationManager: PortForwardNotificationManager
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var observeJob: Job? = null
     private var lastStartId = 0
 
-    private lateinit var sessionManager: PortForwardSessionManager
-    private lateinit var notificationManager: PortForwardNotificationManager
-
     override fun onBind(intent: Intent?): IBinder? = null
-
-    override fun onCreate() {
-        super.onCreate()
-        val entryPoint = EntryPointAccessors.fromApplication(
-            applicationContext,
-            PortForwardServiceEntryPoint::class.java,
-        )
-        sessionManager = entryPoint.sessionManager()
-        notificationManager = entryPoint.notificationManager()
-    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         lastStartId = startId
@@ -66,12 +52,12 @@ class PortForwardService : Service() {
         if (observeJob == null) {
             observeJob = serviceScope.launch {
                 combine(
-                    sessionManager.sessions,
-                    sessionManager.needsForegroundService
-                ) { sessions, needed ->
-                    sessions.filter { it.isActive } to needed
-                }.collect { (activeSessions, needed) ->
-                    if (needed) {
+                    portForwards.sessions,
+                    portForwards.isForwarding,
+                ) { sessions, forwarding ->
+                    sessions.filter { it.isActive } to forwarding
+                }.collect { (activeSessions, forwarding) ->
+                    if (forwarding) {
                         notificationManager.updateNotification(activeSessions)
                     } else {
                         stop()
@@ -85,7 +71,7 @@ class PortForwardService : Service() {
 
     override fun onTimeout(startId: Int, fgsType: Int) {
         Log.w(TAG, "Port forwarding reached Android's daily limit for background data sync")
-        sessionManager.stopAll("Closed by Android's daily limit for background work")
+        portForwards.stopAll("Closed by Android's daily limit for background work")
         notificationManager.showTimeLimitReached()
         stop()
     }
@@ -97,7 +83,7 @@ class PortForwardService : Service() {
     }
 
     private fun promoteToForeground() {
-        val activeSessions = sessionManager.sessions.value.filter { it.isActive }
+        val activeSessions = portForwards.sessions.value.filter { it.isActive }
         try {
             ServiceCompat.startForeground(
                 this,

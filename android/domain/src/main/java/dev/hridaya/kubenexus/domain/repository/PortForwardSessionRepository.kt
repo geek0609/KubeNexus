@@ -10,6 +10,9 @@ interface PortForwardSessionRepository {
 
     val sessions: StateFlow<List<ActivePortForwardSession>>
 
+    /** True while any forward is open or being opened, which is as long as the app must stay alive. */
+    val isForwarding: StateFlow<Boolean>
+
     /** Opens 127.0.0.1:[localPort] to [servicePort] through the pod [target] resolved for it. */
     suspend fun start(
         clusterId: String?,
@@ -21,6 +24,9 @@ interface PortForwardSessionRepository {
     ): Result<String>
 
     suspend fun stop(handleId: String): Result<Unit>
+
+    /** Closes every forward. Give a [message] when it was not the user's doing. */
+    fun stopAll(message: String? = null)
 
     /** Reopens a stopped forward on the same port and target; a failure shows on its session. */
     suspend fun restart(handleId: String)

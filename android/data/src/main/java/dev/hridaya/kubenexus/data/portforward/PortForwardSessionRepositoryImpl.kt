@@ -15,6 +15,7 @@ class PortForwardSessionRepositoryImpl @Inject constructor(
 ) : PortForwardSessionRepository {
 
     override val sessions: StateFlow<List<ActivePortForwardSession>> = sessionManager.sessions
+    override val isForwarding: StateFlow<Boolean> = sessionManager.isForwarding
 
     override suspend fun start(
         clusterId: String?,
@@ -28,6 +29,8 @@ class PortForwardSessionRepositoryImpl @Inject constructor(
     }
 
     override suspend fun stop(handleId: String): Result<Unit> = sessionManager.stop(handleId)
+
+    override fun stopAll(message: String?) = sessionManager.stopAll(message)
 
     override suspend fun restart(handleId: String) {
         val clusterId = sessions.value.find { it.handleId == handleId }?.clusterId

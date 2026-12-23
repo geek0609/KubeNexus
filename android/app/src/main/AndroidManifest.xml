@@ -32,6 +32,15 @@
             </intent-filter>
         </activity>
 
+        <service
+            android:name=".presentation.portforward.background.PortForwardService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <receiver
+            android:name=".presentation.portforward.background.PortForwardStopReceiver"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

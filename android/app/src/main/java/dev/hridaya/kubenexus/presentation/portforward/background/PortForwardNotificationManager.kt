@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.data.portforward
+package dev.hridaya.kubenexus.presentation.portforward.background
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -10,12 +10,13 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
-import dev.hridaya.kubenexus.core.common.ACTION_SHOW_PORT_FORWARDS
-import dev.hridaya.kubenexus.data.R
+import dev.hridaya.kubenexus.R
 import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
 import javax.inject.Inject
 import javax.inject.Singleton
+
+internal const val ACTION_SHOW_PORT_FORWARDS = "dev.hridaya.kubenexus.action.SHOW_PORT_FORWARDS"
 
 /**
  * Manages the ongoing system notification that reflects all active Kubernetes

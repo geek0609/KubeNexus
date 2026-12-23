@@ -1,7 +1,7 @@
 package dev.hridaya.kubenexus.presentation.main
 
 import android.content.Intent
-import dev.hridaya.kubenexus.core.common.ACTION_SHOW_PORT_FORWARDS
+import dev.hridaya.kubenexus.presentation.portforward.background.ACTION_SHOW_PORT_FORWARDS
 
 internal const val ACTION_OPEN_CLUSTER = "dev.hridaya.kubenexus.action.OPEN_CLUSTER"
 internal const val ACTION_OPEN_APP_LOGS = "dev.hridaya.kubenexus.action.OPEN_APP_LOGS"

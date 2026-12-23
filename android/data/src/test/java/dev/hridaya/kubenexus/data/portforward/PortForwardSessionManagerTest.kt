@@ -8,6 +8,7 @@ import dev.hridaya.kubenexus.data.repository.ResolvedCluster
 import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
 import dev.hridaya.kubenexus.domain.model.ServiceForwardTarget
+import dev.hridaya.kubenexus.domain.portforward.PortForwardKeepAlive
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -94,7 +95,7 @@ class PortForwardSessionManagerTest {
             assertEquals(PortForwardSessionStatus.STOPPED, session.status)
             assertEquals("pod is not running", session.message)
             advanceUntilIdle()
-            assertFalse(manager.needsForegroundService.value)
+            assertFalse(manager.isForwarding.value)
         }
 
     @Test
@@ -116,18 +117,18 @@ class PortForwardSessionManagerTest {
             var neededWhileDialing = false
             bridge.onStart = {
                 testDispatcher.scheduler.advanceUntilIdle()
-                neededWhileDialing = manager.needsForegroundService.value
+                neededWhileDialing = manager.isForwarding.value
             }
 
             forward("nginx", 8080)
 
             assertTrue(neededWhileDialing)
             advanceUntilIdle()
-            assertTrue(manager.needsForegroundService.value)
+            assertTrue(manager.isForwarding.value)
 
             manager.stop("pf-1")
             advanceUntilIdle()
-            assertFalse(manager.needsForegroundService.value)
+            assertFalse(manager.isForwarding.value)
         }
 
     @Test
@@ -139,7 +140,7 @@ class PortForwardSessionManagerTest {
         assertTrue(result is Result.Error)
         assertTrue(manager.sessions.value.isEmpty())
         advanceUntilIdle()
-        assertFalse(manager.needsForegroundService.value)
+        assertFalse(manager.isForwarding.value)
     }
 
     @Test
@@ -243,7 +244,7 @@ class PortForwardSessionManagerTest {
 
             assertEquals(listOf("web-pod 3000:8080", "web-pod 3000:8080"), bridge.started)
             assertEquals(original.copy(handleId = "pf-2"), manager.sessions.value.single())
-            assertTrue(manager.needsForegroundService.value)
+            assertTrue(manager.isForwarding.value)
         }
 
     @Test
@@ -258,7 +259,7 @@ class PortForwardSessionManagerTest {
             val session = manager.sessions.value.single()
             assertTrue(session.isStopped)
             assertEquals("port in use", session.message)
-            assertFalse(manager.needsForegroundService.value)
+            assertFalse(manager.isForwarding.value)
 
             manager.restart("pf-1", null)
             assertTrue(manager.sessions.value.single().isStopped)

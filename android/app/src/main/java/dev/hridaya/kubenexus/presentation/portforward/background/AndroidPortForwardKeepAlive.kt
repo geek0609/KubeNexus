@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.data.portforward
+package dev.hridaya.kubenexus.presentation.portforward.background
 
 import android.content.Context
 import android.content.Intent
@@ -7,15 +7,10 @@ import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.hridaya.kubenexus.core.common.log.APP_LOG_TAG_PREFIX
 import dev.hridaya.kubenexus.core.security.LogSanitizer
+import dev.hridaya.kubenexus.domain.portforward.PortForwardKeepAlive
 import javax.inject.Inject
 
-/** Keeps the process alive, and the user informed, while port forwards run. */
-interface PortForwardKeepAlive {
-    fun start()
-
-    fun dismiss()
-}
-
+/** Keeps the app alive with [PortForwardService], whose notification informs the user. */
 class AndroidPortForwardKeepAlive @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val notificationManager: PortForwardNotificationManager,
