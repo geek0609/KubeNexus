@@ -59,13 +59,16 @@ class ExploreRepositoryImplTest {
         fakeNativeBridge = FakeNativeBridge()
 
         repository = ExploreRepositoryImpl(
-            clusterDao = fakeClusterDao,
+            clusterCalls = ClusterCallRunner(
+                fakeClusterDao,
+                NoOpKubeconfigEncryptor,
+                testDispatcherProvider,
+            ),
             apiResourceDao = fakeAPIResourceDao,
             explainedResourceDao = fakeExplainedResourceDao,
             openApiSchemaDao = fakeOpenApiSchemaDao,
             nativeBridge = fakeNativeBridge,
             jsonParser = NativeBridgeJsonParser(),
-            encryptor = NoOpKubeconfigEncryptor,
             dispatcherProvider = testDispatcherProvider,
         )
     }
@@ -455,6 +458,16 @@ class ExploreRepositoryImplTest {
         assertTrue(repository.getAPIResourcesStream(null).first().isEmpty())
         assertTrue(repository.fetchAPIResources(null) is Result.Error)
         assertTrue(repository.explainResource(null, "pods", "v1") is Result.Error)
+        assertEquals(0, fakeNativeBridge.schemaFetches)
+    }
+
+    @Test
+    fun `an unknown cluster is not found and nothing is fetched`() = runTest(testDispatcher) {
+        val resources = repository.fetchAPIResources("gone")
+        val explain = repository.explainResource("gone", "pods", "v1")
+
+        assertTrue((resources as Result.Error).error is AppError.NotFound)
+        assertTrue((explain as Result.Error).error is AppError.NotFound)
         assertEquals(0, fakeNativeBridge.schemaFetches)
     }
 
