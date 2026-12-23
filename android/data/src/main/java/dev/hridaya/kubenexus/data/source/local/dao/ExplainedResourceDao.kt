@@ -5,7 +5,6 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import dev.hridaya.kubenexus.data.source.local.entity.ExplainedResourceEntity
-import kotlinx.coroutines.flow.Flow
 
 @Dao
 internal interface ExplainedResourceDao {
@@ -16,13 +15,6 @@ internal interface ExplainedResourceDao {
         resourceOrKind: String,
         groupVersion: String
     ): ExplainedResourceEntity?
-
-    @Query("SELECT * FROM explained_resources WHERE clusterId = :clusterId AND (resourceOrKind = :resourceOrKind OR LOWER(kind) = :resourceOrKind) AND (:groupVersion = '' OR groupVersion = :groupVersion) LIMIT 1")
-    fun getExplainedResourceStream(
-        clusterId: String,
-        resourceOrKind: String,
-        groupVersion: String
-    ): Flow<ExplainedResourceEntity?>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertExplainedResource(explained: ExplainedResourceEntity)

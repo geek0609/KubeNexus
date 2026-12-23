@@ -20,7 +20,6 @@ import dev.hridaya.kubenexus.data.testing.InMemoryClusterDao
 import dev.hridaya.kubenexus.domain.explore.APIResource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -189,20 +188,6 @@ class ExploreRepositoryImplTest {
                         (entity.resourceOrKind == rk || entity.kind.lowercase() == rk) &&
                         (groupVersion.isEmpty() || entity.groupVersion == groupVersion)
             }
-        }
-
-        override fun getExplainedResourceStream(
-            clusterId: String,
-            resourceOrKind: String,
-            groupVersion: String,
-        ): Flow<ExplainedResourceEntity?> {
-            val rk = resourceOrKind.lowercase()
-            val match = storage.values.firstOrNull { entity ->
-                entity.clusterId == clusterId &&
-                        (entity.resourceOrKind == rk || entity.kind.lowercase() == rk) &&
-                        (groupVersion.isEmpty() || entity.groupVersion == groupVersion)
-            }
-            return MutableStateFlow(match).asStateFlow()
         }
 
         override suspend fun insertExplainedResource(explained: ExplainedResourceEntity) {

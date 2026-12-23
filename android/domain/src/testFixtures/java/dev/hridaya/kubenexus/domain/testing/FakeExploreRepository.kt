@@ -9,7 +9,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flowOf
 
 /**
  * Serves [resources] both as the cached list and as what the next fetch finds, and explains
@@ -54,12 +53,6 @@ class FakeExploreRepository(private var resources: List<APIResource> = emptyList
         lastRefreshedFlow.value = System.currentTimeMillis()
         return Result.Success(resources)
     }
-
-    override fun getExplainedResourceStream(
-        clusterId: String?,
-        resourceOrKind: String,
-        groupVersion: String,
-    ): Flow<ResourceExplain?> = flowOf(null)
 
     override suspend fun getCachedExplainedResource(
         clusterId: String?,

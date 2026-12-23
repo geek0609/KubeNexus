@@ -95,20 +95,6 @@ internal class ExploreRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun getExplainedResourceStream(
-        clusterId: String?,
-        resourceOrKind: String,
-        groupVersion: String,
-    ): Flow<ResourceExplain?> {
-        if (clusterId == null) return flowOf(null)
-        val normalizedResourceOrKind = resourceOrKind.trim().lowercase()
-        return explainedResourceDao.getExplainedResourceStream(
-            clusterId = clusterId,
-            resourceOrKind = normalizedResourceOrKind,
-            groupVersion = groupVersion,
-        ).map { entity -> entity?.toDomain() }
-    }
-
     override suspend fun getCachedExplainedResource(
         clusterId: String?,
         resourceOrKind: String,
