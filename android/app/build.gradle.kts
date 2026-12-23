@@ -1,3 +1,5 @@
+import com.android.build.api.variant.BuildConfigField
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -17,65 +19,12 @@ android {
 
     ndkVersion = libs.versions.ndk.get()
 
-    val repoDir = project.rootDir
-
-    fun gitCommitSha(path: String? = null): String? = try {
-        providers.exec {
-            workingDir = repoDir
-            if (path != null) {
-                commandLine("git", "log", "-n", "1", "--format=%h", "--", path)
-            } else {
-                commandLine("git", "rev-parse", "--short", "HEAD")
-            }
-        }.standardOutput.asText.get().trim().ifEmpty { null }
-    } catch (_: Exception) {
-        null
-    }
-
-    fun pinnedGhosttySha(): String? = File(repoDir, "libghostty/build.zig.zon")
-        .takeIf { it.isFile }
-        ?.let { Regex("""github\.com/ghostty-org/ghostty[^#\s]*#([a-f0-9]+)""").find(it.readText()) }
-        ?.groupValues?.get(1)
-        ?.take(7)
-
-    fun pinnedClientGoVersion(): String? = File(repoDir, "k8s-engine/go.mod")
-        .takeIf { it.isFile }
-        ?.let { Regex("""k8s\.io/client-go v([^\s]+)""").find(it.readText()) }
-        ?.groupValues?.get(1)
-
-    fun resolved(what: String, envVar: String, derive: () -> String?): String =
-        System.getenv(envVar)?.trim()?.ifEmpty { null }
-            ?: derive()
-            ?: throw GradleException(
-                "Could not determine $what. Build from a git checkout with the submodules present, " +
-                        "or set $envVar explicitly."
-            )
-
-    val appCommitSha = resolved("the app commit SHA", "KUBENEXUS_APP_COMMIT_SHA") { gitCommitSha() }
-    val libghosttyCommitSha = resolved(
-        "the pinned libghostty commit",
-        "KUBENEXUS_LIBGHOSTTY_COMMIT_SHA",
-    ) { pinnedGhosttySha() }
-    val goCoreCommitSha = resolved(
-        "the k8s-engine commit SHA",
-        "KUBENEXUS_GO_CORE_COMMIT_SHA",
-    ) { gitCommitSha("k8s-engine") }
-    val clientGoVersion = resolved(
-        "the k8s.io/client-go version from k8s-engine/go.mod",
-        "KUBENEXUS_CLIENT_GO_VERSION",
-    ) { pinnedClientGoVersion() }
-
     defaultConfig {
         applicationId = "dev.hridaya.kubenexus"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 117
         versionName = "1.1.7"
-
-        buildConfigField("String", "APP_COMMIT_SHA", "\"$appCommitSha\"")
-        buildConfigField("String", "LIBGHOSTTY_COMMIT_SHA", "\"$libghosttyCommitSha\"")
-        buildConfigField("String", "GO_CORE_COMMIT_SHA", "\"$goCoreCommitSha\"")
-        buildConfigField("String", "CLIENT_GO_VERSION", "\"$clientGoVersion\"")
 
         ndk {
             // Android 15+ runs only 64-bit apps, so these are the only ABIs the JNI bridges
@@ -169,6 +118,29 @@ android {
     testOptions {
         unitTests {
             isReturnDefaultValues = true
+        }
+    }
+}
+
+fun git(vararg args: String) = providers.exec {
+    workingDir = rootDir
+    commandLine("git", *args)
+}.standardOutput.asText.map { it.trim() }
+
+fun pinned(path: String, pattern: String) =
+    providers.fileContents(rootProject.layout.projectDirectory.file(path)).asText.map {
+        Regex(pattern).find(it)?.groupValues?.get(1) ?: error("$pattern not found in $path")
+    }
+
+androidComponents {
+    onVariants { variant ->
+        mapOf(
+            "APP_COMMIT_SHA" to git("rev-parse", "--short", "HEAD"),
+            "GO_CORE_COMMIT_SHA" to git("log", "-1", "--format=%h", "--", "k8s-engine"),
+            "LIBGHOSTTY_COMMIT_SHA" to pinned("libghostty/build.zig.zon", "ghostty-org/ghostty.*#([a-f0-9]{7})"),
+            "CLIENT_GO_VERSION" to pinned("k8s-engine/go.mod", """k8s\.io/client-go v(\S+)"""),
+        ).forEach { (name, value) ->
+            variant.buildConfigFields?.put(name, value.map { BuildConfigField("String", "\"$it\"", null) })
         }
     }
 }
