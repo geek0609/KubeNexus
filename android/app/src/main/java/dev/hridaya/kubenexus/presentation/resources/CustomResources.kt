@@ -41,21 +41,19 @@ fun customResourcePresentations(apiResources: List<APIResource>): List<GenericPr
         .distinctBy { "${it.group}/${it.name}" }
         .sortedBy { it.kind.lowercase() }
         .map { resource ->
-            val gateway =
-                GATEWAY_KINDS[resource.kind].takeIf { resource.group == GATEWAY_API_GROUP }
+            val type = ResourceType(
+                group = resource.group,
+                version = resource.version,
+                plural = resource.name,
+                kind = resource.kind,
+                namespaced = resource.namespaced,
+            )
+            val known = type.knownApi?.kinds?.get(type.kind)
             GenericPresentation(
-                kind = ResourceKinds.generic(
-                    ResourceType(
-                        group = resource.group,
-                        version = resource.version,
-                        plural = resource.name,
-                        kind = resource.kind,
-                        namespaced = resource.namespaced,
-                    ),
-                ),
-                title = gateway?.title ?: resource.kind,
-                description = gateway?.description ?: resource.name,
-                icon = gateway?.icon ?: AppIcons.Outlined.Extension,
+                kind = ResourceKinds.generic(type),
+                title = known?.title ?: resource.kind,
+                description = known?.description ?: resource.name,
+                icon = known?.icon ?: AppIcons.Outlined.Extension,
                 creatable = false,
             )
         }

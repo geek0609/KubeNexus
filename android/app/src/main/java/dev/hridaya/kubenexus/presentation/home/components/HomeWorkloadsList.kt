@@ -32,7 +32,7 @@ import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceGroup
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
 import dev.hridaya.kubenexus.presentation.resources.groupsWith
-import dev.hridaya.kubenexus.presentation.resources.isGatewayApi
+import dev.hridaya.kubenexus.presentation.resources.knownApi
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 /** The resource kinds of the active cluster, grouped as [groupsWith] lists them. */
@@ -46,7 +46,9 @@ fun HomeWorkloadsList(
 ) {
     val groups = remember(customResources) { ResourceCatalog.groupsWith(customResources) }
     val customGroups = remember(customResources) {
-        customResources.filterNot { it.isGatewayApi }.groupBy { it.kind.type.group }.toSortedMap()
+        customResources.filter { it.kind.type.knownApi == null }
+            .groupBy { it.kind.type.group }
+            .toSortedMap()
     }
     var expandedGroups by rememberSaveable { mutableStateOf(emptyList<String>()) }
 
