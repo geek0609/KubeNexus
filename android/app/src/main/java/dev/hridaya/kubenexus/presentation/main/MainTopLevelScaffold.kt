@@ -3,12 +3,15 @@ package dev.hridaya.kubenexus.presentation.main
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ScrimDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -16,12 +19,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,8 +50,10 @@ import dev.hridaya.kubenexus.presentation.navigation.Screen
 import dev.hridaya.kubenexus.presentation.settings.SettingsScreen
 import dev.hridaya.kubenexus.presentation.settings.SettingsViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlin.math.abs
 
 @Composable
@@ -88,6 +101,12 @@ internal fun MainTopLevelScaffold(
     }
     val reselects = remember { MutableSharedFlow<Destination>(extraBufferCapacity = 1) }
 
+    val fabMenuOpen by remember(homeViewModel) {
+        homeViewModel.uiState.map { it.showFabMenu }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = false)
+    var scaffoldCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var pageBounds by remember { mutableStateOf(Rect.Zero) }
+
     NavigationSuiteScaffold(
         navigationItems = {
             Destination.topLevelDestinations.forEach { destination ->
@@ -110,12 +129,18 @@ internal fun MainTopLevelScaffold(
                 )
             }
         },
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .scrimAround(pageBounds, visible = fabMenuOpen)
+            .onPlaced { scaffoldCoordinates = it },
     ) {
         HorizontalPager(
             state = pagerState,
             modifier = Modifier
                 .fillMaxSize()
+                .onPlaced { page ->
+                    scaffoldCoordinates?.let { pageBounds = it.localBoundingBoxOf(page) }
+                }
                 .graphicsLayer {
                     alpha = 1f - abs(fadeShift.value)
                     translationX = fadeShift.value * 30.dp.toPx()
@@ -172,6 +197,26 @@ internal fun MainTopLevelScaffold(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Dims the navigation bar or rail to match the open create menu's page. The page draws its own
+ * scrim, as the menu has to stay above it.
+ */
+@Composable
+private fun Modifier.scrimAround(page: Rect, visible: Boolean): Modifier {
+    val color = ScrimDefaults.color
+    val alpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "navigation_scrim",
+    )
+    return drawWithContent {
+        drawContent()
+        clipRect(page.left, page.top, page.right, page.bottom, ClipOp.Difference) {
+            drawRect(color, alpha = alpha)
         }
     }
 }

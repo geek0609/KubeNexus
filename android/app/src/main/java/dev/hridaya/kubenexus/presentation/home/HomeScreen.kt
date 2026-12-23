@@ -1,10 +1,16 @@
 package dev.hridaya.kubenexus.presentation.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -14,7 +20,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.Scrim
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -235,70 +244,86 @@ fun HomeScreen(
     OnTabReselect {
         listState.animateScrollToItem(0)
     }
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = Color.Transparent,
-        topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(text = title) },
-                subtitle = subtitle?.let { { Text(text = it) } },
-                actions = {
-                    if (activePortForwardCount != null) {
-                        IconButton(
-                            onClick = onOpenPortForwardSessions,
-                            shapes = IconButtonDefaults.shapes()
-                        ) {
-                            BadgedBox(
-                                badge = {
-                                    if (activePortForwardCount > 0) {
-                                        Badge {
-                                            Text(text = "$activePortForwardCount")
-                                        }
-                                    }
-                                },
+    // The menu is outside the Scaffold, which would draw the app bar over its scrim.
+    Box(modifier = modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
+            topBar = {
+                LargeFlexibleTopAppBar(
+                    title = { Text(text = title) },
+                    subtitle = subtitle?.let { { Text(text = it) } },
+                    actions = {
+                        if (activePortForwardCount != null) {
+                            IconButton(
+                                onClick = onOpenPortForwardSessions,
+                                shapes = IconButtonDefaults.shapes()
                             ) {
-                                Icon(
-                                    imageVector = AppIcons.Outlined.SettingsEthernet,
-                                    contentDescription = "Active port forward sessions ($activePortForwardCount)",
-                                )
+                                BadgedBox(
+                                    badge = {
+                                        if (activePortForwardCount > 0) {
+                                            Badge {
+                                                Text(text = "$activePortForwardCount")
+                                            }
+                                        }
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = AppIcons.Outlined.SettingsEthernet,
+                                        contentDescription = "Active port forward sessions ($activePortForwardCount)",
+                                    )
+                                }
                             }
                         }
+                    },
+                    colors = appBarColors(),
+                    scrollBehavior = scrollBehavior,
+                )
+            },
+
+            ) { innerPadding ->
+            RefreshableBox(
+                isRefreshing = uiState.isRefreshing,
+                onRefresh = { onAction(HomeUiAction.RefreshWorkloads) },
+                appBarScrollConnection = scrollBehavior.nestedScrollConnection,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+            ) {
+                when {
+                    uiState.isLoading -> {
+                        LoadingContent(message = "Connecting to cluster")
                     }
-                },
-                colors = appBarColors(),
-                scrollBehavior = scrollBehavior,
-            )
-        },
 
-        ) { innerPadding ->
-        RefreshableBox(
-            isRefreshing = uiState.isRefreshing,
-            onRefresh = { onAction(HomeUiAction.RefreshWorkloads) },
-            appBarScrollConnection = scrollBehavior.nestedScrollConnection,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            when {
-                uiState.isLoading -> {
-                    LoadingContent(message = "Connecting to cluster")
+                    uiState.clusters.isEmpty() -> {
+                        EmptyClustersView(
+                            onAddClusterClick = onAddCluster,
+                        )
+                    }
+
+                    else -> content(listState)
                 }
-
-                uiState.clusters.isEmpty() -> {
-                    EmptyClustersView(
-                        onAddClusterClick = onAddCluster,
-                    )
-                }
-
-                else -> content(listState)
             }
+        }
+
+        AnimatedVisibility(
+            visible = uiState.showFabMenu,
+            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+            exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
+        ) {
+            Scrim(
+                contentDescription = "Close menu",
+                onClick = { onAction(HomeUiAction.DismissFabMenu) },
+            )
         }
 
         if (uiState.clusters.isNotEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(bottom = innerPadding.calculateBottomPadding()),
+                    .windowInsetsPadding(
+                        ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Bottom),
+                    ),
                 contentAlignment = Alignment.BottomEnd,
             ) {
                 CreateFabMenu(

@@ -23,6 +23,7 @@ import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -143,7 +144,11 @@ private fun CreateFabSheet(
     }
 
     if (expanded) {
-        ModalBottomSheet(onDismissRequest = { onExpandedChange(false) }) {
+        ModalBottomSheet(
+            onDismissRequest = { onExpandedChange(false) },
+            // The screen dims itself while the menu is open.
+            scrimColor = Color.Transparent,
+        ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 modifier = Modifier
