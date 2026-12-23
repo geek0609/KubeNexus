@@ -52,13 +52,6 @@ func TestNewClientWithOptions(t *testing.T) {
 	}
 }
 
-func TestClient_GetTimeout(t *testing.T) {
-	c := &Client{timeout: 30 * time.Second}
-	if c.GetTimeout() != 30 {
-		t.Errorf("GetTimeout() = %d, want 30", c.GetTimeout())
-	}
-}
-
 // newClientFromConfig must produce both a typed and a dynamic client. Resource
 // reads go through the dynamic one, so a nil there would surface only at runtime
 // on device.

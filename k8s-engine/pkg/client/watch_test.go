@@ -59,7 +59,7 @@ func watchServer(t *testing.T, body string, requests *[]string) *httptest.Server
 
 func TestStartWatch_NilCallbackIsRejected(t *testing.T) {
 	c := &Client{timeout: defaultTimeout}
-	if _, err := c.StartWatch(PodsResource(), "", "1", nil); err == nil {
+	if _, err := c.StartWatch(podsResource, "", "1", nil); err == nil {
 		t.Fatal("StartWatch(nil callback) error = nil, want an error")
 	}
 }
@@ -78,7 +78,7 @@ func TestStartWatch_DeliversEventsAndResumesFromVersion(t *testing.T) {
 	c := newTestClientWithTimeout(t, server.URL, defaultTimeout)
 
 	cb := newRecordingWatchCallback()
-	if _, err := c.StartWatch(PodsResource(), "web", "10", cb); err != nil {
+	if _, err := c.StartWatch(podsResource, "web", "10", cb); err != nil {
 		t.Fatalf("StartWatch() error = %v", err)
 	}
 	cb.waitDone(t, 5*time.Second)
@@ -115,7 +115,7 @@ func TestStartWatch_ReportsServerError(t *testing.T) {
 	c := newTestClientWithTimeout(t, server.URL, defaultTimeout)
 
 	cb := newRecordingWatchCallback()
-	if _, err := c.StartWatch(PodsResource(), "", "1", cb); err != nil {
+	if _, err := c.StartWatch(podsResource, "", "1", cb); err != nil {
 		t.Fatalf("StartWatch() error = %v", err)
 	}
 	cb.waitDone(t, 5*time.Second)
@@ -144,7 +144,7 @@ func TestStartWatch_OutlivesClientTimeoutAndCancels(t *testing.T) {
 	c := newTestClientWithTimeout(t, server.URL, 100*time.Millisecond)
 
 	cb := newRecordingWatchCallback()
-	w, err := c.StartWatch(PodsResource(), "", "1", cb)
+	w, err := c.StartWatch(podsResource, "", "1", cb)
 	if err != nil {
 		t.Fatalf("StartWatch() error = %v", err)
 	}

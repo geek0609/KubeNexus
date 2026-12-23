@@ -17,51 +17,6 @@ type ClusterHealth struct {
 	StatusMessage string `json:"statusMessage"`
 }
 
-// CheckLivez performs a liveness probe on /livez.
-func (c *Client) CheckLivez() (bool, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), c.timeout)
-	defer cancel()
-
-	data, err := c.clientset.Discovery().RESTClient().Get().AbsPath("/livez").DoRaw(ctx)
-	if err != nil {
-		return false, fmt.Errorf("livez check failed: %w", err)
-	}
-	return strings.TrimSpace(string(data)) == "ok", nil
-}
-
-// CheckReadyz performs a readiness probe on /readyz.
-func (c *Client) CheckReadyz() (bool, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), c.timeout)
-	defer cancel()
-
-	data, err := c.clientset.Discovery().RESTClient().Get().AbsPath("/readyz").DoRaw(ctx)
-	if err != nil {
-		return false, fmt.Errorf("readyz check failed: %w", err)
-	}
-	return strings.TrimSpace(string(data)) == "ok", nil
-}
-
-// CheckHealthz performs a legacy health check on /healthz.
-func (c *Client) CheckHealthz() (bool, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), c.timeout)
-	defer cancel()
-
-	data, err := c.clientset.Discovery().RESTClient().Get().AbsPath("/healthz").DoRaw(ctx)
-	if err != nil {
-		return false, fmt.Errorf("healthz check failed: %w", err)
-	}
-	return strings.TrimSpace(string(data)) == "ok", nil
-}
-
-// ServerVersion returns the Kubernetes server version string (e.g. v1.30.0).
-func (c *Client) ServerVersion() (string, error) {
-	versionInfo, err := c.clientset.Discovery().ServerVersion()
-	if err != nil {
-		return "", fmt.Errorf("getting server version: %w", err)
-	}
-	return versionInfo.GitVersion, nil
-}
-
 // Ping checks cluster connectivity and health endpoints, returning a descriptive summary.
 func (c *Client) Ping() (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), c.timeout)

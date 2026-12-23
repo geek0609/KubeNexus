@@ -38,34 +38,15 @@ func TestClient_HealthChecks(t *testing.T) {
 		t.Fatalf("failed to create client: %v", err)
 	}
 
-	live, err := client.CheckLivez()
-	if err != nil || !live {
-		t.Errorf("CheckLivez() = %v, %v; want true, nil", live, err)
-	}
-
-	ready, err := client.CheckReadyz()
-	if err != nil || !ready {
-		t.Errorf("CheckReadyz() = %v, %v; want true, nil", ready, err)
-	}
-
-	healthy, err := client.CheckHealthz()
-	if err != nil || !healthy {
-		t.Errorf("CheckHealthz() = %v, %v; want true, nil", healthy, err)
-	}
-
-	ver, err := client.ServerVersion()
-	if err != nil || ver != "v1.30.0" {
-		t.Errorf("ServerVersion() = %q, %v; want v1.30.0, nil", ver, err)
-	}
-
 	ping, err := client.Ping()
 	if err != nil || !strings.Contains(ping, "ready & healthy") {
 		t.Errorf("Ping() = %q, %v; want ready & healthy, nil", ping, err)
 	}
 
 	healthJSON, err := client.CheckHealthJSON()
-	if err != nil || !strings.Contains(healthJSON, `"livez":true`) {
-		t.Errorf("CheckHealthJSON() = %q, %v; want livez:true, nil", healthJSON, err)
+	want := `{"livez":true,"readyz":true,"healthz":true,"serverVersion":"v1.30.0","statusMessage":"Ready"}`
+	if err != nil || healthJSON != want {
+		t.Errorf("CheckHealthJSON() = %q, %v; want %s, nil", healthJSON, err, want)
 	}
 }
 
@@ -92,16 +73,6 @@ func TestClient_HealthChecks_Unhealthy(t *testing.T) {
 	client, err := NewClient(kubeconfig)
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
-	}
-
-	live, err := client.CheckLivez()
-	if err == nil || live {
-		t.Errorf("CheckLivez() = %v, %v; want error", live, err)
-	}
-
-	ready, err := client.CheckReadyz()
-	if err == nil || ready {
-		t.Errorf("CheckReadyz() = %v, %v; want error", ready, err)
 	}
 
 	ping, err := client.Ping()

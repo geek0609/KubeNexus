@@ -132,25 +132,6 @@ func newClientFromConfig(config *rest.Config, timeout time.Duration) (*Client, e
 	}, nil
 }
 
-// NewFromPath creates a Client from a local kubeconfig file path.
-func NewFromPath(filePath string) (*Client, error) {
-	config, err := clientcmd.BuildConfigFromFlags("", filePath)
-	if err != nil {
-		return nil, fmt.Errorf("building kubeconfig from %q: %w", filePath, err)
-	}
-	if err := validateRESTConfig(config); err != nil {
-		return nil, err
-	}
-	config.Timeout = defaultTimeout
-
-	return newClientFromConfig(config, defaultTimeout)
-}
-
-// GetTimeout returns the current client timeout in seconds.
-func (c *Client) GetTimeout() int64 {
-	return int64(c.timeout.Seconds())
-}
-
 // restConfigFromKubeconfig parses a kubeconfig exactly as clientcmd does, honouring
 // current-context, and then applies the restrictions every KubeNexus connection is held to.
 func restConfigFromKubeconfig(data []byte) (*rest.Config, error) {

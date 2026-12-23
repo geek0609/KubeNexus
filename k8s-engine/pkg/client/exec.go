@@ -1,7 +1,6 @@
 package client
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -13,16 +12,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/tools/remotecommand"
-	utilexec "k8s.io/client-go/util/exec"
 )
-
-// ExecResult contains the captured stdout and stderr from a command execution, and
-// the command's exit code.
-type ExecResult struct {
-	Stdout   string `json:"stdout"`
-	Stderr   string `json:"stderr"`
-	ExitCode int32  `json:"exitCode"`
-}
 
 // ExecCallback receives streamed output and lifecycle events for an interactive
 // exec session.
@@ -216,81 +206,6 @@ func completeUTF8Prefix(buf []byte) int {
 	return len(buf)
 }
 
-// Exec executes a non-interactive command inside a pod container and returns
-// stdout and stderr. The command parameter can be a single command string such
-// as "ls -la" or "uname -a".
-func (c *Client) Exec(namespace, podName, container, command, stdin string) (*ExecResult, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), c.timeout)
-	defer cancel()
-
-	cmdTrimmed := strings.TrimSpace(command)
-	if cmdTrimmed == "" {
-		return nil, fmt.Errorf("command cannot be empty")
-	}
-
-	opts := &corev1.PodExecOptions{
-		Command: commandArgv(cmdTrimmed),
-		Stdout:  true,
-		Stderr:  true,
-		TTY:     false,
-	}
-	if container != "" {
-		opts.Container = container
-	}
-	if stdin != "" {
-		opts.Stdin = true
-	}
-
-	req := c.clientset.CoreV1().RESTClient().Post().
-		Resource("pods").
-		Namespace(namespace).
-		Name(podName).
-		SubResource("exec").
-		VersionedParams(opts, scheme.ParameterCodec)
-
-	execFactory := c.executorFactory
-	if execFactory == nil {
-		execFactory = defaultExecutorFactory
-	}
-
-	exec, err := execFactory(c.config, "POST", req.URL())
-	if err != nil {
-		return nil, fmt.Errorf("creating exec executor: %w", err)
-	}
-
-	var stdout, stderr bytes.Buffer
-	var stdinReader io.Reader
-	if stdin != "" {
-		stdinReader = strings.NewReader(stdin)
-	}
-
-	err = exec.StreamWithContext(ctx, remotecommand.StreamOptions{
-		Stdin:  stdinReader,
-		Stdout: &stdout,
-		Stderr: &stderr,
-		Tty:    false,
-	})
-
-	result := &ExecResult{
-		Stdout: stdout.String(),
-		Stderr: stderr.String(),
-	}
-
-	// A command that ran and exited non-zero is a result, not a failure to execute.
-	// gomobile turns a returned error into an exception and discards the result, so
-	// returning the exit status as an error would lose the output that explains it.
-	var exitErr utilexec.ExitError
-	if errors.As(err, &exitErr) && exitErr.Exited() {
-		result.ExitCode = int32(exitErr.ExitStatus())
-		return result, nil
-	}
-	if err != nil {
-		return result, fmt.Errorf("executing command: %w", err)
-	}
-
-	return result, nil
-}
-
 // shellMetacharacters are the characters that make a command need a shell to run.
 const shellMetacharacters = " \t\n|&;<>()$`\\\"'*?[]#~=%{}!"
 
@@ -303,12 +218,6 @@ func commandArgv(command string) []string {
 		return []string{command}
 	}
 	return []string{"/bin/sh", "-c", command}
-}
-
-// StartTerminal starts an interactive shell session (/bin/sh) with a TTY for an
-// Android terminal emulator.
-func (c *Client) StartTerminal(namespace, podName, container string, callback ExecCallback) (*ExecSession, error) {
-	return c.StartExecSession(namespace, podName, container, "/bin/sh", true, callback)
 }
 
 // StartExecSession starts an interactive exec session in a container with

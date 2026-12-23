@@ -378,7 +378,7 @@ func TestCreateResource_UnconfiguredClient(t *testing.T) {
 
 	for name, c := range map[string]*Client{"nil receiver": unconfigured, "zero dynamic client": configured} {
 		t.Run(name, func(t *testing.T) {
-			_, err := c.CreateResource(PodsResource(), "default", nginxDeploymentYAML)
+			_, err := c.CreateResource(podsResource, "default", nginxDeploymentYAML)
 			if err == nil {
 				t.Fatal("CreateResource() on unconfigured client expected error, got nil")
 			}

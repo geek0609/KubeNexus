@@ -199,13 +199,14 @@ func TestGroupVersionResource_Validate(t *testing.T) {
 	}
 }
 
+var podsResource = NewGroupVersionResource("", "v1", "pods")
+
 func TestWellKnownResources(t *testing.T) {
 	tests := []struct {
 		name string
 		got  *GroupVersionResource
 		want string
 	}{
-		{"pods", PodsResource(), "pods"},
 		{"namespaces", NamespacesResource(), "namespaces"},
 		{"events", EventsResource(), "events"},
 	}
@@ -268,7 +269,7 @@ func TestStripManagedFields_Tolerant(t *testing.T) {
 // client was never built.
 func TestGenericMethods_UnconfiguredClient(t *testing.T) {
 	c := &Client{timeout: defaultTimeout}
-	gvr := PodsResource()
+	gvr := podsResource
 
 	if _, err := c.ListJSON(gvr, "default", nil); err == nil {
 		t.Error("ListJSON() on unconfigured client expected error, got nil")
@@ -288,10 +289,10 @@ func TestGenericMethods_UnconfiguredClient(t *testing.T) {
 func TestGenericMethods_ArgumentValidation(t *testing.T) {
 	c := &Client{timeout: defaultTimeout}
 
-	if _, err := c.GetJSON(PodsResource(), "default", ""); err == nil {
+	if _, err := c.GetJSON(podsResource, "default", ""); err == nil {
 		t.Error("GetJSON() with empty name expected error, got nil")
 	}
-	if err := c.DeleteResource(PodsResource(), "default", "  ", nil); err == nil {
+	if err := c.DeleteResource(podsResource, "default", "  ", nil); err == nil {
 		t.Error("DeleteResource() with blank name expected error, got nil")
 	}
 	if _, err := c.ListJSON(NewGroupVersionResource("", "", "pods"), "", nil); err == nil {
@@ -328,9 +329,6 @@ func TestDeploymentMethods_UnconfiguredClient(t *testing.T) {
 	}
 	if err := c.RestartDeployment("default", "nginx"); err == nil {
 		t.Error("RestartDeployment() on unconfigured client expected error, got nil")
-	}
-	if err := c.DeleteDeployment("default", "nginx"); err == nil {
-		t.Error("DeleteDeployment() on unconfigured client expected error, got nil")
 	}
 }
 

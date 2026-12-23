@@ -9,57 +9,9 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 )
 
-const podMetricsListPayload = `{"kind":"PodMetricsList","apiVersion":"metrics.k8s.io/v1beta1","metadata":{},"items":[` +
-	`{"metadata":{"name":"nginx","namespace":"default"},"timestamp":"2026-08-24T10:00:00Z","window":"30s","containers":[{"name":"app","usage":{"cpu":"10555728n","memory":"98234112"}}]},` +
-	`{"metadata":{"name":"worker","namespace":"default"},"timestamp":"2026-08-24T10:00:00Z","window":"30s","containers":[{"name":"sidecar","usage":{"cpu":"512000n","memory":"16777216"}}]}]}`
-
 const podMetricsPayload = `{"kind":"PodMetrics","apiVersion":"metrics.k8s.io/v1beta1",` +
 	`"metadata":{"name":"nginx","namespace":"default"},"timestamp":"2026-08-24T10:00:00Z","window":"30s",` +
 	`"containers":[{"name":"app","usage":{"cpu":"10555728n","memory":"98234112"}}]}`
-
-func TestTopPodsJSON_PassesThroughVerbatim(t *testing.T) {
-	var requested string
-	mux := http.NewServeMux()
-	mux.HandleFunc("/apis/metrics.k8s.io/v1beta1/namespaces/default/pods", func(w http.ResponseWriter, r *http.Request) {
-		requested = r.URL.Path
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(podMetricsListPayload))
-	})
-	c := newTestClient(t, mux)
-
-	payload, err := c.TopPodsJSON("default")
-	if err != nil {
-		t.Fatalf("TopPodsJSON(default) error = %v", err)
-	}
-	if payload != podMetricsListPayload {
-		t.Error("metrics were not passed through verbatim")
-	}
-	if requested != "/apis/metrics.k8s.io/v1beta1/namespaces/default/pods" {
-		t.Errorf("requested %q", requested)
-	}
-	var decoded map[string]any
-	if err := json.Unmarshal([]byte(payload), &decoded); err != nil {
-		t.Fatalf("payload is not JSON: %v", err)
-	}
-}
-
-func TestTopPodsJSON_AllNamespacesOmitsNamespaceSegment(t *testing.T) {
-	var requested string
-	mux := http.NewServeMux()
-	mux.HandleFunc("/apis/metrics.k8s.io/v1beta1/pods", func(w http.ResponseWriter, r *http.Request) {
-		requested = r.URL.Path
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(podMetricsListPayload))
-	})
-	c := newTestClient(t, mux)
-
-	if _, err := c.TopPodsJSON(""); err != nil {
-		t.Fatalf("TopPodsJSON(all) error = %v", err)
-	}
-	if requested != "/apis/metrics.k8s.io/v1beta1/pods" {
-		t.Errorf("requested %q, want the cluster-wide pods path", requested)
-	}
-}
 
 // Polling a detail screen must fetch one pod rather than the whole namespace.
 func TestTopPodJSON_TargetsASinglePod(t *testing.T) {
@@ -132,7 +84,7 @@ func TestTopPodJSON_EscapesPathSegments(t *testing.T) {
 // A cluster without metrics-server returns 404. That must surface as an error
 // rather than an empty success, and must not be retried against an alternate
 // resource name: metrics.k8s.io only ever served "pods" and "nodes".
-func TestTopPods_MissingMetricsServerIsASingleRequest(t *testing.T) {
+func TestTopPodJSON_MissingMetricsServerIsASingleRequest(t *testing.T) {
 	requests := 0
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -144,7 +96,7 @@ func TestTopPods_MissingMetricsServerIsASingleRequest(t *testing.T) {
 	})
 	c := newTestClient(t, mux)
 
-	_, err := c.TopPodsJSON("default")
+	_, err := c.TopPodJSON("default", "nginx")
 	if err == nil {
 		t.Fatal("expected an error when the metrics API is absent, got nil")
 	}
@@ -156,24 +108,21 @@ func TestTopPods_MissingMetricsServerIsASingleRequest(t *testing.T) {
 	}
 }
 
-func TestTopPodsJSON_ServerErrorPropagates(t *testing.T) {
+func TestTopPodJSON_ServerErrorPropagates(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "metrics-server unavailable", http.StatusInternalServerError)
 	})
 	c := newTestClient(t, mux)
 
-	if _, err := c.TopPodsJSON("default"); err == nil {
+	if _, err := c.TopPodJSON("default", "nginx"); err == nil {
 		t.Fatal("expected error when metrics-server fails, got nil")
 	}
 }
 
-func TestTopPods_UnconfiguredClient(t *testing.T) {
+func TestTopPodJSON_UnconfiguredClient(t *testing.T) {
 	c := &Client{timeout: defaultTimeout}
 
-	if _, err := c.TopPodsJSON("default"); err == nil {
-		t.Error("TopPodsJSON on unconfigured client expected error, got nil")
-	}
 	if _, err := c.TopPodJSON("default", "nginx"); err == nil {
 		t.Error("TopPodJSON on unconfigured client expected error, got nil")
 	}

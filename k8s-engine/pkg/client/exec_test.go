@@ -1,7 +1,6 @@
 package client
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"net/url"
@@ -14,7 +13,6 @@ import (
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/remotecommand"
-	utilexec "k8s.io/client-go/util/exec"
 )
 
 type mockExecCallback struct {
@@ -123,117 +121,6 @@ func TestDefaultExecutorFactory(t *testing.T) {
 	}
 	if exec == nil {
 		t.Fatal("defaultExecutorFactory() returned nil executor")
-	}
-}
-
-func TestExec_EmptyCommand(t *testing.T) {
-	c := &Client{timeout: defaultTimeout}
-	_, err := c.Exec("default", "pod-1", "container-1", "", "")
-	if err == nil {
-		t.Fatal("Exec with empty command expected error, got nil")
-	}
-}
-
-func TestExec_CapturesStdoutAndStderr(t *testing.T) {
-	c := newOfflineClient(t)
-
-	var gotStdin string
-	c.executorFactory = func(cfg *rest.Config, method string, u *url.URL) (remotecommand.Executor, error) {
-		return &mockExecutor{
-			streamFunc: func(ctx context.Context, options remotecommand.StreamOptions) error {
-				if options.Stdin != nil {
-					var inBuf bytes.Buffer
-					_, _ = inBuf.ReadFrom(options.Stdin)
-					gotStdin = inBuf.String()
-				}
-				if options.Stdout != nil {
-					_, _ = options.Stdout.Write([]byte("command stdout"))
-				}
-				if options.Stderr != nil {
-					_, _ = options.Stderr.Write([]byte("command stderr"))
-				}
-				return nil
-			},
-		}, nil
-	}
-
-	res, err := c.Exec("default", "pod-1", "container-1", "uname -a", "input data")
-	if err != nil {
-		t.Fatalf("Exec() error = %v", err)
-	}
-	if res.Stdout != "command stdout" {
-		t.Errorf("Stdout = %q, want %q", res.Stdout, "command stdout")
-	}
-	if res.Stderr != "command stderr" {
-		t.Errorf("Stderr = %q, want %q", res.Stderr, "command stderr")
-	}
-	if gotStdin != "input data" {
-		t.Errorf("stdin forwarded = %q, want %q", gotStdin, "input data")
-	}
-}
-
-// Output captured before a failure must still reach the caller, since a command
-// can write useful diagnostics and then exit non-zero.
-func TestExec_ReturnsOutputAlongsideError(t *testing.T) {
-	c := newOfflineClient(t)
-
-	c.executorFactory = func(cfg *rest.Config, method string, u *url.URL) (remotecommand.Executor, error) {
-		return &mockExecutor{
-			streamFunc: func(ctx context.Context, options remotecommand.StreamOptions) error {
-				if options.Stderr != nil {
-					_, _ = options.Stderr.Write([]byte("permission denied"))
-				}
-				return context.DeadlineExceeded
-			},
-		}, nil
-	}
-
-	res, err := c.Exec("default", "pod-1", "container-1", "cat /etc/shadow", "")
-	if err == nil {
-		t.Fatal("Exec() expected error, got nil")
-	}
-	if res == nil {
-		t.Fatal("Exec() returned nil result alongside error, losing captured output")
-	}
-	if res.Stderr != "permission denied" {
-		t.Errorf("Stderr = %q, want %q", res.Stderr, "permission denied")
-	}
-}
-
-// A non-zero exit is a normal outcome: the output and exit code must come back
-// without an error, because gomobile discards the result whenever an error is returned.
-func TestExec_NonZeroExitReturnsOutputAndCode(t *testing.T) {
-	c := newOfflineClient(t)
-
-	c.executorFactory = func(cfg *rest.Config, method string, u *url.URL) (remotecommand.Executor, error) {
-		return &mockExecutor{
-			streamFunc: func(ctx context.Context, options remotecommand.StreamOptions) error {
-				_, _ = options.Stderr.Write([]byte("ls: /nope: No such file or directory"))
-				return utilexec.CodeExitError{
-					Err:  errors.New("command terminated with non-zero exit code: 2"),
-					Code: 2,
-				}
-			},
-		}, nil
-	}
-
-	res, err := c.Exec("default", "pod-1", "c", "ls /nope", "")
-	if err != nil {
-		t.Fatalf("Exec() error = %v, want nil for a command that ran", err)
-	}
-	if res.ExitCode != 2 {
-		t.Errorf("ExitCode = %d, want 2", res.ExitCode)
-	}
-	if !strings.Contains(res.Stderr, "No such file") {
-		t.Errorf("Stderr = %q, want the command's message", res.Stderr)
-	}
-}
-
-func TestStartTerminal_NilCallback(t *testing.T) {
-	c := &Client{timeout: defaultTimeout}
-	_, err := c.StartTerminal("default", "pod-1", "container-1", nil)
-	if err == nil {
-		t.Fatal("StartTerminal with nil callback expected error, got nil")
 	}
 }
 
@@ -613,12 +500,5 @@ func TestCallbackWriter_FlushDeliversTruncatedTail(t *testing.T) {
 	cw.Flush()
 	if len(got) != 2 || got[1] != "\xe7\x95" {
 		t.Fatalf("after Flush got %q, want the held-back bytes", got)
-	}
-}
-
-func TestExecResultStruct(t *testing.T) {
-	res := ExecResult{Stdout: "out", Stderr: "err"}
-	if res.Stdout != "out" || res.Stderr != "err" {
-		t.Errorf("ExecResult = %+v", res)
 	}
 }

@@ -346,11 +346,6 @@ func countManifestObjects(manifest string) (int, error) {
 // Well-known resource identifiers, exposed so Android does not have to hardcode
 // group/version strings for the handful of types it accesses directly.
 
-// PodsResource returns the identifier for core/v1 pods.
-func PodsResource() *GroupVersionResource {
-	return NewGroupVersionResource("", "v1", "pods")
-}
-
 // NamespacesResource returns the identifier for core/v1 namespaces.
 func NamespacesResource() *GroupVersionResource {
 	return NewGroupVersionResource("", "v1", "namespaces")
@@ -441,11 +436,6 @@ func (c *Client) RestartDeployment(namespace, name string) error {
 	patchJSON := fmt.Sprintf(`{"spec":{"template":{"metadata":{"annotations":{"kubectl.kubernetes.io/restartedAt":%q}}}}}`, now)
 	_, err := c.PatchResource(DeploymentsResource(), namespace, name, patchJSON)
 	return err
-}
-
-// DeleteDeployment deletes an apps/v1 Deployment by name in namespace.
-func (c *Client) DeleteDeployment(namespace, name string) error {
-	return c.DeleteResource(DeploymentsResource(), namespace, name, nil)
 }
 
 // EventsForJSON lists events referring to a specific object. This replaces the
