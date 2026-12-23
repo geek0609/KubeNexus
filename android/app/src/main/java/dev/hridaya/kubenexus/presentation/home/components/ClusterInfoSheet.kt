@@ -48,24 +48,33 @@ internal fun ClusterInfoSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        ),
+        sheetState = sheetState,
         modifier = modifier,
     ) {
-        ClusterInfoContent(state)
+        ClusterInfoContent(
+            state = state,
+            // The sheet grows to fit what loaded instead of jumping to its new height. While it is
+            // still opening it does so itself, and a height that changes every frame would restart
+            // that animation every frame, holding the sheet still.
+            modifier = if (sheetState.isAnimationRunning) {
+                Modifier
+            } else {
+                Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
+            },
+        )
     }
 }
 
 @Composable
 internal fun ClusterInfoContent(state: ClusterInfoUiState, modifier: Modifier = Modifier) {
     Column(
-        // The sheet grows to fit what loaded instead of jumping to its new height.
         modifier = modifier
-            .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
             .navigationBarsPadding()
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
