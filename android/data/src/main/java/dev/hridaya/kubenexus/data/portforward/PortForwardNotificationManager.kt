@@ -130,7 +130,7 @@ class PortForwardNotificationManager @Inject constructor(
 
     /** "→ web:3000", with the tunnel's state when it is not simply up. */
     private fun ActivePortForwardSession.routeLabel(): String {
-        val route = "\u2192 $targetName:$remotePort"
+        val route = "\u2192 $serviceName:$remotePort"
         return when (status) {
             PortForwardSessionStatus.STARTING -> "$route \u00b7 connecting"
             PortForwardSessionStatus.ERROR -> "$route \u00b7 reconnecting"

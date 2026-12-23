@@ -16,13 +16,6 @@ class StartServicePortForwardUseCase @Inject constructor(
         localPort: Int,
         servicePort: Int,
         target: ServiceForwardTarget,
-    ): Result<String> = repository.startServiceForward(
-        clusterId = clusterId,
-        namespace = namespace,
-        serviceName = serviceName,
-        localPort = localPort,
-        servicePort = servicePort,
-        targetPodName = target.podName,
-        targetPodPort = target.podPort,
-    )
+    ): Result<String> =
+        repository.start(clusterId, namespace, serviceName, localPort, servicePort, target)
 }

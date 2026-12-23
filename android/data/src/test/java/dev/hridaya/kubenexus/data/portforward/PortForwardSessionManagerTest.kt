@@ -3,9 +3,11 @@ package dev.hridaya.kubenexus.data.portforward
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.data.nativebridge.FakeKubeNexusNativeBridge
+import dev.hridaya.kubenexus.data.repository.ResolvedCluster
 import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
-import dev.hridaya.kubenexus.domain.model.PortForwardTargetKind
+import dev.hridaya.kubenexus.domain.model.ServiceForwardTarget
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -32,14 +34,14 @@ class PortForwardSessionManagerTest {
         override val unconfined: CoroutineDispatcher = testDispatcher
     }
 
-    private lateinit var fakeRepository: FakePortForwardRepository
+    private lateinit var bridge: PortForwardBridge
     private lateinit var manager: PortForwardSessionManager
 
     @Before
     fun setUp() {
-        fakeRepository = FakePortForwardRepository()
+        bridge = PortForwardBridge()
         manager = PortForwardSessionManager(
-            repository = fakeRepository,
+            nativeBridge = bridge,
             externalScope = TestScope(testDispatcher),
             dispatcherProvider = testDispatcherProvider,
             keepAlive = object : PortForwardKeepAlive {
@@ -52,33 +54,33 @@ class PortForwardSessionManagerTest {
     }
 
     @Test
-    fun `startPodForward records a READY session, because the handle only arrives once listening`() =
+    fun `start records a READY session, because the handle only arrives once listening`() =
         runTest(testDispatcher) {
-            val result = manager.startPodForward(
-                rawKubeconfig = "test-kubeconfig",
-                namespace = "default",
-                podName = "nginx",
-                localPort = 8080,
-                remotePort = 80,
-                clusterId = "cluster-a",
+            val result = manager.start(
+                cluster = ResolvedCluster(id = "cluster-a", kubeconfig = "test-kubeconfig"),
+                namespace = "prod",
+                serviceName = "web-svc",
+                localPort = 3000,
+                servicePort = 80,
+                target = ServiceForwardTarget(podName = "web-pod", podPort = 8080),
             )
 
-            assertTrue(result is Result.Success)
-            val handleId = (result as Result.Success).data
-            assertEquals("pf-1", handleId)
-
-            val sessions = manager.sessions.value
-            assertEquals(1, sessions.size)
-            val session = sessions.first()
-            assertEquals("pf-1", session.handleId)
-            assertEquals("cluster-a", session.clusterId)
-            assertEquals(PortForwardTargetKind.Pod, session.kind)
-            assertEquals("default", session.namespace)
-            assertEquals("nginx", session.targetName)
-            assertEquals("nginx", session.podName)
-            assertEquals(8080, session.localPort)
-            assertEquals(80, session.remotePort)
-            assertEquals(PortForwardSessionStatus.READY, session.status)
+            assertEquals(Result.Success("pf-1"), result)
+            assertEquals(
+                ActivePortForwardSession(
+                    handleId = "pf-1",
+                    clusterId = "cluster-a",
+                    namespace = "prod",
+                    serviceName = "web-svc",
+                    podName = "web-pod",
+                    localPort = 3000,
+                    remotePort = 80,
+                    podPort = 8080,
+                    status = PortForwardSessionStatus.READY,
+                ),
+                manager.sessions.value.single(),
+            )
+            assertEquals(listOf("web-pod 3000:8080"), bridge.started)
         }
 
     // Go reports readiness before StartPortForward returns the handle, and a tunnel that
@@ -86,13 +88,13 @@ class PortForwardSessionManagerTest {
     @Test
     fun `events that arrive before the session is recorded are applied to it`() =
         runTest(testDispatcher) {
-            fakeRepository.onStart = { listener ->
+            bridge.onStart = { listener ->
                 listener.onPortForwardReady("pf-1", 8080)
                 listener.onPortForwardError("pf-1", "pod is not running")
                 listener.onPortForwardStopped("pf-1", "pod is not running")
             }
 
-            manager.startPodForward("cfg", "default", "nginx", 8080, 80)
+            forward("nginx", 8080)
 
             val session = manager.sessions.value.single()
             assertEquals(PortForwardSessionStatus.STOPPED, session.status)
@@ -103,12 +105,12 @@ class PortForwardSessionManagerTest {
 
     @Test
     fun `events for a handle no start recorded are not kept`() = runTest(testDispatcher) {
-        fakeRepository.onStart = { listener -> listener.onPortForwardStopped("pf-2", "gone") }
-        manager.startPodForward("cfg", "default", "nginx", 8080, 80)
+        bridge.onStart = { listener -> listener.onPortForwardStopped("pf-2", "gone") }
+        forward("nginx", 8080)
 
-        fakeRepository.onStart = {}
-        fakeRepository.nextHandleId = "pf-2"
-        manager.startPodForward("cfg", "default", "nginx", 8081, 80)
+        bridge.onStart = {}
+        bridge.nextHandleId = "pf-2"
+        forward("nginx", 8081)
 
         val second = manager.sessions.value.single { it.handleId == "pf-2" }
         assertEquals(PortForwardSessionStatus.READY, second.status)
@@ -118,12 +120,12 @@ class PortForwardSessionManagerTest {
     fun `the foreground service is needed while a forward is still dialing`() =
         runTest(testDispatcher) {
             var neededWhileDialing = false
-            fakeRepository.onStart = {
+            bridge.onStart = {
                 testDispatcher.scheduler.advanceUntilIdle()
                 neededWhileDialing = manager.needsForegroundService.value
             }
 
-            manager.startPodForward("cfg", "default", "nginx", 8080, 80)
+            forward("nginx", 8080)
 
             assertTrue(neededWhileDialing)
             advanceUntilIdle()
@@ -136,9 +138,9 @@ class PortForwardSessionManagerTest {
 
     @Test
     fun `a failed start leaves nothing active`() = runTest(testDispatcher) {
-        fakeRepository.nextResult = Result.Error(AppError.Network("dial failed"))
+        bridge.nextResult = Result.Error(AppError.Network("dial failed"))
 
-        val result = manager.startPodForward("cfg", "default", "nginx", 8080, 80)
+        val result = forward("nginx", 8080)
 
         assertTrue(result is Result.Error)
         assertTrue(manager.sessions.value.isEmpty())
@@ -148,48 +150,20 @@ class PortForwardSessionManagerTest {
 
     @Test
     fun `stopAll marks every active session stopped immediately`() = runTest(testDispatcher) {
-        manager.startPodForward("cfg", "default", "nginx", 8080, 80)
-        fakeRepository.nextHandleId = "pf-2"
-        manager.startPodForward("cfg", "default", "redis", 6379, 6379)
+        forward("nginx", 8080)
+        bridge.nextHandleId = "pf-2"
+        forward("redis", 6379)
 
         manager.stopAll()
 
         assertTrue(manager.sessions.value.all { it.status == PortForwardSessionStatus.STOPPED })
         advanceUntilIdle()
-        assertEquals(listOf("pf-1", "pf-2"), fakeRepository.stopped.sorted())
-    }
-
-    @Test
-    fun `startServiceForward registers active service session`() = runTest(testDispatcher) {
-        val result = manager.startServiceForward(
-            rawKubeconfig = "test-kubeconfig",
-            namespace = "prod",
-            serviceName = "web-svc",
-            localPort = 3000,
-            servicePort = 80,
-            targetPodName = "web-pod-xyz",
-            targetPodPort = 8080,
-        )
-
-        assertTrue(result is Result.Success)
-        val session = manager.sessions.value.first()
-        assertEquals(PortForwardTargetKind.Service, session.kind)
-        assertEquals("prod", session.namespace)
-        assertEquals("web-svc", session.targetName)
-        assertEquals("web-pod-xyz", session.podName)
-        assertEquals(3000, session.localPort)
-        assertEquals(80, session.remotePort)
+        assertEquals(listOf("pf-1", "pf-2"), bridge.stopped.sorted())
     }
 
     @Test
     fun `stop updates session status to STOPPED`() = runTest(testDispatcher) {
-        manager.startPodForward(
-            rawKubeconfig = "cfg",
-            namespace = "default",
-            podName = "nginx",
-            localPort = 8080,
-            remotePort = 80,
-        )
+        forward("nginx", 8080)
 
         val stopResult = manager.stop("pf-1")
         assertTrue(stopResult is Result.Success)
@@ -199,7 +173,7 @@ class PortForwardSessionManagerTest {
     @Test
     fun `a stopped session is forgotten once the undo window has passed`() =
         runTest(testDispatcher) {
-            manager.startPodForward("cfg", "default", "nginx", 8080, 80)
+            forward("nginx", 8080)
             manager.stop("pf-1")
 
             advanceTimeBy(UNDO_MILLIS)
@@ -211,11 +185,11 @@ class PortForwardSessionManagerTest {
     @Test
     fun `sessions that were not stopped by the user keep their reason and stay`() =
         runTest(testDispatcher) {
-            manager.startPodForward("cfg", "default", "nginx", 8080, 80)
-            fakeRepository.listener.onPortForwardError("pf-1", "pod not found")
-            fakeRepository.listener.onPortForwardStopped("pf-1", "pod not found")
-            fakeRepository.nextHandleId = "pf-2"
-            manager.startPodForward("cfg", "default", "redis", 6379, 6379)
+            forward("nginx", 8080)
+            bridge.listener.onPortForwardError("pf-1", "pod not found")
+            bridge.listener.onPortForwardStopped("pf-1", "pod not found")
+            bridge.nextHandleId = "pf-2"
+            forward("redis", 6379)
             manager.stopAll("time limit")
             advanceUntilIdle()
 
@@ -230,10 +204,10 @@ class PortForwardSessionManagerTest {
     @Test
     fun `stopping a reconnecting session clears its error, and late errors do not revive it`() =
         runTest(testDispatcher) {
-            manager.startPodForward("cfg", "default", "nginx", 8080, 80)
-            fakeRepository.listener.onPortForwardError("pf-1", "lost; reconnecting")
+            forward("nginx", 8080)
+            bridge.listener.onPortForwardError("pf-1", "lost; reconnecting")
             manager.stop("pf-1")
-            fakeRepository.listener.onPortForwardError("pf-1", "connection aborted")
+            bridge.listener.onPortForwardError("pf-1", "connection aborted")
 
             val session = manager.sessions.value.single()
             assertTrue(session.isStopped)
@@ -244,10 +218,10 @@ class PortForwardSessionManagerTest {
     @Test
     fun `a user stop never shows as a failure while the tunnel is torn down`() =
         runTest(testDispatcher) {
-            manager.startPodForward("cfg", "default", "nginx", 8080, 80)
+            forward("nginx", 8080)
             var duringTeardown: ActivePortForwardSession? = null
-            fakeRepository.onStop = {
-                fakeRepository.listener.onPortForwardStopped(it, "stopped")
+            bridge.onStop = {
+                bridge.listener.onPortForwardStopped(it, "stopped")
                 duringTeardown = manager.sessions.value.single()
             }
             manager.stop("pf-1")
@@ -259,23 +233,21 @@ class PortForwardSessionManagerTest {
     @Test
     fun `restart reopens a service forward on the same local and pod port`() =
         runTest(testDispatcher) {
-            manager.startServiceForward(
-                "cfg",
-                "prod",
-                "web-svc",
-                3000,
-                80,
-                "web-pod",
-                8080,
-                "cluster-a"
+            manager.start(
+                cluster = ResolvedCluster(id = "cluster-a", kubeconfig = "cfg"),
+                namespace = "prod",
+                serviceName = "web-svc",
+                localPort = 3000,
+                servicePort = 80,
+                target = ServiceForwardTarget(podName = "web-pod", podPort = 8080),
             )
             val original = manager.sessions.value.single()
             manager.stop("pf-1")
-            fakeRepository.nextHandleId = "pf-2"
+            bridge.nextHandleId = "pf-2"
             manager.restart("pf-1", "cfg")
             advanceUntilIdle()
 
-            assertEquals(listOf("web-pod 3000:8080", "web-pod 3000:8080"), fakeRepository.started)
+            assertEquals(listOf("web-pod 3000:8080", "web-pod 3000:8080"), bridge.started)
             assertEquals(original.copy(handleId = "pf-2"), manager.sessions.value.single())
             assertTrue(manager.needsForegroundService.value)
         }
@@ -283,9 +255,9 @@ class PortForwardSessionManagerTest {
     @Test
     fun `a failed restart stays listed with its error and holds nothing open`() =
         runTest(testDispatcher) {
-            manager.startPodForward("cfg", "default", "nginx", 8080, 80)
+            forward("nginx", 8080)
             manager.stop("pf-1")
-            fakeRepository.nextResult = Result.Error(AppError.Network("port in use"))
+            bridge.nextResult = Result.Error(AppError.Network("port in use"))
             manager.restart("pf-1", "cfg")
             advanceUntilIdle()
 
@@ -300,29 +272,39 @@ class PortForwardSessionManagerTest {
 
     @Test
     fun `a stop while restarting closes the tunnel the restart opens`() = runTest(testDispatcher) {
-        manager.startPodForward("cfg", "default", "nginx", 8080, 80)
+        forward("nginx", 8080)
         manager.stop("pf-1")
-        fakeRepository.nextHandleId = "pf-2"
-        fakeRepository.onStart = { manager.stopAll() }
+        bridge.nextHandleId = "pf-2"
+        bridge.onStart = { manager.stopAll() }
         manager.restart("pf-1", "cfg")
 
-        assertTrue("pf-2" in fakeRepository.stopped)
+        assertTrue("pf-2" in bridge.stopped)
         assertTrue(manager.sessions.value.single().isStopped)
     }
 
     @Test
     fun `a new forward takes the place of a stopped one on its local port`() =
         runTest(testDispatcher) {
-            manager.startPodForward("cfg", "default", "nginx", 8080, 80)
+            forward("nginx", 8080)
             manager.stop("pf-1")
-            fakeRepository.nextHandleId = "pf-2"
-            manager.startPodForward("cfg", "default", "redis", 8080, 6379)
+            bridge.nextHandleId = "pf-2"
+            forward("redis", 8080)
             advanceUntilIdle()
 
-            assertEquals("redis", manager.sessions.value.single().targetName)
+            assertEquals("redis", manager.sessions.value.single().serviceName)
         }
 
-    private class FakePortForwardRepository : PortForwardRepository {
+    /** Opens a forward to [service], through a pod of the same name. */
+    private suspend fun forward(service: String, localPort: Int): Result<String> = manager.start(
+        cluster = ResolvedCluster(id = "cluster-a", kubeconfig = "cfg"),
+        namespace = "default",
+        serviceName = service,
+        localPort = localPort,
+        servicePort = 80,
+        target = ServiceForwardTarget(podName = service, podPort = 80),
+    )
+
+    private class PortForwardBridge : FakeKubeNexusNativeBridge() {
         var nextHandleId = "pf-1"
         var nextResult: Result<String>? = null
         var onStart: (PortForwardListener) -> Unit = {}
@@ -331,7 +313,7 @@ class PortForwardSessionManagerTest {
         val stopped = mutableListOf<String>()
         lateinit var listener: PortForwardListener
 
-        override fun start(
+        override fun startPortForward(
             rawKubeconfig: String,
             namespace: String,
             podName: String,
@@ -345,7 +327,7 @@ class PortForwardSessionManagerTest {
             return nextResult ?: Result.Success(nextHandleId)
         }
 
-        override fun stop(handleId: String): Result<Unit> {
+        override fun stopPortForward(handleId: String): Result<Unit> {
             stopped += handleId
             onStop(handleId)
             return Result.Success(Unit)

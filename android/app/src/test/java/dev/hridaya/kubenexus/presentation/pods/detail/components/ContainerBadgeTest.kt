@@ -41,6 +41,5 @@ class ContainerBadgeTest {
             ready = ready,
             restartCount = 0,
             state = state,
-            ports = emptyList(),
         ).badge(init)
 }

@@ -13,23 +13,17 @@ internal fun List<ActivePortForwardSession>.takenLocalPorts(): Set<Int> =
     filter { it.isActive }.mapTo(HashSet()) { it.localPort }
 
 /**
- * State of the port-forward UX for one pod or service. The decrypted kubeconfig and
+ * State of the port-forward UX for one service. The decrypted kubeconfig and
  * cluster identity are deliberately absent: they live only inside the
  * ViewModel.
  */
 data class PortForwardUiState(
     val forwards: List<ActivePortForwardSession> = emptyList(),
-    /** Local ports held by any active forward on this device, whatever its cluster or target. */
+    /** Local ports held by any active forward on this device, whatever its cluster or service. */
     val takenLocalPorts: Set<Int> = emptySet(),
     val isStarting: Boolean = false,
     val error: String? = null,
 )
-
-sealed interface PortForwardUiAction {
-    data class StartForward(val localPort: Int, val remotePort: Int) : PortForwardUiAction
-    data class StopForward(val handleId: String) : PortForwardUiAction
-    data object DismissError : PortForwardUiAction
-}
 
 /** Calls [onClose] once a start the dialog asked for has finished without an error. */
 @Composable

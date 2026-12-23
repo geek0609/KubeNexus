@@ -41,8 +41,7 @@ internal fun PortForwardListItem(
 ) {
     val context = LocalContext.current
     val address = "127.0.0.1:${session.localPort}"
-    val target =
-        "${session.podName?.takeIf { it.isNotBlank() } ?: session.targetName}:${session.remotePort}"
+    val target = "${session.podName}:${session.remotePort}"
     val failure = session.message
 
     SegmentedListItem(

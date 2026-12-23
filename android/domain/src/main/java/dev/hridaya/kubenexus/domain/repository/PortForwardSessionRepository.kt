@@ -2,6 +2,7 @@ package dev.hridaya.kubenexus.domain.repository
 
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
+import dev.hridaya.kubenexus.domain.model.ServiceForwardTarget
 import kotlinx.coroutines.flow.StateFlow
 
 /** The app's port-forwards, opened by cluster id so credentials stay in the data layer. */
@@ -9,22 +10,14 @@ interface PortForwardSessionRepository {
 
     val sessions: StateFlow<List<ActivePortForwardSession>>
 
-    suspend fun startPodForward(
-        clusterId: String,
-        namespace: String,
-        podName: String,
-        localPort: Int,
-        remotePort: Int,
-    ): Result<String>
-
-    suspend fun startServiceForward(
+    /** Opens 127.0.0.1:[localPort] to [servicePort] through the pod [target] resolved for it. */
+    suspend fun start(
         clusterId: String,
         namespace: String,
         serviceName: String,
         localPort: Int,
         servicePort: Int,
-        targetPodName: String,
-        targetPodPort: Int,
+        target: ServiceForwardTarget,
     ): Result<String>
 
     suspend fun stop(handleId: String): Result<Unit>

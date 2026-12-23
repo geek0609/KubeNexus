@@ -13,20 +13,16 @@ import dev.hridaya.kubenexus.data.paste.LogPasteRepositoryImpl
 import dev.hridaya.kubenexus.data.portforward.AndroidPortForwardKeepAlive
 import dev.hridaya.kubenexus.data.portforward.AndroidUndoWindow
 import dev.hridaya.kubenexus.data.portforward.PortForwardKeepAlive
-import dev.hridaya.kubenexus.data.portforward.PortForwardRepository
 import dev.hridaya.kubenexus.data.portforward.PortForwardSessionRepositoryImpl
 import dev.hridaya.kubenexus.data.portforward.UndoWindow
-import dev.hridaya.kubenexus.data.repository.ClusterCallRunner
 import dev.hridaya.kubenexus.data.repository.ClusterRepositoryImpl
 import dev.hridaya.kubenexus.data.repository.DeploymentRepositoryImpl
 import dev.hridaya.kubenexus.data.repository.ExploreRepositoryImpl
 import dev.hridaya.kubenexus.data.repository.FavouriteResourcesRepositoryImpl
-import dev.hridaya.kubenexus.data.repository.KubeconfigProvider
 import dev.hridaya.kubenexus.data.repository.LogcatRepositoryImpl
 import dev.hridaya.kubenexus.data.repository.NamespaceFilterRepositoryImpl
 import dev.hridaya.kubenexus.data.repository.NamespaceRepositoryImpl
 import dev.hridaya.kubenexus.data.repository.PodRepositoryImpl
-import dev.hridaya.kubenexus.data.repository.PortForwardRepositoryImpl
 import dev.hridaya.kubenexus.data.repository.ResourceRepositoryImpl
 import dev.hridaya.kubenexus.data.repository.ThemePreferencesRepositoryImpl
 import dev.hridaya.kubenexus.data.security.AndroidKeystoreKubeconfigEncryptor
@@ -85,17 +81,6 @@ abstract class RepositoryModule {
     abstract fun bindNamespaceRepository(
         impl: NamespaceRepositoryImpl
     ): NamespaceRepository
-
-    @Binds
-    @Singleton
-    abstract fun bindPortForwardRepository(
-        impl: PortForwardRepositoryImpl
-    ): PortForwardRepository
-
-    @Binds
-    abstract fun bindKubeconfigProvider(
-        impl: ClusterCallRunner
-    ): KubeconfigProvider
 
     @Binds
     @Singleton

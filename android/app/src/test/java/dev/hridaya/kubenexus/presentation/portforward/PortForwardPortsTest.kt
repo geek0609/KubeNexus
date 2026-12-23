@@ -1,50 +1,10 @@
 package dev.hridaya.kubenexus.presentation.portforward
 
-import dev.hridaya.kubenexus.domain.model.ContainerDetail
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PortForwardPortsTest {
-
-    private fun container(name: String, vararg ports: String) =
-        ContainerDetail(
-            name = name,
-            image = "img",
-            ready = true,
-            restartCount = 0,
-            ports = ports.toList()
-        )
-
-    @Test
-    fun `parses plain, host-mapped and docker-style entries`() {
-        val targets = podPortTargets(
-            listOf(container("app", "80/tcp", "30080:8080/UDP", "0.0.0.0:30090->9090/TCP")),
-        )
-
-        assertEquals(
-            listOf(
-                PodPortTarget("app", 80, "TCP", null),
-                PodPortTarget("app", 8080, "UDP", 30080),
-                PodPortTarget("app", 9090, "TCP", 30090),
-            ),
-            targets,
-        )
-    }
-
-    @Test
-    fun `skips blank, non numeric and out of range entries`() {
-        val targets = podPortTargets(listOf(container("app", "", "http", "0/TCP", "70000/TCP")))
-
-        assertEquals(emptyList<PodPortTarget>(), targets)
-    }
-
-    @Test
-    fun `same port exposed by several containers is listed once`() {
-        val targets = podPortTargets(listOf(container("a", "80/TCP"), container("b", "80/TCP")))
-
-        assertEquals(listOf("a"), targets.map { it.containerName })
-    }
 
     @Test
     fun `default local port is remote plus 2000 and skips taken ports`() {

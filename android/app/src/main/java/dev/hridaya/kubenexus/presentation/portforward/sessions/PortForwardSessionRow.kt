@@ -19,14 +19,13 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
-import dev.hridaya.kubenexus.domain.model.PortForwardTargetKind
 import dev.hridaya.kubenexus.presentation.portforward.PortForwardListItem
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import kotlinx.coroutines.launch
 
 /**
  * One tunnel. Swiping it either way reveals Stop and Open while it is live, or Dismiss once
- * it has stopped. [showTarget] names the pod or service it goes to.
+ * it has stopped. [showTarget] names the service it goes to.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -38,10 +37,6 @@ internal fun PortForwardSessionRow(
     modifier: Modifier = Modifier,
     showTarget: Boolean = true,
 ) {
-    val kind = when (session.kind) {
-        PortForwardTargetKind.Pod -> "Pod"
-        PortForwardTargetKind.Service -> "Service"
-    }
     val remove = {
         onAction(
             if (session.isStopped) PortForwardSessionsUiAction.Dismiss(session.handleId)
@@ -90,7 +85,7 @@ internal fun PortForwardSessionRow(
                     CustomAccessibilityAction(removeLabel) { remove(); true },
                 )
             },
-            overline = if (showTarget) "$kind · ${session.title}" else null,
+            overline = if (showTarget) "Service · ${session.title}" else null,
         )
     }
 }

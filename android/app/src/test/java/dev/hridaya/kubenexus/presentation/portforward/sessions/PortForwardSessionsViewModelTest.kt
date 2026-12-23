@@ -1,20 +1,15 @@
 package dev.hridaya.kubenexus.presentation.portforward.sessions
 
-import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
-import dev.hridaya.kubenexus.data.portforward.PortForwardSessionManager
-import dev.hridaya.kubenexus.data.portforward.PortForwardSessionRepositoryImpl
+import dev.hridaya.kubenexus.domain.model.ServiceForwardTarget
 import dev.hridaya.kubenexus.domain.usecase.DismissPortForwardUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObservePortForwardSessionsUseCase
 import dev.hridaya.kubenexus.domain.usecase.RestartPortForwardUseCase
 import dev.hridaya.kubenexus.domain.usecase.StopPortForwardUseCase
-import dev.hridaya.kubenexus.presentation.testing.FakePortForwardRepository
-import dev.hridaya.kubenexus.presentation.testing.NoOpPortForwardKeepAlive
-import kotlinx.coroutines.CoroutineDispatcher
+import dev.hridaya.kubenexus.presentation.testing.FakePortForwardSessionRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -30,29 +25,12 @@ import org.junit.Test
 class PortForwardSessionsViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private val testDispatcherProvider = object : DispatcherProvider {
-        override val main: CoroutineDispatcher = testDispatcher
-        override val io: CoroutineDispatcher = testDispatcher
-        override val default: CoroutineDispatcher = testDispatcher
-        override val unconfined: CoroutineDispatcher = testDispatcher
-    }
-
-    private lateinit var fakeRepository: FakePortForwardRepository
-    private lateinit var sessionManager: PortForwardSessionManager
+    private val sessions = FakePortForwardSessionRepository()
     private lateinit var viewModel: PortForwardSessionsViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        fakeRepository = FakePortForwardRepository()
-        sessionManager = PortForwardSessionManager(
-            repository = fakeRepository,
-            externalScope = TestScope(testDispatcher),
-            dispatcherProvider = testDispatcherProvider,
-            keepAlive = NoOpPortForwardKeepAlive,
-            undoWindow = { 10_000 },
-        )
-        val sessions = PortForwardSessionRepositoryImpl(sessionManager) { "fake-kubeconfig" }
         viewModel = PortForwardSessionsViewModel(
             ObservePortForwardSessionsUseCase(sessions),
             StopPortForwardUseCase(sessions),
@@ -70,8 +48,8 @@ class PortForwardSessionsViewModelTest {
     @Test
     fun `observes sessions and updates active count`() =
         runTest(testDispatcher) {
-            sessionManager.startPodForward("cfg", "default", "pod-1", 8080, 80)
-            sessionManager.startServiceForward("cfg", "default", "svc-1", 9090, 80, "pod-1", 8080)
+            forward("svc-1", 8080)
+            forward("svc-2", 9090)
             runCurrent()
 
             val state = viewModel.uiState.value
@@ -83,7 +61,7 @@ class PortForwardSessionsViewModelTest {
     @Test
     fun `the last tunnel stays reachable until its stop can no longer be undone`() =
         runTest(testDispatcher) {
-            sessionManager.startPodForward("cfg", "default", "pod-1", 8080, 80, "cluster-a")
+            forward("svc-1", 8080)
             viewModel.onAction(PortForwardSessionsUiAction.Stop("pf-1"))
             runCurrent()
             assertEquals(0, viewModel.uiState.value.badgeCount)
@@ -92,18 +70,28 @@ class PortForwardSessionsViewModelTest {
             runCurrent()
             assertEquals(1, viewModel.uiState.value.badgeCount)
 
-            viewModel.onAction(PortForwardSessionsUiAction.Stop("pf-2"))
-            advanceUntilIdle()
+            viewModel.onAction(PortForwardSessionsUiAction.Stop("pf-1"))
+            sessions.dismiss("pf-1")
+            runCurrent()
             assertNull(viewModel.uiState.value.badgeCount)
         }
 
     @Test
     fun `dismiss removes a stopped row at once`() = runTest(testDispatcher) {
-        sessionManager.startPodForward("cfg", "default", "pod-1", 8080, 80)
-        sessionManager.stop("pf-1")
+        forward("svc-1", 8080)
+        sessions.stop("pf-1")
         viewModel.onAction(PortForwardSessionsUiAction.Dismiss("pf-1"))
         runCurrent()
 
         assertTrue(viewModel.uiState.value.sessions.isEmpty())
     }
+
+    private suspend fun forward(serviceName: String, localPort: Int) = sessions.start(
+        clusterId = "cluster-a",
+        namespace = "default",
+        serviceName = serviceName,
+        localPort = localPort,
+        servicePort = 80,
+        target = ServiceForwardTarget(podName = "pod-1", podPort = 8080),
+    )
 }

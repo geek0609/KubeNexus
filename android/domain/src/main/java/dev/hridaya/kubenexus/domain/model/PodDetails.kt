@@ -6,7 +6,6 @@ data class ContainerDetail(
     val ready: Boolean,
     val restartCount: Int,
     val state: String = "Running",
-    val ports: List<String> = emptyList(),
 )
 
 /**

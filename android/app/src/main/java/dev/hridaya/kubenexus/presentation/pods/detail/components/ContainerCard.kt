@@ -115,11 +115,9 @@ fun ContainerCard(
             }
             Spacer(modifier = Modifier.height(12.dp))
             FactGrid(
-                facts = listOfNotNull(
+                facts = listOf(
                     Fact("State", container.state),
                     Fact("Restarts", "${container.restartCount}"),
-                    container.ports.takeIf { it.isNotEmpty() }
-                        ?.let { Fact("Ports", it.joinToString(", "), monospace = true) },
                 ),
                 minColumnWidth = 80.dp,
             )
@@ -207,7 +205,6 @@ private fun ContainerCardPreview() {
                 ready = true,
                 restartCount = 0,
                 state = "Running",
-                ports = listOf("80/TCP"),
             ),
             onViewLogsClick = {},
             onOpenTerminalClick = {},

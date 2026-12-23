@@ -1,12 +1,10 @@
 package dev.hridaya.kubenexus.presentation.services.detail
 
-import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.data.portforward.PortForwardSessionManager
-import dev.hridaya.kubenexus.data.portforward.PortForwardSessionRepositoryImpl
 import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.PodStatus
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
+import dev.hridaya.kubenexus.domain.model.ServiceForwardTarget
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
@@ -14,10 +12,9 @@ import dev.hridaya.kubenexus.domain.usecase.ObservePortForwardSessionsUseCase
 import dev.hridaya.kubenexus.domain.usecase.ResolveServiceForwardTargetUseCase
 import dev.hridaya.kubenexus.domain.usecase.StartServicePortForwardUseCase
 import dev.hridaya.kubenexus.presentation.testing.FakeClusterRepository
-import dev.hridaya.kubenexus.presentation.testing.FakePortForwardRepository
+import dev.hridaya.kubenexus.presentation.testing.FakePortForwardSessionRepository
 import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
-import dev.hridaya.kubenexus.presentation.testing.NoOpPortForwardKeepAlive
-import kotlinx.coroutines.CoroutineDispatcher
+import dev.hridaya.kubenexus.presentation.testing.TestDispatcherProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -37,33 +34,14 @@ import org.junit.Test
 class ServicePortForwardViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private val testDispatcherProvider = object : DispatcherProvider {
-        override val main: CoroutineDispatcher = testDispatcher
-        override val io: CoroutineDispatcher = testDispatcher
-        override val default: CoroutineDispatcher = testDispatcher
-        override val unconfined: CoroutineDispatcher = testDispatcher
-    }
-
-    private lateinit var fakeRepository: FakePortForwardRepository
-    private lateinit var sessionManager: PortForwardSessionManager
+    private val sessions = FakePortForwardSessionRepository()
     private val resources = FakeResourceRepository()
-    private lateinit var fakeClusterRepository: FakeClusterRepository
     private lateinit var viewModel: ServicePortForwardViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        fakeRepository = FakePortForwardRepository()
-        sessionManager = PortForwardSessionManager(
-            repository = fakeRepository,
-            externalScope = TestScope(testDispatcher),
-            dispatcherProvider = testDispatcherProvider,
-            keepAlive = NoOpPortForwardKeepAlive,
-            undoWindow = { 10_000 },
-        )
-        fakeClusterRepository = FakeClusterRepository()
-
-        val sessions = PortForwardSessionRepositoryImpl(sessionManager) { "fake-kubeconfig" }
+        val dispatcherProvider = TestDispatcherProvider(testDispatcher)
         viewModel = ServicePortForwardViewModel(
             serviceName = "web-svc",
             namespace = "default",
@@ -71,11 +49,11 @@ class ServicePortForwardViewModelTest {
             startServicePortForward = StartServicePortForwardUseCase(sessions),
             resolveServiceForwardTargetUseCase = ResolveServiceForwardTargetUseCase(resources),
             getActiveClusterUseCase = GetActiveClusterUseCase(
-                fakeClusterRepository,
-                testDispatcherProvider
+                FakeClusterRepository(),
+                dispatcherProvider,
             ),
             externalScope = TestScope(testDispatcher),
-            dispatcherProvider = testDispatcherProvider,
+            dispatcherProvider = dispatcherProvider,
         )
     }
 
@@ -139,13 +117,13 @@ class ServicePortForwardViewModelTest {
     fun `local ports held by forwards to other targets and clusters count as taken`() =
         runTest(testDispatcher) {
             runCurrent()
-            sessionManager.startPodForward(
-                rawKubeconfig = "fake-kubeconfig",
-                namespace = "other",
-                podName = "api-pod",
-                localPort = 2080,
-                remotePort = 80,
+            sessions.start(
                 clusterId = "another-cluster",
+                namespace = "other",
+                serviceName = "api",
+                localPort = 2080,
+                servicePort = 80,
+                target = ServiceForwardTarget(podName = "api-pod", podPort = 80),
             )
             runCurrent()
 
@@ -157,17 +135,15 @@ class ServicePortForwardViewModelTest {
     @Test
     fun `a stopped forward stays listed for Undo but frees its local port`() =
         runTest(testDispatcher) {
-            sessionManager.startServiceForward(
-                rawKubeconfig = "fake-kubeconfig",
+            sessions.start(
+                clusterId = "c-1",
                 namespace = "default",
                 serviceName = "web-svc",
                 localPort = 3000,
                 servicePort = 80,
-                targetPodName = "web-pod-1",
-                targetPodPort = 8080,
-                clusterId = "c-1",
+                target = ServiceForwardTarget(podName = "web-pod-1", podPort = 8080),
             )
-            sessionManager.stop("pf-1")
+            sessions.stop("pf-1")
             runCurrent()
 
             val state = viewModel.uiState.value

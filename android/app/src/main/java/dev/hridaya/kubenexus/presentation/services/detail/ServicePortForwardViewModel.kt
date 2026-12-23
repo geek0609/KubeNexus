@@ -9,7 +9,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.di.ApplicationScope
-import dev.hridaya.kubenexus.domain.model.PortForwardTargetKind
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
 import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObservePortForwardSessionsUseCase
@@ -61,11 +60,10 @@ class ServicePortForwardViewModel @AssistedInject constructor(
             combine(observePortForwardSessions(), activeClusterId) { sessions, clusterId ->
                 sessions to clusterId
             }.collect { (sessions, clusterId) ->
-                val allSessions = sessions.filter { it.clusterId == clusterId }
-                val serviceForwards = allSessions.filter {
-                    it.namespace == namespace &&
-                            it.targetName == serviceName &&
-                            it.kind == PortForwardTargetKind.Service
+                val serviceForwards = sessions.filter {
+                    it.clusterId == clusterId &&
+                            it.namespace == namespace &&
+                            it.serviceName == serviceName
                 }
                 val takenLocalPorts = sessions.takenLocalPorts()
                 _uiState.update {

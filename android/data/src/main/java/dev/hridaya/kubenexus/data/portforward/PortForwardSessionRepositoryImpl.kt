@@ -1,69 +1,38 @@
 package dev.hridaya.kubenexus.data.portforward
 
-import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.data.repository.KubeconfigProvider
+import dev.hridaya.kubenexus.core.common.result.flatMap
+import dev.hridaya.kubenexus.data.repository.ClusterCallRunner
 import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
+import dev.hridaya.kubenexus.domain.model.ServiceForwardTarget
 import dev.hridaya.kubenexus.domain.repository.PortForwardSessionRepository
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 
 class PortForwardSessionRepositoryImpl @Inject constructor(
     private val sessionManager: PortForwardSessionManager,
-    private val kubeconfigs: KubeconfigProvider,
+    private val clusterCalls: ClusterCallRunner,
 ) : PortForwardSessionRepository {
 
     override val sessions: StateFlow<List<ActivePortForwardSession>> = sessionManager.sessions
 
-    override suspend fun startPodForward(
-        clusterId: String,
-        namespace: String,
-        podName: String,
-        localPort: Int,
-        remotePort: Int,
-    ): Result<String> {
-        val kubeconfig = kubeconfigs.kubeconfigOf(clusterId) ?: return noCluster()
-        return sessionManager.startPodForward(
-            kubeconfig,
-            namespace,
-            podName,
-            localPort,
-            remotePort,
-            clusterId
-        )
-    }
-
-    override suspend fun startServiceForward(
+    override suspend fun start(
         clusterId: String,
         namespace: String,
         serviceName: String,
         localPort: Int,
         servicePort: Int,
-        targetPodName: String,
-        targetPodPort: Int,
-    ): Result<String> {
-        val kubeconfig = kubeconfigs.kubeconfigOf(clusterId) ?: return noCluster()
-        return sessionManager.startServiceForward(
-            rawKubeconfig = kubeconfig,
-            namespace = namespace,
-            serviceName = serviceName,
-            localPort = localPort,
-            servicePort = servicePort,
-            targetPodName = targetPodName,
-            targetPodPort = targetPodPort,
-            clusterId = clusterId,
-        )
+        target: ServiceForwardTarget,
+    ): Result<String> = clusterCalls.resolve(clusterId).flatMap { cluster ->
+        sessionManager.start(cluster, namespace, serviceName, localPort, servicePort, target)
     }
 
     override suspend fun stop(handleId: String): Result<Unit> = sessionManager.stop(handleId)
 
     override suspend fun restart(handleId: String) {
         val clusterId = sessions.value.find { it.handleId == handleId }?.clusterId
-        sessionManager.restart(handleId, clusterId?.let { kubeconfigs.kubeconfigOf(it) })
+        sessionManager.restart(handleId, clusterCalls.resolve(clusterId).getOrNull()?.kubeconfig)
     }
 
     override fun dismiss(handleId: String) = sessionManager.dismiss(handleId)
-
-    private fun noCluster(): Result<String> =
-        Result.Error(AppError.Validation("No active Kubernetes cluster configured."))
 }

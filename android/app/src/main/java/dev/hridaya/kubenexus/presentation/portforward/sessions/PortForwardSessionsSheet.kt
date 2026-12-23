@@ -33,7 +33,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
-import dev.hridaya.kubenexus.domain.model.PortForwardTargetKind
 import dev.hridaya.kubenexus.presentation.common.components.LargeActionButton
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
@@ -183,7 +182,7 @@ private fun EmptySessionsView(modifier: Modifier = Modifier) {
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Start one from a pod or service",
+                text = "Start one from a service",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -202,7 +201,7 @@ private fun PortForwardSessionsSheetContentPreview() {
                     ActivePortForwardSession(
                         handleId = "pf-a1",
                         namespace = "default",
-                        targetName = "nginx",
+                        serviceName = "nginx",
                         podName = "nginx-7d9f",
                         localPort = 8080,
                         remotePort = 80,
@@ -210,9 +209,9 @@ private fun PortForwardSessionsSheetContentPreview() {
                     ),
                     ActivePortForwardSession(
                         handleId = "pf-b2",
-                        kind = PortForwardTargetKind.Service,
                         namespace = "prod",
-                        targetName = "postgres",
+                        serviceName = "postgres",
+                        podName = "postgres-0",
                         localPort = 5432,
                         remotePort = 5432,
                         status = PortForwardSessionStatus.STARTING,
@@ -220,7 +219,8 @@ private fun PortForwardSessionsSheetContentPreview() {
                     ActivePortForwardSession(
                         handleId = "pf-c3",
                         namespace = "dev",
-                        targetName = "redis",
+                        serviceName = "redis",
+                        podName = "redis-0",
                         localPort = 6379,
                         remotePort = 6379,
                         status = PortForwardSessionStatus.STOPPED,

@@ -1,12 +1,13 @@
 package dev.hridaya.kubenexus.data.portforward
 
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
-import dev.hridaya.kubenexus.core.common.log.APP_LOG_TAG_PREFIX
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.di.ApplicationScope
+import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridge
+import dev.hridaya.kubenexus.data.repository.ResolvedCluster
 import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
-import dev.hridaya.kubenexus.domain.model.PortForwardTargetKind
+import dev.hridaya.kubenexus.domain.model.ServiceForwardTarget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,13 +26,13 @@ import javax.inject.Singleton
 /**
  * Process-wide manager and single source of truth for all active port-forward sessions.
  *
- * Coordinates between the native bridge / repository and presentation layer,
- * keeping track of Pod and Service forward lifecycles and notifying subscribers
- * of state transitions (ready, error, stopped).
+ * Coordinates between the native bridge and presentation layer, keeping track of
+ * forward lifecycles and notifying subscribers of state transitions (ready, error,
+ * stopped).
  */
 @Singleton
 class PortForwardSessionManager @Inject constructor(
-    private val repository: PortForwardRepository,
+    private val nativeBridge: KubeNexusNativeBridge,
     @param:ApplicationScope private val externalScope: CoroutineScope,
     private val dispatcherProvider: DispatcherProvider,
     private val keepAlive: PortForwardKeepAlive,
@@ -106,59 +107,29 @@ class PortForwardSessionManager @Inject constructor(
         }
     }
 
-    suspend fun startPodForward(
-        rawKubeconfig: String,
-        namespace: String,
-        podName: String,
-        localPort: Int,
-        remotePort: Int,
-        clusterId: String? = null,
-    ): Result<String> = startForward(
-        rawKubeconfig = rawKubeconfig,
-        namespace = namespace,
-        podName = podName,
-        localPort = localPort,
-        remotePort = remotePort,
-    ) { handleId ->
-        ActivePortForwardSession(
-            handleId = handleId,
-            clusterId = clusterId,
-            kind = PortForwardTargetKind.Pod,
-            namespace = namespace,
-            targetName = podName,
-            podName = podName,
-            localPort = localPort,
-            remotePort = remotePort,
-            status = PortForwardSessionStatus.READY,
-        )
-    }
-
-    suspend fun startServiceForward(
-        rawKubeconfig: String,
+    suspend fun start(
+        cluster: ResolvedCluster,
         namespace: String,
         serviceName: String,
         localPort: Int,
         servicePort: Int,
-        targetPodName: String,
-        targetPodPort: Int,
-        clusterId: String? = null,
+        target: ServiceForwardTarget,
     ): Result<String> = startForward(
-        rawKubeconfig = rawKubeconfig,
+        rawKubeconfig = cluster.kubeconfig,
         namespace = namespace,
-        podName = targetPodName,
+        podName = target.podName,
         localPort = localPort,
-        remotePort = targetPodPort,
+        remotePort = target.podPort,
     ) { handleId ->
         ActivePortForwardSession(
             handleId = handleId,
-            clusterId = clusterId,
-            kind = PortForwardTargetKind.Service,
+            clusterId = cluster.id,
             namespace = namespace,
-            targetName = serviceName,
-            podName = targetPodName,
+            serviceName = serviceName,
+            podName = target.podName,
             localPort = localPort,
             remotePort = servicePort,
-            podPort = targetPodPort,
+            podPort = target.podPort,
             status = PortForwardSessionStatus.READY,
         )
     }
@@ -183,7 +154,7 @@ class PortForwardSessionManager @Inject constructor(
         try {
             keepAlive.start()
             val result = withContext(dispatcherProvider.io) {
-                repository.start(
+                nativeBridge.startPortForward(
                     rawKubeconfig = rawKubeconfig,
                     namespace = namespace,
                     podName = podName,
@@ -208,7 +179,7 @@ class PortForwardSessionManager @Inject constructor(
     suspend fun stop(handleId: String): Result<Unit> {
         // Before the native call, whose own stop event would otherwise read as a failure.
         updateSession(handleId) { it.stopped() }
-        val result = withContext(dispatcherProvider.io) { repository.stop(handleId) }
+        val result = withContext(dispatcherProvider.io) { nativeBridge.stopPortForward(handleId) }
         forgetAfterUndoWindow(handleId)
         return result
     }
@@ -233,7 +204,7 @@ class PortForwardSessionManager @Inject constructor(
         val result = startForward(
             rawKubeconfig = rawKubeconfig,
             namespace = session.namespace,
-            podName = session.podName ?: session.targetName,
+            podName = session.podName,
             localPort = session.localPort,
             remotePort = session.podPort,
         ) { newHandleId ->
@@ -266,7 +237,7 @@ class PortForwardSessionManager @Inject constructor(
         }
         externalScope.launch(dispatcherProvider.io) {
             activeHandles.forEach { handleId ->
-                launch { repository.stop(handleId) }
+                launch { nativeBridge.stopPortForward(handleId) }
             }
         }
     }
@@ -318,9 +289,5 @@ class PortForwardSessionManager @Inject constructor(
                     if (previous == null) transform else { s -> transform(previous(s)) }
             }
         }
-    }
-
-    private companion object {
-        const val TAG = "$APP_LOG_TAG_PREFIX/PortForwardSessionManager"
     }
 }

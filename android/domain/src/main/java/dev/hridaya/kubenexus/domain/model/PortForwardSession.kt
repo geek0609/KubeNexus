@@ -1,11 +1,5 @@
 package dev.hridaya.kubenexus.domain.model
 
-/** Cluster object a tunnel terminates on. */
-enum class PortForwardTargetKind {
-    Pod,
-    Service,
-}
-
 /** Lifecycle of one globally-tracked port-forward tunnel. */
 enum class PortForwardSessionStatus {
     /** Request accepted, waiting for the local listener. */
@@ -25,17 +19,14 @@ enum class PortForwardSessionStatus {
     STOPPED,
 }
 
-/**
- * Snapshot of one tunnel tracked by the PortForwardSessionManager.
- */
+/** Snapshot of one tunnel to a Service, through the pod that serves it. */
 data class ActivePortForwardSession(
     val handleId: String,
     /** Cluster the tunnel was opened on, so it is only shown against that cluster's objects. */
     val clusterId: String? = null,
-    val kind: PortForwardTargetKind = PortForwardTargetKind.Pod,
     val namespace: String,
-    val targetName: String,
-    val podName: String? = null,
+    val serviceName: String,
+    val podName: String,
     val localPort: Int,
     val remotePort: Int,
     val status: PortForwardSessionStatus = PortForwardSessionStatus.STARTING,
@@ -46,13 +37,6 @@ data class ActivePortForwardSession(
     val isStopped: Boolean get() = status == PortForwardSessionStatus.STOPPED
     val isActive: Boolean get() = !isStopped
 
-    /** Row headline, e.g. "default/nginx-7d9f". */
-    val title: String get() = "$namespace/$targetName"
-
-    /** Row subtitle, e.g. "127.0.0.1:8080 -> nginx-7d9f:80". */
-    val endpointLabel: String
-        get() {
-            val remoteHost = podName?.takeIf { it.isNotBlank() } ?: targetName
-            return "127.0.0.1:$localPort -> $remoteHost:$remotePort"
-        }
+    /** Row headline, e.g. "default/nginx". */
+    val title: String get() = "$namespace/$serviceName"
 }
