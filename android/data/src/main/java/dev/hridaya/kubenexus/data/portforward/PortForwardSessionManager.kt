@@ -3,8 +3,9 @@ package dev.hridaya.kubenexus.data.portforward
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.di.ApplicationScope
+import dev.hridaya.kubenexus.data.clusters.ResolvedCluster
 import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridge
-import dev.hridaya.kubenexus.data.repository.ResolvedCluster
+import dev.hridaya.kubenexus.data.nativebridge.PortForwardListener
 import dev.hridaya.kubenexus.domain.portforward.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.portforward.PortForwardKeepAlive
 import dev.hridaya.kubenexus.domain.portforward.PortForwardSessionStatus

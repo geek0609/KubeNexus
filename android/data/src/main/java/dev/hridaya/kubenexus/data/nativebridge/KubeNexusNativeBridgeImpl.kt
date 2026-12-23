@@ -17,11 +17,10 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.common.util.K8sNames
 import dev.hridaya.kubenexus.core.security.LogSanitizer
-import dev.hridaya.kubenexus.data.mapper.toDomain
-import dev.hridaya.kubenexus.data.portforward.PortForwardListener
 import dev.hridaya.kubenexus.data.source.remote.dto.K8sJson
 import dev.hridaya.kubenexus.data.source.remote.dto.NamespaceListDto
 import dev.hridaya.kubenexus.data.source.remote.dto.PodMetricsDto
+import dev.hridaya.kubenexus.data.source.remote.dto.toNamespace
 import dev.hridaya.kubenexus.data.source.remote.dto.toSample
 import dev.hridaya.kubenexus.domain.clusters.ClusterHealth
 import dev.hridaya.kubenexus.domain.explore.APIResource
@@ -257,7 +256,7 @@ class KubeNexusNativeBridgeImpl @Inject constructor(
         nativeCatching("Failed to list namespaces from native client") {
             // Namespaces are cluster scoped, so the namespace argument is empty.
             val json = clientFor(rawKubeconfig).listJSON(namespacesResource, "", ListOptions())
-            K8sJson.decodeFromString<NamespaceListDto>(json).items.map { it.toDomain() }
+            K8sJson.decodeFromString<NamespaceListDto>(json).items.map { it.toNamespace() }
         }
 
     override fun createNamespace(rawKubeconfig: String, name: String): Result<Unit> {

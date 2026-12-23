@@ -6,11 +6,11 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.ElementsIntoSet
 import dagger.multibindings.IntoSet
-import dev.hridaya.kubenexus.data.resource.ResourceCodec
-import dev.hridaya.kubenexus.data.resource.codec.DeploymentCodec
-import dev.hridaya.kubenexus.data.resource.codec.GenericResourceCodec
-import dev.hridaya.kubenexus.data.resource.codec.PodCodec
-import dev.hridaya.kubenexus.data.resource.codec.ServiceCodec
+import dev.hridaya.kubenexus.data.resources.ResourceCodec
+import dev.hridaya.kubenexus.data.resources.codec.DeploymentCodec
+import dev.hridaya.kubenexus.data.resources.codec.GenericResourceCodec
+import dev.hridaya.kubenexus.data.resources.codec.PodCodec
+import dev.hridaya.kubenexus.data.resources.codec.ServiceCodec
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 
 /**

@@ -2,7 +2,7 @@ package dev.hridaya.kubenexus.data.portforward
 
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.common.result.flatMap
-import dev.hridaya.kubenexus.data.repository.ClusterCallRunner
+import dev.hridaya.kubenexus.data.clusters.ClusterCallRunner
 import dev.hridaya.kubenexus.domain.portforward.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.portforward.PortForwardSessionRepository
 import dev.hridaya.kubenexus.domain.portforward.ServiceForwardTarget

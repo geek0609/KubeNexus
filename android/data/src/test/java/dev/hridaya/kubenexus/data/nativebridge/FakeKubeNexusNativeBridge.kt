@@ -2,7 +2,6 @@ package dev.hridaya.kubenexus.data.nativebridge
 
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.data.portforward.PortForwardListener
 import dev.hridaya.kubenexus.domain.clusters.ClusterHealth
 import dev.hridaya.kubenexus.domain.explore.APIResource
 import dev.hridaya.kubenexus.domain.namespaces.Namespace

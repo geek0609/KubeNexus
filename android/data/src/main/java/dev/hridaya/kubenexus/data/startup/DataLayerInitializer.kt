@@ -1,9 +1,9 @@
 package dev.hridaya.kubenexus.data.startup
 
 import dev.hridaya.kubenexus.core.di.ApplicationScope
+import dev.hridaya.kubenexus.data.clusters.ClusterRepositoryImpl
+import dev.hridaya.kubenexus.data.logcat.LogcatCollector
 import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridge
-import dev.hridaya.kubenexus.data.repository.ClusterRepositoryImpl
-import dev.hridaya.kubenexus.data.source.local.LogcatCollector
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject

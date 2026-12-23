@@ -1,6 +1,7 @@
 package dev.hridaya.kubenexus.data.source.remote.dto
 
 import dev.hridaya.kubenexus.core.common.util.K8sNames
+import dev.hridaya.kubenexus.domain.namespaces.Namespace
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -171,6 +172,11 @@ data class NamespaceDto(
     val kind: String? = null,
     val metadata: ObjectMetaDto = ObjectMetaDto(),
     val status: NamespaceStatusDto = NamespaceStatusDto(),
+)
+
+fun NamespaceDto.toNamespace(): Namespace = Namespace(
+    name = metadata.name,
+    status = status.phase.ifBlank { "Active" },
 )
 
 @Serializable
