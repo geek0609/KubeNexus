@@ -30,14 +30,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -49,6 +52,7 @@ import dev.hridaya.kubenexus.presentation.common.components.SpoilerText
 import dev.hridaya.kubenexus.presentation.common.components.Tag
 import dev.hridaya.kubenexus.presentation.common.components.TileColors
 import dev.hridaya.kubenexus.presentation.home.ClusterTestStatus
+import dev.hridaya.kubenexus.presentation.home.serverAddress
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.statusColors
@@ -106,19 +110,12 @@ fun ManageClusterCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    SpoilerText(
-                        text = cluster.serverUrl,
-                        hiddenDescription = "Server address hidden",
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                        color = if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = "Context ${cluster.contextName}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    CompositionLocalProvider(
+                        LocalContentColor provides
+                                if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                    ) {
+                        ClusterDetails(cluster)
+                    }
                 }
                 ClusterOverflowMenu(onEdit = onEdit, onDelete = onDelete)
             }
@@ -144,6 +141,43 @@ fun ManageClusterCard(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ClusterDetails(cluster: Cluster) {
+    val address = remember(cluster.serverUrl) { serverAddress(cluster.serverUrl) }
+    DetailLine(address.label) {
+        SpoilerText(
+            text = address.host,
+            hiddenDescription = "Server address hidden",
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+        )
+    }
+    address.port?.let { DetailLine("Port", it.toString()) }
+    DetailLine("Context", cluster.contextName)
+}
+
+@Composable
+private fun DetailLine(label: String, value: String) {
+    DetailLine(label) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun DetailLine(label: String, value: @Composable () -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+    ) {
+        Text(text = "$label:", style = MaterialTheme.typography.bodySmall)
+        value()
     }
 }
 
@@ -373,7 +407,7 @@ private fun ManageClusterCardPreview() {
                 cluster = Cluster(
                     id = "2",
                     name = "staging",
-                    serverUrl = "https://staging.example.com:6443",
+                    serverUrl = "https://192.168.2.5:16443",
                     contextName = "staging",
                     credentialsUnavailable = true,
                 ),
