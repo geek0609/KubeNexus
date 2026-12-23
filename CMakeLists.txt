@@ -109,3 +109,9 @@ add_custom_target(lint
   COMMAND go vet ./...
   COMMAND ${SDK_ENV} ${CMAKE_SOURCE_DIR}/android/gradlew -p ${CMAKE_SOURCE_DIR}/android lint
   WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/k8s-engine USES_TERMINAL VERBATIM)
+
+add_custom_target(fmt
+  COMMAND gofmt -w k8s-engine
+  COMMAND zig fmt libghostty/build.zig libghostty/build.zig.zon
+  COMMAND clang-format -i libghostty/src/ghostty_bridge.c
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} VERBATIM)

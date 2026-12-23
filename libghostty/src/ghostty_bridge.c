@@ -92,10 +92,7 @@ typedef struct {
 } Terminal;
 
 static const uint32_t default_word_boundaries[] = {
-    0,   ' ', '\t', '\'', '"', 0x2502 /* │ */,
-    '`', '|', ':',  ';',  ',', '(',
-    ')', '[', ']',  '{',  '}', '<',
-    '>', '$',
+    0, ' ', '\t', '\'', '"', 0x2502 /* │ */, '`', '|', ':', ';', ',', '(', ')', '[', ']', '{', '}', '<', '>', '$',
 };
 
 static bool bytesReserve(Bytes *bytes, size_t cap) {
@@ -206,8 +203,7 @@ static Terminal *fromHandle(jlong handle) {
 
 static bool modeGet(GhosttyTerminal terminal, GhosttyMode mode) {
     GhosttyTerminalModeConfig config = {.mode = mode, .value = false};
-    return ghostty_terminal_get(terminal, GHOSTTY_TERMINAL_DATA_MODE, &config) == GHOSTTY_SUCCESS &&
-           config.value;
+    return ghostty_terminal_get(terminal, GHOSTTY_TERMINAL_DATA_MODE, &config) == GHOSTTY_SUCCESS && config.value;
 }
 
 static void appendPtyWrite(Terminal *term, const void *data, size_t len) {
@@ -455,8 +451,8 @@ static void updateRenderState(Terminal *term) {
 
 static void syncMouseEncoders(Terminal *term) {
     const GhosttyMode mouse_modes[] = {
-        GHOSTTY_MODE_MOUSE_EVENT_X10,   GHOSTTY_MODE_MOUSE_EVENT_NORMAL, GHOSTTY_MODE_MOUSE_EVENT_BUTTON,
-        GHOSTTY_MODE_MOUSE_EVENT_ANY,   GHOSTTY_MODE_MOUSE_FORMAT_UTF8,   GHOSTTY_MODE_MOUSE_FORMAT_SGR,
+        GHOSTTY_MODE_MOUSE_EVENT_X10,    GHOSTTY_MODE_MOUSE_EVENT_NORMAL,      GHOSTTY_MODE_MOUSE_EVENT_BUTTON,
+        GHOSTTY_MODE_MOUSE_EVENT_ANY,    GHOSTTY_MODE_MOUSE_FORMAT_UTF8,       GHOSTTY_MODE_MOUSE_FORMAT_SGR,
         GHOSTTY_MODE_MOUSE_FORMAT_URXVT, GHOSTTY_MODE_MOUSE_FORMAT_SGR_PIXELS,
     };
     uint32_t modes = 0;
@@ -738,7 +734,8 @@ static jbyteArray selectionText(JNIEnv *env, Terminal *term, const GhosttySelect
     return out;
 }
 
-static jbyteArray selectionBetween(JNIEnv *env, Terminal *term, const GhosttyGridRef *start, const GhosttyGridRef *end) {
+static jbyteArray selectionBetween(JNIEnv *env, Terminal *term, const GhosttyGridRef *start,
+                                   const GhosttyGridRef *end) {
     GhosttySelection selection = {0};
     selection.start = *start;
     selection.end = *end;
@@ -785,8 +782,8 @@ JNIEXPORT void JNICALL JNI(nativeWriteRemote)(JNIEnv *env, jobject thiz, jlong h
     updateRenderState(term);
 }
 
-JNIEXPORT void JNICALL JNI(nativeResize)(JNIEnv *env, jobject thiz, jlong handle, jint cols, jint rows,
-                                         jint cell_width, jint cell_height) {
+JNIEXPORT void JNICALL JNI(nativeResize)(JNIEnv *env, jobject thiz, jlong handle, jint cols, jint rows, jint cell_width,
+                                         jint cell_height) {
     (void)env;
     (void)thiz;
     Terminal *term = fromHandle(handle);
@@ -856,7 +853,8 @@ JNIEXPORT void JNICALL JNI(nativeScroll)(JNIEnv *env, jobject thiz, jlong handle
             appendPtyWrite(term, buf, encodeMouse(term->mouse_untracked, term->mouse_event, buf, sizeof(buf)));
         }
     } else {
-        GhosttyTerminalScrollViewport scroll = {.tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_DELTA, .value = {.delta = delta}};
+        GhosttyTerminalScrollViewport scroll = {.tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_DELTA,
+                                                .value = {.delta = delta}};
         ghostty_terminal_scroll_viewport(term->terminal, scroll);
     }
 
@@ -1000,7 +998,8 @@ JNIEXPORT jbyteArray JNICALL JNI(nativeEncodeKey)(JNIEnv *env, jobject thiz, jlo
     ghostty_key_event_set_consumed_mods(event, 0);
     ghostty_key_event_set_composing(event, false);
     ghostty_key_event_set_unshifted_codepoint(event, codepoint > 0 ? (uint32_t)codepoint : 0);
-    ghostty_key_event_set_utf8(event, (GhosttyString){.ptr = (const uint8_t *)(utf8 ? utf8 : ""), .len = utf8 ? utf8_len : 0});
+    ghostty_key_event_set_utf8(event,
+                               (GhosttyString){.ptr = (const uint8_t *)(utf8 ? utf8 : ""), .len = utf8 ? utf8_len : 0});
 
     ghostty_key_encoder_set_from_terminal(term->key_encoder, term->terminal);
     uint8_t buf[128];
@@ -1117,8 +1116,8 @@ JNIEXPORT jbyteArray JNICALL JNI(nativeDrainPtyWrites)(JNIEnv *env, jobject thiz
     return out;
 }
 
-JNIEXPORT jbyteArray JNICALL JNI(nativeFormatSelectionRangeBytes)(JNIEnv *env, jobject thiz, jlong handle, jint start_cell,
-                                                          jint end_cell) {
+JNIEXPORT jbyteArray JNICALL JNI(nativeFormatSelectionRangeBytes)(JNIEnv *env, jobject thiz, jlong handle,
+                                                                  jint start_cell, jint end_cell) {
     (void)thiz;
     Terminal *term = fromHandle(handle);
     if (!term || term->cols == 0) return NULL;
@@ -1139,7 +1138,7 @@ JNIEXPORT jbyteArray JNICALL JNI(nativeFormatSelectionRangeBytes)(JNIEnv *env, j
 /// the host converts viewport-space to screen-space via viewportScrollY so
 /// the full selected range (including scrolled-away content) is extracted.
 JNIEXPORT jbyteArray JNICALL JNI(nativeFormatSelectionScreenRangeBytes)(JNIEnv *env, jobject thiz, jlong handle,
-                                                                jint start_screen_cell, jint end_screen_cell) {
+                                                                        jint start_screen_cell, jint end_screen_cell) {
     (void)thiz;
     Terminal *term = fromHandle(handle);
     if (!term || term->cols == 0 || start_screen_cell < 0 || end_screen_cell < 0) return NULL;
@@ -1154,7 +1153,8 @@ JNIEXPORT jbyteArray JNICALL JNI(nativeFormatSelectionScreenRangeBytes)(JNIEnv *
     return selectionBetween(env, term, &start, &end);
 }
 
-JNIEXPORT jbyteArray JNICALL JNI(nativeSelectWordAtBytes)(JNIEnv *env, jobject thiz, jlong handle, jint cell_x, jint cell_y) {
+JNIEXPORT jbyteArray JNICALL JNI(nativeSelectWordAtBytes)(JNIEnv *env, jobject thiz, jlong handle, jint cell_x,
+                                                          jint cell_y) {
     (void)thiz;
     Terminal *term = fromHandle(handle);
     if (!term) return NULL;
@@ -1170,7 +1170,8 @@ JNIEXPORT jbyteArray JNICALL JNI(nativeSelectWordAtBytes)(JNIEnv *env, jobject t
     return selectionText(env, term, &selection);
 }
 
-JNIEXPORT jbyteArray JNICALL JNI(nativeSelectLineAtBytes)(JNIEnv *env, jobject thiz, jlong handle, jint cell_x, jint cell_y) {
+JNIEXPORT jbyteArray JNICALL JNI(nativeSelectLineAtBytes)(JNIEnv *env, jobject thiz, jlong handle, jint cell_x,
+                                                          jint cell_y) {
     (void)thiz;
     Terminal *term = fromHandle(handle);
     if (!term) return NULL;
