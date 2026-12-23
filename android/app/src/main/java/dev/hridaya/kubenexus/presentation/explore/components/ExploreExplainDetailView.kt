@@ -92,21 +92,21 @@ fun ExploreExplainDetailView(
                         ) {
                             // Overview
                             item(key = "static/1") {
-                                Box(itemMotion().padding(bottom = 10.dp)) {
+                                Box(Modifier.itemMotion().padding(bottom = 10.dp)) {
                                     ExplainOverviewCard(resource, explainDetails)
                                 }
                             }
 
                             // Fields Header and Search
                             item(key = "static/2") {
-                                Box(itemMotion().padding(bottom = 10.dp)) {
+                                Box(Modifier.itemMotion().padding(bottom = 10.dp)) {
                                     SectionTitle(text = "Fields (${explainDetails.fields.size})")
                                 }
                             }
 
                             // Field Search Bar
                             item(key = "static/3") {
-                                Box(itemMotion().padding(bottom = 10.dp)) {
+                                Box(Modifier.itemMotion().padding(bottom = 10.dp)) {
                                     SearchField(
                                         query = uiState.fieldSearchQuery,
                                         onQueryChange = { newFieldQuery ->
@@ -123,7 +123,7 @@ fun ExploreExplainDetailView(
 
                             if (uiState.filteredFields.isEmpty()) {
                                 item(key = "static/4") {
-                                    Box(itemMotion()) {
+                                    Box(Modifier.itemMotion()) {
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -143,7 +143,7 @@ fun ExploreExplainDetailView(
                                     uiState.filteredFields,
                                     key = { _, it -> it.name },
                                     contentType = { _, _ -> "field" }) { index, field ->
-                                    Box(itemMotion()) {
+                                    Box(Modifier.itemMotion()) {
                                         ResourceFieldCard(
                                             field = field,
                                             shape = segmentedShape(

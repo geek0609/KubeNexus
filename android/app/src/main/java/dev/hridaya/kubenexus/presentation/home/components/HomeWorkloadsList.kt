@@ -78,7 +78,7 @@ fun HomeWorkloadsList(
     ) {
         groups.forEachIndexed { groupIndex, group ->
             item(key = "header/${group.title}", contentType = "header") {
-                Box(itemMotion()) {
+                Box(Modifier.itemMotion()) {
                     // The refresh time belongs to the whole list, so it is shown once.
                     ResourceGroupHeader(
                         title = group.title,
@@ -88,7 +88,7 @@ fun HomeWorkloadsList(
                 }
             }
             item(key = "group/${group.title}", contentType = "group") {
-                Box(itemMotion()) {
+                Box(Modifier.itemMotion()) {
                     GroupEntries(
                         group = group,
                         onOpenResources = onOpenResources,
@@ -99,7 +99,7 @@ fun HomeWorkloadsList(
 
         if (customGroups.isNotEmpty()) {
             item(key = "header/custom", contentType = "header") {
-                Box(itemMotion()) {
+                Box(Modifier.itemMotion()) {
                     ResourceGroupHeader(
                         title = "Custom resources",
                         lastRefreshedAt = null,
@@ -124,7 +124,7 @@ fun HomeWorkloadsList(
                                 if (expanded) expandedGroups - apiGroup else expandedGroups + apiGroup
                         },
                         shapes = segment.shapes(),
-                        modifier = itemMotion()
+                        modifier = Modifier.itemMotion()
                             .padding(top = if (segment.index == 0) ACCORDION_SPACING else 0.dp),
                     )
                 }
@@ -140,7 +140,7 @@ fun HomeWorkloadsList(
                             icon = null,
                             onClick = { onOpenResources(presentation) },
                             shapes = segment.shapes(child = index),
-                            modifier = itemMotion(),
+                            modifier = Modifier.itemMotion(),
                         )
                     }
                 }

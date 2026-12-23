@@ -9,6 +9,9 @@ import dev.hridaya.kubenexus.MainActivity
 import dev.hridaya.kubenexus.R
 
 private const val MAX_CLUSTER_SHORTCUTS = 3
+internal const val APP_LOGS_SHORTCUT = "app-logs"
+
+internal fun clusterShortcut(clusterId: String) = "cluster-$clusterId"
 
 /**
  * The shortcuts behind a long press on the app icon. Set from code so the debug build's
@@ -23,7 +26,7 @@ fun publishLauncherShortcuts(context: Context, clusters: List<Pair<String, Strin
             .build()
 
     val shortcuts = clusters.take(MAX_CLUSTER_SHORTCUTS).map { (id, name) ->
-        shortcut("cluster-$id", name, Intent(ACTION_OPEN_CLUSTER).putExtra(EXTRA_CLUSTER_ID, id))
-    } + shortcut("app-logs", "App logs", Intent(ACTION_OPEN_APP_LOGS))
+        shortcut(clusterShortcut(id), name, Intent(ACTION_OPEN_CLUSTER).putExtra(EXTRA_CLUSTER_ID, id))
+    } + shortcut(APP_LOGS_SHORTCUT, "App logs", Intent(ACTION_OPEN_APP_LOGS))
     ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts)
 }

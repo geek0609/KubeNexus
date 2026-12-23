@@ -215,37 +215,36 @@ private fun SharedTransitionScope.ClusterCard(
             },
             label = "cluster_content",
         ) { isActive ->
-            Box(
-                modifier = Modifier
-                    .skipToLookaheadSize()
-                    .keepWidthOnExit(leaving = isActive != active),
-            ) {
-                val spatial = motion.defaultSpatialSpec<Rect>()
+            val spatial = motion.defaultSpatialSpec<Rect>()
 
-                @Composable
-                fun Modifier.travelling(part: String) = sharedBounds(
-                    sharedContentState = rememberSharedContentState("$part/${cluster.id}"),
-                    animatedVisibilityScope = this@AnimatedContent,
-                    boundsTransform = { _, _ -> spatial },
-                    renderInOverlayDuringTransition = false,
+            @Composable
+            fun Modifier.travelling(part: String) = sharedBounds(
+                sharedContentState = rememberSharedContentState("$part/${cluster.id}"),
+                animatedVisibilityScope = this@AnimatedContent,
+                boundsTransform = { _, _ -> spatial },
+                renderInOverlayDuringTransition = false,
+            )
+
+            val contentModifier = Modifier
+                .skipToLookaheadSize()
+                .keepWidthOnExit(leaving = isActive != active)
+            if (isActive) {
+                HeroContent(
+                    cluster = cluster,
+                    connectionStatus = connectionStatus,
+                    usage = usage,
+                    modifier = contentModifier,
+                    iconModifier = Modifier.travelling("icon"),
+                    nameModifier = Modifier.travelling("name"),
                 )
-
-                if (isActive) {
-                    HeroContent(
-                        cluster = cluster,
-                        connectionStatus = connectionStatus,
-                        usage = usage,
-                        iconModifier = Modifier.travelling("icon"),
-                        nameModifier = Modifier.travelling("name"),
-                    )
-                } else {
-                    TileContent(
-                        label = cluster.name,
-                        icon = AppIcons.Outlined.CloudQueue,
-                        iconModifier = Modifier.travelling("icon"),
-                        labelModifier = Modifier.travelling("name"),
-                    )
-                }
+            } else {
+                TileContent(
+                    label = cluster.name,
+                    icon = AppIcons.Outlined.CloudQueue,
+                    modifier = contentModifier,
+                    iconModifier = Modifier.travelling("icon"),
+                    labelModifier = Modifier.travelling("name"),
+                )
             }
         }
     }
@@ -272,11 +271,12 @@ private fun HeroContent(
     cluster: Cluster,
     connectionStatus: ClusterConnectionStatus,
     usage: List<UsageStat>,
-    iconModifier: Modifier,
-    nameModifier: Modifier,
+    modifier: Modifier = Modifier,
+    iconModifier: Modifier = Modifier,
+    nameModifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(20.dp),
     ) {
@@ -317,12 +317,13 @@ private fun HeroContent(
 private fun TileContent(
     label: String,
     icon: ImageVector,
+    modifier: Modifier = Modifier,
     iconModifier: Modifier = Modifier,
     labelModifier: Modifier = Modifier,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(16.dp),
     ) {

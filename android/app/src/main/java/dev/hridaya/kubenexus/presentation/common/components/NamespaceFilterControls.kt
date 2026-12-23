@@ -114,7 +114,7 @@ fun NamespaceChipRow(
         modifier = modifier.fillMaxWidth(),
     ) {
         item(key = ALL_CHIP_KEY, contentType = "all") {
-            Box(itemMotion()) {
+            Box(Modifier.itemMotion()) {
                 NamespaceChip(
                     label = "All",
                     isSelected = selected.isEmpty(),
@@ -123,7 +123,7 @@ fun NamespaceChipRow(
             }
         }
         items(chips, key = { it }, contentType = { "namespace" }) { namespace ->
-            Box(itemMotion()) {
+            Box(Modifier.itemMotion()) {
                 NamespaceChip(
                     label = namespace,
                     isSelected = namespace in selected,

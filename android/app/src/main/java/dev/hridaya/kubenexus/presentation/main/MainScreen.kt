@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -143,6 +144,7 @@ fun MainScreen(
             LaunchRequest.AppLogs -> {
                 showTopLevel()
                 openScreen(Screen.Logcat)
+                ShortcutManagerCompat.reportShortcutUsed(context, APP_LOGS_SHORTCUT)
             }
 
             is LaunchRequest.Cluster -> {
@@ -151,6 +153,7 @@ fun MainScreen(
                     showTopLevel()
                     currentDestination = Destination.Home
                     homeViewModel.onAction(HomeUiAction.SelectClusterClicked(request.id))
+                    ShortcutManagerCompat.reportShortcutUsed(context, clusterShortcut(request.id))
                 }
             }
         }

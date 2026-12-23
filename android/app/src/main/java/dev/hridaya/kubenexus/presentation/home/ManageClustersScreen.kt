@@ -118,7 +118,7 @@ fun ManageClustersScreen(
                     key = { _, cluster -> cluster.id },
                     contentType = { _, _ -> "cluster" },
                 ) { index, cluster ->
-                    Box(itemMotion().padding(bottom = if (cluster.isActive) 10.dp else 0.dp)) {
+                    Box(Modifier.itemMotion().padding(bottom = if (cluster.isActive) 10.dp else 0.dp)) {
                         ManageClusterCard(
                             shape = if (cluster.isActive) {
                                 MaterialTheme.shapes.extraLargeIncreased

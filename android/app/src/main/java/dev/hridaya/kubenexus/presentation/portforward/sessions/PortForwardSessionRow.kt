@@ -53,7 +53,9 @@ internal fun PortForwardSessionRow(
     val uriHandler = LocalUriHandler.current
     val canOpen = session.status == PortForwardSessionStatus.READY
     val open = { uriHandler.openUri("http://127.0.0.1:${session.localPort}") }
-    val close = { scope.launch { reveal.animateTo(RevealValue.Closed) } }
+    fun close() {
+        scope.launch { reveal.animateTo(RevealValue.Closed) }
+    }
     val removeLabel = if (session.isStopped) "Dismiss" else "Stop"
     val shapes = ListItemDefaults.segmentedShapes(index = index, count = count)
     SwipeToReveal(

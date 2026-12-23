@@ -194,7 +194,7 @@ fun NamespaceResourcesScreen(
                             val isOpen = key in expanded
                             val segment = segments.getValue(key)
                             item(key = "section/$key", contentType = "section") {
-                                Box(itemMotion()) {
+                                Box(Modifier.itemMotion()) {
                                     AccordionHeader(
                                         title = section.presentation.title,
                                         subtitle = if (section.rows.size == 1) "1 object" else "${section.rows.size} objects",
@@ -215,7 +215,7 @@ fun NamespaceResourcesScreen(
                                     key = { _, row -> "$key/${row.id}" },
                                     contentType = { _, _ -> "object" },
                                 ) { index, row ->
-                                    Box(itemMotion()) {
+                                    Box(Modifier.itemMotion()) {
                                         ResourcePreferenceCard(
                                             title = row.name,
                                             subtitle = row.summaryLine(),

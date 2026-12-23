@@ -287,7 +287,7 @@ fun ResourceListScreen(
                     ) {
                         uiState.banner?.let { issue ->
                             item(key = "sync-issue", contentType = "issue") {
-                                Box(itemMotion()) {
+                                Box(Modifier.itemMotion()) {
                                     ResourceListSyncIssue(
                                         message = issue,
                                         onRetry = { onAction(ResourceListUiAction.Refresh) },
@@ -301,7 +301,7 @@ fun ResourceListScreen(
                             key = { _, row -> row.id },
                             contentType = { _, _ -> "resource" },
                         ) { index, row ->
-                            Box(itemMotion()) {
+                            Box(Modifier.itemMotion()) {
                                 var menuOpen by remember { mutableStateOf(false) }
                                 ResourceCard(
                                     row = row,

@@ -56,14 +56,14 @@ fun DescribeTabContent(
             modifier = modifier.fillMaxSize(),
         ) {
             item(key = "status") {
-                Box(itemMotion()) {
+                Box(Modifier.itemMotion()) {
                     PodStatusCard(details = details)
                 }
             }
 
             if (isConnected) {
                 item(key = "metrics") {
-                    Box(itemMotion()) {
+                    Box(Modifier.itemMotion()) {
                         PodMetricsSection(
                             samples = uiState.metricsSamples,
                             selectedRange = uiState.metricsRange,
@@ -83,7 +83,7 @@ fun DescribeTabContent(
                         isConnected = isConnected,
                         onNavigateToLogs = onNavigateToLogs,
                         onNavigateToTerminal = onNavigateToTerminal,
-                        modifier = itemMotion(),
+                        modifier = Modifier.itemMotion(),
                     )
                 }
             }
@@ -96,13 +96,13 @@ fun DescribeTabContent(
                     isConnected = isConnected,
                     onNavigateToLogs = onNavigateToLogs,
                     onNavigateToTerminal = onNavigateToTerminal,
-                    modifier = itemMotion(),
+                    modifier = Modifier.itemMotion(),
                 )
             }
 
             if (details.conditions.isNotEmpty()) {
                 item(key = "conditions") {
-                    SegmentedListSection(title = "Conditions", modifier = itemMotion()) {
+                    SegmentedListSection(title = "Conditions", modifier = Modifier.itemMotion()) {
                         SegmentedColumn(items = details.conditions) {
                             ConditionRow(it.type, it.status, it.reason, it.lastTransitionMillis)
                         }
@@ -112,7 +112,7 @@ fun DescribeTabContent(
 
             if (details.events.isNotEmpty()) {
                 item(key = "events") {
-                    SegmentedListSection(title = "Events", modifier = itemMotion()) {
+                    SegmentedListSection(title = "Events", modifier = Modifier.itemMotion()) {
                         details.events.forEachIndexed { index, event ->
                             EventCard(event, shape = segmentedShape(index, details.events.size))
                         }
@@ -124,7 +124,7 @@ fun DescribeTabContent(
                 item(key = "volumes") {
                     SegmentedListSection(
                         title = "Volumes (${details.volumes.size})",
-                        modifier = itemMotion(),
+                        modifier = Modifier.itemMotion(),
                     ) {
                         VolumesCard(volumes = details.volumes)
                     }
@@ -133,7 +133,7 @@ fun DescribeTabContent(
 
             if (details.labels.isNotEmpty()) {
                 item(key = "labels") {
-                    SegmentedListSection(title = "Labels", modifier = itemMotion()) {
+                    SegmentedListSection(title = "Labels", modifier = Modifier.itemMotion()) {
                         LabelTags(details.labels)
                     }
                 }
@@ -141,14 +141,14 @@ fun DescribeTabContent(
 
             if (details.annotations.isNotEmpty()) {
                 item(key = "annotations") {
-                    SegmentedListSection(title = "Annotations", modifier = itemMotion()) {
+                    SegmentedListSection(title = "Annotations", modifier = Modifier.itemMotion()) {
                         AnnotationsCard(details.annotations)
                     }
                 }
             }
 
             item(key = "delete") {
-                Box(itemMotion()) {
+                Box(Modifier.itemMotion()) {
                     DeleteResourceButton(
                         text = "Delete Pod",
                         onClick = { onAction(PodDetailUiAction.ShowDeleteDialog(true)) },

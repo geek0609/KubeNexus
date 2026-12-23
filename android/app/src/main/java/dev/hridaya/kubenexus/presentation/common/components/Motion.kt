@@ -31,9 +31,12 @@ fun <T : Any> AnimatedPresence(value: T?, content: @Composable (T) -> Unit) {
 }
 
 /** Compose's item animation with the theme's motion specs. */
+context(scope: LazyItemScope)
 @Composable
-fun LazyItemScope.itemMotion(): Modifier = Modifier.animateItem(
-    fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-    placementSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-    fadeOutSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-)
+fun Modifier.itemMotion(): Modifier = with(scope) {
+    animateItem(
+        fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        placementSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        fadeOutSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+    )
+}

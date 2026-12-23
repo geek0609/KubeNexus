@@ -151,7 +151,7 @@ fun GhosttyTerminalView(
                 .border(1.dp, GhosttyBorder, MaterialTheme.shapes.large)
                 .clip(MaterialTheme.shapes.large),
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) terminal@{
                 TerminalHeaderBar(uiState = uiState)
 
                 // Render TerminalCanvas & selection controls
@@ -221,7 +221,7 @@ fun GhosttyTerminalView(
                         )
                     }
 
-                    this@Column.AnimatedVisibility(
+                    this@terminal.AnimatedVisibility(
                         visible = !isImeVisible,
                         enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) +
                                 slideInVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { it },

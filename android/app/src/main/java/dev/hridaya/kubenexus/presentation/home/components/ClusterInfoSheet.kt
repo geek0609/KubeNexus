@@ -102,13 +102,13 @@ internal fun ClusterInfoContent(state: ClusterInfoUiState, modifier: Modifier = 
                 modifier = Modifier.padding(bottom = 16.dp),
             ) {
                 item(key = "summary") {
-                    Box(itemMotion()) {
+                    Box(Modifier.itemMotion()) {
                         ClusterSummary(info)
                     }
                 }
                 if (!info.metricsAvailable) {
                     item(key = "no-metrics") {
-                        Box(itemMotion()) {
+                        Box(Modifier.itemMotion()) {
                             Text(
                                 text = "Usage unavailable: can't reach a metrics server",
                                 style = MaterialTheme.typography.bodySmall,
@@ -118,7 +118,7 @@ internal fun ClusterInfoContent(state: ClusterInfoUiState, modifier: Modifier = 
                     }
                 }
                 items(info.nodes, key = { it.name }) {
-                    Box(itemMotion()) {
+                    Box(Modifier.itemMotion()) {
                         NodeCard(it)
                     }
                 }

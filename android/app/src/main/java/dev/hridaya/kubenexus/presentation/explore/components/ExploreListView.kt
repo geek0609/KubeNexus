@@ -244,7 +244,7 @@ fun ExploreListView(
                                 key = { _, it -> "${it.groupVersion}/${it.name}" },
                                 contentType = { _, _ -> "resource" },
                             ) { index, resource ->
-                                Box(itemMotion()) {
+                                Box(Modifier.itemMotion()) {
                                     APIResourceCard(
                                         shape = segmentedShape(index, uiState.pagedResources.size),
                                         resource = resource,
@@ -255,7 +255,7 @@ fun ExploreListView(
 
                             if (uiState.hasMorePages) {
                                 item(key = "loading_more_indicator") {
-                                    Box(itemMotion()) {
+                                    Box(Modifier.itemMotion()) {
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
