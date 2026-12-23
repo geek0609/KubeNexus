@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -92,12 +93,15 @@ fun ManageClusterCard(
             ) {
                 ClusterIcon(
                     colors = when {
-                        failing -> TileColors(scheme.errorContainer, scheme.onErrorContainer)
+                        failing || cluster.skipsTlsVerify ->
+                            TileColors(scheme.errorContainer, scheme.onErrorContainer)
+
                         active -> TileColors(scheme.primary, scheme.onPrimary)
                         else -> TileColors(scheme.secondaryContainer, scheme.onSecondaryContainer)
                     },
                     size = 52.dp,
                     failing = failing,
+                    insecure = cluster.skipsTlsVerify,
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -130,6 +134,7 @@ fun ManageClusterCard(
             ) {
                 StatusPills(
                     active = active,
+                    insecure = cluster.skipsTlsVerify,
                     testStatus = testStatus,
                     modifier = Modifier.weight(1f)
                 )
@@ -182,8 +187,9 @@ private fun DetailLine(label: String, value: @Composable () -> Unit) {
 }
 
 /**
- * A cluster's scalloped mark. [failing] turns it spiky, so trouble shows without colour. [turn]
- * rotates the shape in degrees, while the cloud on it stays upright.
+ * A cluster's scalloped mark. [failing] turns it spiky and [insecure] swaps the cloud for an alert,
+ * so trouble shows without colour. [turn] rotates the shape in degrees, while the icon on it stays
+ * upright.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -191,6 +197,7 @@ internal fun ClusterIcon(
     colors: TileColors,
     size: Dp,
     failing: Boolean = false,
+    insecure: Boolean = false,
     turn: () -> Float = { 0f },
 ) {
     val shape = if (failing) MaterialShapes.SoftBurst else MaterialShapes.Cookie9Sided
@@ -202,7 +209,11 @@ internal fun ClusterIcon(
                 .background(colors.container, shape.toShape()),
         )
         Icon(
-            imageVector = if (failing) AppIcons.Outlined.CloudOff else AppIcons.Outlined.CloudQueue,
+            imageVector = when {
+                failing -> AppIcons.Outlined.CloudOff
+                insecure -> AppIcons.Outlined.WarningAmber
+                else -> AppIcons.Outlined.CloudQueue
+            },
             contentDescription = null,
             tint = colors.content,
             modifier = Modifier.size(size * 0.55f),
@@ -290,15 +301,27 @@ internal fun ClusterActionsMenu(
 @Composable
 private fun StatusPills(
     active: Boolean,
+    insecure: Boolean,
     testStatus: ClusterTestStatus,
     modifier: Modifier = Modifier
 ) {
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         if (active) {
             Tag(
                 text = "Active",
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
+            )
+        }
+        if (insecure) {
+            Tag(
+                text = "Insecure",
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
             )
         }
         when (testStatus) {
@@ -393,6 +416,7 @@ private fun ManageClusterCardPreview() {
                     name = "production-cluster",
                     serverUrl = "https://k8s.example.com:6443",
                     contextName = "prod-context",
+                    skipsTlsVerify = true,
                     userName = "admin",
                     namespace = "default",
                     isActive = true,

@@ -84,6 +84,24 @@ class ClusterMapperTest {
         assertFalse(entity.toDomain(encryptor).credentialsUnavailable)
     }
 
+    @Test
+    fun `toDomain says when the kubeconfig skips TLS verification`() {
+        fun skips(value: Boolean) = Cluster(id = "c", name = "c", serverUrl = "", contextName = "c")
+            .toEntity(
+                """
+                current-context: c
+                contexts: [{name: c, context: {cluster: c}}]
+                clusters: [{name: c, cluster: {server: "https://c:6443", insecure-skip-tls-verify: $value}}]
+                """.trimIndent(),
+                NoOpKubeconfigEncryptor,
+            )
+            .toDomain(NoOpKubeconfigEncryptor)
+            .skipsTlsVerify
+
+        assertTrue(skips(true))
+        assertFalse(skips(false))
+    }
+
     // One unreadable row must not break the cluster list: it maps with the flag set.
     @Test
     fun `an entity whose credentials cannot be decrypted maps with credentialsUnavailable`() {

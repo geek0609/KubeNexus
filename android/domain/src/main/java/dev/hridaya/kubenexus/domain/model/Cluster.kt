@@ -22,6 +22,8 @@ data class Cluster(
      * Keystore key was lost. The cluster has to be added again.
      */
     val credentialsUnavailable: Boolean = false,
+    /** The kubeconfig says to accept any certificate from the server. */
+    val skipsTlsVerify: Boolean = false,
 ) {
     companion object {
         /**

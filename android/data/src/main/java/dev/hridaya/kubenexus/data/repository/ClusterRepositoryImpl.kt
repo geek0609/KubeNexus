@@ -66,6 +66,7 @@ class ClusterRepositoryImpl @Inject constructor(
             createdAt = System.currentTimeMillis(),
             lastConnectedAt = System.currentTimeMillis(),
             status = ClusterStatus.CONNECTED,
+            skipsTlsVerify = parsed.insecureSkipTlsVerify,
         )
 
         clusterDao.addCluster(newCluster.toEntity(parsed.rawKubeconfig, encryptor))
