@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.presentation.common.components.itemMotion
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 

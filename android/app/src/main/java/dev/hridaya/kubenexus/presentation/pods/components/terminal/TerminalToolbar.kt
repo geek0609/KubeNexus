@@ -46,7 +46,11 @@ internal fun TerminalToolbar(
                 contentDescription = if (isActive) "Disconnect" else "Attach",
             )
         }
-        IconButton(onClick = onShowKeyboard, enabled = isActive, shapes = IconButtonDefaults.shapes()) {
+        IconButton(
+            onClick = onShowKeyboard,
+            enabled = isActive,
+            shapes = IconButtonDefaults.shapes()
+        ) {
             Icon(AppIcons.Outlined.Keyboard, contentDescription = "Show keyboard")
         }
         IconButton(onClick = onCopy, shapes = IconButtonDefaults.shapes()) {

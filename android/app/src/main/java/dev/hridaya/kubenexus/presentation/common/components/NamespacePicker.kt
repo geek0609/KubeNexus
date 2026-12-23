@@ -102,7 +102,7 @@ fun NamespacePicker(
         ) {
             val createCount = if (onCreateNamespaceClick != null) 1 else 0
             val count = createCount + (if (shown.isEmpty()) 1 else 0) + shown.size +
-                (if (matching.size > shown.size) 1 else 0)
+                    (if (matching.size > shown.size) 1 else 0)
             if (onCreateNamespaceClick != null) {
                 DropdownMenuItem(
                     text = {

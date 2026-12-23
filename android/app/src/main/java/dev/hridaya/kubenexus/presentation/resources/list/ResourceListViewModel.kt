@@ -188,7 +188,13 @@ class ResourceListViewModel @AssistedInject constructor(
                     .flatMapLatest { selected ->
                         val scopes = selected.sorted().map(NamespaceScope::Only)
                             .ifEmpty { listOf(NamespaceScope.All) }
-                        combine(scopes.map { observeLiveIssue(clusterId, presentation.kind, it) }) { issues ->
+                        combine(scopes.map {
+                            observeLiveIssue(
+                                clusterId,
+                                presentation.kind,
+                                it
+                            )
+                        }) { issues ->
                             issues.firstOrNull { it != null }
                         }
                     }

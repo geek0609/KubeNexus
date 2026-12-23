@@ -142,7 +142,10 @@ class GenericDetailViewModelTest {
     @Test
     fun `a kind with a data map is edited as entries`() = runTest(testDispatcher) {
         explainWith("data", "metadata")
-        resources.givenDescribe(ResourceKinds.ConfigMaps, Result.Success(secret.copy(sensitive = false)))
+        resources.givenDescribe(
+            ResourceKinds.ConfigMaps,
+            Result.Success(secret.copy(sensitive = false))
+        )
 
         val viewModel = createViewModel(ResourceKinds.ConfigMaps)
         viewModel.onAction(GenericDetailUiAction.Refresh)
@@ -185,7 +188,9 @@ class GenericDetailViewModelTest {
             forceRefresh: Boolean,
         ) = explain
 
-        override fun getAPIResourcesStream(clusterId: String?): Flow<List<APIResource>> = emptyFlow()
+        override fun getAPIResourcesStream(clusterId: String?): Flow<List<APIResource>> =
+            emptyFlow()
+
         override fun getLastRefreshedStream(clusterId: String?): Flow<Long?> = emptyFlow()
         override suspend fun fetchAPIResources(clusterId: String?): Result<List<APIResource>> =
             Result.Success(emptyList())

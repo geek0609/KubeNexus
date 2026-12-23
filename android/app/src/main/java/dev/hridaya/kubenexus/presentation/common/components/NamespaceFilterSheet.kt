@@ -181,7 +181,12 @@ fun NamespaceFilterSheet(
                             },
                             shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
                             colors = segmentedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh),
-                            leadingContent = { Icon(AppIcons.Filled.Add, contentDescription = null) },
+                            leadingContent = {
+                                Icon(
+                                    AppIcons.Filled.Add,
+                                    contentDescription = null
+                                )
+                            },
                             modifier = Modifier.animateItem(),
                         ) { Text("Use \"$typedName\"") }
                     }

@@ -57,7 +57,8 @@ fun SpoilerText(
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "spoiler_reveal",
     )
-    val specks = remember { Random(text.hashCode()).let { random -> List(SPECK_COUNT) { Speck(random) } } }
+    val specks =
+        remember { Random(text.hashCode()).let { random -> List(SPECK_COUNT) { Speck(random) } } }
     val time = if (revealed) {
         null
     } else {

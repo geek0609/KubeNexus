@@ -12,13 +12,13 @@ import dev.hridaya.kubenexus.presentation.resources.CustomResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
 import dev.hridaya.kubenexus.presentation.resources.allWith
-import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @HiltViewModel
 class FavouritesViewModel @Inject constructor(
@@ -41,7 +41,10 @@ class FavouritesViewModel @Inject constructor(
         when (action) {
             is FavouritesUiAction.AddFavourite -> addFavourite(action.presentation)
             is FavouritesUiAction.RemoveFavourite -> removeFavourite(action.presentation)
-            is FavouritesUiAction.MoveFavourite -> moveFavourite(action.presentation, action.toIndex)
+            is FavouritesUiAction.MoveFavourite -> moveFavourite(
+                action.presentation,
+                action.toIndex
+            )
         }
     }
 

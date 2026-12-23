@@ -11,8 +11,8 @@ import dev.hridaya.kubenexus.data.mapper.toDomain
 import dev.hridaya.kubenexus.data.mapper.toEntity
 import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridge
 import dev.hridaya.kubenexus.data.source.local.dao.ClusterDao
-import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.data.source.remote.dto.buildClusterInfo
+import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
 import dev.hridaya.kubenexus.domain.model.ClusterInfo
 import dev.hridaya.kubenexus.domain.model.ClusterStatus

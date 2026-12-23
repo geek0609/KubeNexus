@@ -87,7 +87,10 @@ fun ManifestEditorScreen(
             title = { Text("Discard changes?") },
             text = { Text("Your edits have not been saved.") },
             confirmButton = {
-                TextButton(onClick = withConfirmHaptic(onNavigateBack), shapes = ButtonDefaults.shapes()) { Text("Discard") }
+                TextButton(
+                    onClick = withConfirmHaptic(onNavigateBack),
+                    shapes = ButtonDefaults.shapes()
+                ) { Text("Discard") }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDiscard = false }, shapes = ButtonDefaults.shapes()) {
@@ -165,7 +168,10 @@ fun ManifestEditorScreen(
                 .padding(innerPadding.excludingBottom()),
         ) {
             when {
-                uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                uiState.isLoading -> Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
                     AppLoadingIndicator()
                 }
 

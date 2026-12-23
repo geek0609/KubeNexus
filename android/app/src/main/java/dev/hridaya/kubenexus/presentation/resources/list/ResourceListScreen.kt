@@ -310,12 +310,19 @@ fun ResourceListScreen(
                                     onLongClick = { menuOpen = true },
                                     shape = segmentedShape(index, visibleRows.size),
                                 )
-                                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                DropdownMenu(
+                                    expanded = menuOpen,
+                                    onDismissRequest = { menuOpen = false }) {
                                     DropdownMenuItem(
                                         text = { Text("Copy name") },
                                         onClick = {
                                             menuOpen = false
-                                            ClipboardHelper.copy(context, "Name", row.name, sensitive = false)
+                                            ClipboardHelper.copy(
+                                                context,
+                                                "Name",
+                                                row.name,
+                                                sensitive = false
+                                            )
                                         },
                                     )
                                     if (isPod) {
@@ -329,7 +336,12 @@ fun ResourceListScreen(
                                     }
                                     if (isPod || isDeployment) {
                                         DropdownMenuItem(
-                                            text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                                            text = {
+                                                Text(
+                                                    "Delete",
+                                                    color = MaterialTheme.colorScheme.error
+                                                )
+                                            },
                                             onClick = {
                                                 menuOpen = false
                                                 deleting = row

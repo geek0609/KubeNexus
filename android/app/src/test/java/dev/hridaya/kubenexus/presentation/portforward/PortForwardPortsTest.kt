@@ -8,7 +8,13 @@ import org.junit.Test
 class PortForwardPortsTest {
 
     private fun container(name: String, vararg ports: String) =
-        ContainerDetail(name = name, image = "img", ready = true, restartCount = 0, ports = ports.toList())
+        ContainerDetail(
+            name = name,
+            image = "img",
+            ready = true,
+            restartCount = 0,
+            ports = ports.toList()
+        )
 
     @Test
     fun `parses plain, host-mapped and docker-style entries`() {

@@ -104,6 +104,7 @@ class CustomResourcesTest {
             listOf("Gateway", "HTTPRoute"),
             networking.resources.takeLast(2).map { it.kind.type.kind },
         )
-        assertTrue(discovered.filter { it.isGatewayApi }.none { it.icon == AppIcons.Outlined.Extension })
+        assertTrue(discovered.filter { it.isGatewayApi }
+            .none { it.icon == AppIcons.Outlined.Extension })
     }
 }

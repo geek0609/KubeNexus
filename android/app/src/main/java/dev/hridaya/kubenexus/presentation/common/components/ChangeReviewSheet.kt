@@ -74,11 +74,16 @@ fun ChangeReviewSheet(
                 // Takes what is left, so the buttons stay on screen on a short display.
                 modifier = Modifier.weight(1f, fill = false),
             ) {
-                items(changes.groupBy { it.group }.entries.toList(), key = { it.key }) { (group, inGroup) ->
+                items(
+                    changes.groupBy { it.group }.entries.toList(),
+                    key = { it.key }) { (group, inGroup) ->
                     ChangeCard(group, inGroup, maskValues)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 OutlinedButton(
                     onClick = onDismiss,
                     shapes = ButtonDefaults.shapes(),
@@ -193,7 +198,8 @@ private fun LineChanges(old: String, new: String) {
 
     if (start > 1) ValueText(AnnotatedString("${start - 1} unchanged lines"), muted = true)
     if (start > 0) ValueText(AnnotatedString("  ${before[start - 1]}"), muted = true)
-    before.subList(start, before.size - end).forEach { ValueText(AnnotatedString("\u2212 $it"), muted = true) }
+    before.subList(start, before.size - end)
+        .forEach { ValueText(AnnotatedString("\u2212 $it"), muted = true) }
     after.subList(start, after.size - end).forEach { ValueText(AnnotatedString("+ $it")) }
     if (end > 0) ValueText(AnnotatedString("  ${before[before.size - end]}"), muted = true)
     if (end > 1) ValueText(AnnotatedString("${end - 1} unchanged lines"), muted = true)

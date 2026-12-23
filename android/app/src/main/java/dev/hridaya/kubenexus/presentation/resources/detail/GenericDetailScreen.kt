@@ -152,7 +152,11 @@ fun GenericDetailScreen(
                     }
                 }
 
-                else -> GenericDetailContent(details, uiState.staleNotice, innerPadding.calculateBottomPadding()) {
+                else -> GenericDetailContent(
+                    details,
+                    uiState.staleNotice,
+                    innerPadding.calculateBottomPadding()
+                ) {
                     EventsAccordion(
                         events = uiState.events,
                         onRetry = { onAction(GenericDetailUiAction.LoadEvents) },

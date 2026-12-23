@@ -9,16 +9,48 @@ internal data class GatewayKind(val title: String, val description: String, val 
 
 /** The Gateway API kinds the app knows, in the order they are listed. */
 internal val GATEWAY_KINDS = linkedMapOf(
-    "GatewayClass" to GatewayKind("GatewayClasses", "Kinds of Gateway the cluster offers", AppIcons.Outlined.Schema),
-    "Gateway" to GatewayKind("Gateways", "Entry points for traffic into the cluster", AppIcons.Outlined.Router),
-    "ListenerSet" to GatewayKind("ListenerSets", "Extra listeners for a Gateway", AppIcons.Outlined.Hearing),
-    "HTTPRoute" to GatewayKind("HTTPRoutes", "HTTP and HTTPS routing into Services", AppIcons.Outlined.AltRoute),
-    "GRPCRoute" to GatewayKind("GRPCRoutes", "gRPC routing into Services", AppIcons.Outlined.SwapHoriz),
-    "TLSRoute" to GatewayKind("TLSRoutes", "TLS routing by server name", AppIcons.Outlined.EnhancedEncryption),
+    "GatewayClass" to GatewayKind(
+        "GatewayClasses",
+        "Kinds of Gateway the cluster offers",
+        AppIcons.Outlined.Schema
+    ),
+    "Gateway" to GatewayKind(
+        "Gateways",
+        "Entry points for traffic into the cluster",
+        AppIcons.Outlined.Router
+    ),
+    "ListenerSet" to GatewayKind(
+        "ListenerSets",
+        "Extra listeners for a Gateway",
+        AppIcons.Outlined.Hearing
+    ),
+    "HTTPRoute" to GatewayKind(
+        "HTTPRoutes",
+        "HTTP and HTTPS routing into Services",
+        AppIcons.Outlined.AltRoute
+    ),
+    "GRPCRoute" to GatewayKind(
+        "GRPCRoutes",
+        "gRPC routing into Services",
+        AppIcons.Outlined.SwapHoriz
+    ),
+    "TLSRoute" to GatewayKind(
+        "TLSRoutes",
+        "TLS routing by server name",
+        AppIcons.Outlined.EnhancedEncryption
+    ),
     "TCPRoute" to GatewayKind("TCPRoutes", "TCP routing into Services", AppIcons.Outlined.Cable),
     "UDPRoute" to GatewayKind("UDPRoutes", "UDP routing into Services", AppIcons.Outlined.Send),
-    "ReferenceGrant" to GatewayKind("ReferenceGrants", "Allow references across namespaces", AppIcons.Outlined.Handshake),
-    "BackendTLSPolicy" to GatewayKind("BackendTLSPolicies", "TLS from a Gateway to its backends", AppIcons.Outlined.Policy),
+    "ReferenceGrant" to GatewayKind(
+        "ReferenceGrants",
+        "Allow references across namespaces",
+        AppIcons.Outlined.Handshake
+    ),
+    "BackendTLSPolicy" to GatewayKind(
+        "BackendTLSPolicies",
+        "TLS from a Gateway to its backends",
+        AppIcons.Outlined.Policy
+    ),
 )
 
 val ResourcePresentation<*>.isGatewayApi: Boolean

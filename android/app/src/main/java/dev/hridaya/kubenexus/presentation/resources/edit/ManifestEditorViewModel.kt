@@ -79,6 +79,7 @@ class ManifestEditorViewModel @AssistedInject constructor(
             ManifestEditorUiAction.Undo -> {
                 if (!_uiState.value.isSaving) history.removeLastOrNull()?.let(::show)
             }
+
             ManifestEditorUiAction.Save -> review()
             ManifestEditorUiAction.ConfirmReview -> {
                 _uiState.update { it.copy(review = null) }
@@ -117,7 +118,11 @@ class ManifestEditorViewModel @AssistedInject constructor(
                     val root = parse(result.data)
                     if (root == null) {
                         _uiState.update {
-                            it.copy(isLoading = false, loadFailed = true, errorMessage = "Could not read the ${kind.type.kind}")
+                            it.copy(
+                                isLoading = false,
+                                loadFailed = true,
+                                errorMessage = "Could not read the ${kind.type.kind}"
+                            )
                         }
                     } else {
                         original = result.data
@@ -129,7 +134,11 @@ class ManifestEditorViewModel @AssistedInject constructor(
                 }
 
                 is Result.Error -> _uiState.update {
-                    it.copy(isLoading = false, loadFailed = true, errorMessage = result.error.message)
+                    it.copy(
+                        isLoading = false,
+                        loadFailed = true,
+                        errorMessage = result.error.message
+                    )
                 }
             }
         }
@@ -149,16 +158,25 @@ class ManifestEditorViewModel @AssistedInject constructor(
         if (state.isSaving || state.isLoading || state.loadFailed) return
         _uiState.update { it.copy(isSaving = true, errorMessage = null) }
         viewModelScope.launch(dispatcherProvider.main) {
-            var result = updateManifest(clusterId, kind, namespace, name, before, state.root.toString())
+            var result =
+                updateManifest(clusterId, kind, namespace, name, before, state.root.toString())
             var outdated = false
             if (result is Result.Error) {
                 // A version conflict would fail forever. A newer version that reads the same
                 // only had its status touched, so the edit is still safe to send against it.
-                val latest = (getEditableManifest(clusterId, kind, namespace, name) as? Result.Success)?.data
+                val latest =
+                    (getEditableManifest(clusterId, kind, namespace, name) as? Result.Success)?.data
                 if (latest != null && latest.resourceVersion != before.resourceVersion) {
                     if (parse(latest) == originalRoot) {
                         original = latest
-                        result = updateManifest(clusterId, kind, namespace, name, latest, state.root.toString())
+                        result = updateManifest(
+                            clusterId,
+                            kind,
+                            namespace,
+                            name,
+                            latest,
+                            state.root.toString()
+                        )
                     } else {
                         outdated = true
                     }

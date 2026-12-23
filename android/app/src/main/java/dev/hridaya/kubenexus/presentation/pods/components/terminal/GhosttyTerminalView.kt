@@ -117,27 +117,27 @@ fun GhosttyTerminalView(
         }
 
         val copyTerminal = {
-        val snap = snapshot
-        if (snap != null) {
-            val selectionRange =
-                terminalSelection?.normalized(snap.cols * snap.rows)
-            val copiedText = if (selectionRange != null) {
-                extractSelectionText(snap, selectionRange)
-            } else {
-                extractSelectionText(
-                    snap,
-                    0 until (snap.cols * snap.rows)
-                )
+            val snap = snapshot
+            if (snap != null) {
+                val selectionRange =
+                    terminalSelection?.normalized(snap.cols * snap.rows)
+                val copiedText = if (selectionRange != null) {
+                    extractSelectionText(snap, selectionRange)
+                } else {
+                    extractSelectionText(
+                        snap,
+                        0 until (snap.cols * snap.rows)
+                    )
+                }
+                if (!copiedText.isNullOrBlank()) {
+                    ClipboardHelper.copy(
+                        context,
+                        "Terminal Output",
+                        copiedText,
+                        sensitive = true
+                    )
+                }
             }
-            if (!copiedText.isNullOrBlank()) {
-                ClipboardHelper.copy(
-                    context,
-                    "Terminal Output",
-                    copiedText,
-                    sensitive = true
-                )
-            }
-        }
         }
 
         // Pure pitch black terminal box

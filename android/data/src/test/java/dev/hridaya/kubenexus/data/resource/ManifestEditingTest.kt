@@ -1,7 +1,6 @@
 package dev.hridaya.kubenexus.data.resource
 
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.model.resource.EditableManifest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
@@ -33,7 +32,13 @@ class ManifestEditingTest {
         val manifest = editable()
 
         assertEquals("7", manifest.resourceVersion)
-        for (hidden in listOf("status", "uid", "creationTimestamp", "resourceVersion", "last-applied")) {
+        for (hidden in listOf(
+            "status",
+            "uid",
+            "creationTimestamp",
+            "resourceVersion",
+            "last-applied"
+        )) {
             assertTrue(hidden, hidden !in manifest.text)
         }
     }
@@ -55,7 +60,8 @@ class ManifestEditingTest {
 
     @Test
     fun `a removed key becomes null so it is deleted`() {
-        val patch = patchOf { it.replace("\"b\": \"2\"", "").replace("\"a\": \"1\",", "\"a\": \"1\"") }
+        val patch =
+            patchOf { it.replace("\"b\": \"2\"", "").replace("\"a\": \"1\",", "\"a\": \"1\"") }
 
         assertEquals(
             Json.parseToJsonElement("""{"metadata":{"labels":{"b":null},"resourceVersion":"7"}}"""),

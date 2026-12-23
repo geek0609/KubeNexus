@@ -156,9 +156,11 @@ private fun FavouritesGrid(
         val density = LocalDensity.current
         val minCellWidth = MIN_CELL_WIDTH * density.fontScale.coerceAtLeast(1f)
         val columns =
-            ((maxWidth - GRID_PADDING * 2 + CELL_GAP) / (minCellWidth + CELL_GAP)).toInt().coerceAtLeast(1)
+            ((maxWidth - GRID_PADDING * 2 + CELL_GAP) / (minCellWidth + CELL_GAP)).toInt()
+                .coerceAtLeast(1)
         val cellWidth = with(density) {
-            ((maxWidth - GRID_PADDING * 2 - CELL_GAP * (columns - 1)).toPx() / columns).toInt().toDp()
+            ((maxWidth - GRID_PADDING * 2 - CELL_GAP * (columns - 1)).toPx() / columns).toInt()
+                .toDp()
         }
         LookaheadScope {
             FlowRow(
@@ -171,6 +173,7 @@ private fun FavouritesGrid(
                     .pointerInput(favourites, columns) {
                         val gap = CELL_GAP.toPx()
                         val rowGap = ROW_GAP.toPx()
+
                         // Every cell has the same size: the grid holds the favourites plus Edit.
                         fun cell(): Size {
                             val rows = (favourites.size + columns) / columns
@@ -182,7 +185,8 @@ private fun FavouritesGrid(
 
                         fun slotAt(position: Offset): Int {
                             val cell = cell()
-                            val col = (position.x / (cell.width + gap)).toInt().coerceIn(0, columns - 1)
+                            val col =
+                                (position.x / (cell.width + gap)).toInt().coerceIn(0, columns - 1)
                             val row = (position.y / (cell.height + rowGap)).toInt().coerceAtLeast(0)
                             return row * columns + col
                         }
@@ -219,10 +223,12 @@ private fun FavouritesGrid(
                                     menuKey = null
                                 }
                                 if (moved) {
-                                    val target = slotAt(change.position).coerceAtMost(order.lastIndex)
+                                    val target =
+                                        slotAt(change.position).coerceAtMost(order.lastIndex)
                                     val from = order.indexOf(dragged)
                                     if (target != from) {
-                                        order = order.toMutableList().apply { add(target, removeAt(from)) }
+                                        order = order.toMutableList()
+                                            .apply { add(target, removeAt(from)) }
                                     }
                                     val offset = change.position - grab - origin(target)
                                     scope.launch { dragOffset.snapTo(offset) }
@@ -230,7 +236,10 @@ private fun FavouritesGrid(
                             }
 
                             val toIndex = order.indexOf(dragged)
-                            if (toIndex != favourites.indexOf(dragged)) onMoveFavourite(dragged, toIndex)
+                            if (toIndex != favourites.indexOf(dragged)) onMoveFavourite(
+                                dragged,
+                                toIndex
+                            )
                             scope.launch {
                                 dragOffset.animateTo(Offset.Zero)
                                 dragKey = null
@@ -349,7 +358,12 @@ private fun FavouriteTile(
                 DropdownMenuItem(
                     shape = MenuDefaults.itemShape(0, 1).shape,
                     text = { Text("Remove from favourites") },
-                    leadingIcon = { Icon(AppIcons.Outlined.DeleteOutline, contentDescription = null) },
+                    leadingIcon = {
+                        Icon(
+                            AppIcons.Outlined.DeleteOutline,
+                            contentDescription = null
+                        )
+                    },
                     onClick = {
                         onDismissMenu()
                         onRemove()

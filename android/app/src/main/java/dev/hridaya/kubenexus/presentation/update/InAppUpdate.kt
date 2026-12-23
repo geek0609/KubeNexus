@@ -55,7 +55,12 @@ fun InAppUpdate() {
             runCatching { manager.requestUpdateFlow() }.getOrNull() ?: return@LaunchedEffect
         updates
             .flowWithLifecycle(lifecycleOwner.lifecycle, Lifecycle.State.STARTED)
-            .catch { Log.w(TAG, "In-app update check failed: ${LogSanitizer.sanitize(it.message)}") }
+            .catch {
+                Log.w(
+                    TAG,
+                    "In-app update check failed: ${LogSanitizer.sanitize(it.message)}"
+                )
+            }
             .collect { result ->
                 when (result) {
                     is AppUpdateResult.Available -> {
@@ -85,7 +90,10 @@ fun InAppUpdate() {
                                 ready.completeUpdate()
                             } catch (e: Exception) {
                                 if (e is CancellationException) throw e
-                                Log.w(TAG, "Completing the update failed: ${LogSanitizer.sanitize(e.message)}")
+                                Log.w(
+                                    TAG,
+                                    "Completing the update failed: ${LogSanitizer.sanitize(e.message)}"
+                                )
                                 Toast.makeText(
                                     context,
                                     "Couldn't restart.",

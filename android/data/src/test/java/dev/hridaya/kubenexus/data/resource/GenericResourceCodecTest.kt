@@ -44,7 +44,10 @@ class GenericResourceCodecTest {
 
         assertEquals("db", listed.name)
         assertEquals("prod", listed.namespace)
-        assertEquals(listed.summary, secrets.decodeSummaries("""{"items":[$secretJson]}""").single())
+        assertEquals(
+            listed.summary,
+            secrets.decodeSummaries("""{"items":[$secretJson]}""").single()
+        )
         assertEquals(listed.summary, secrets.decodeObject(secretJson).summary)
         for (leaked in listOf("hunter2", b64("hunter2"), "s3cr3t-token", blobBase64)) {
             assertFalse("$leaked was kept", leaked in listed.summary.toString())

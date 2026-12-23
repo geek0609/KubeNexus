@@ -66,6 +66,7 @@ fun LogPasteProviderDialog(
         check = null
         error = null
     }
+
     fun save(provider: LogPasteProvider) {
         val others = providers.filterNot { it.host == provider.host }
         onSave(LogPasteSettings.of(others + provider, provider))

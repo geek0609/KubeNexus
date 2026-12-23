@@ -35,7 +35,6 @@ import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.model.resource.ResourceType
 import dev.hridaya.kubenexus.domain.model.resource.podIntermediates
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
-import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,6 +50,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import javax.inject.Inject
 
 /**
  * The single [ResourceRepository] implementation for every kind.
@@ -122,7 +122,15 @@ class ResourceRepositoryImpl @Inject constructor(
         return listLive(clusterId, kind, namespace)
             .onSuccess { list ->
                 stampSynced(clusterId.orEmpty(), kind.type)
-                synced.tryEmit(SyncedList(ListKey(clusterId.orEmpty(), kind.type, namespace.orEmpty()), list))
+                synced.tryEmit(
+                    SyncedList(
+                        ListKey(
+                            clusterId.orEmpty(),
+                            kind.type,
+                            namespace.orEmpty()
+                        ), list
+                    )
+                )
             }
             .map { }
     }
@@ -233,12 +241,17 @@ class ResourceRepositoryImpl @Inject constructor(
             }
         }
 
-    private fun selectedPods(kubeconfig: String, namespace: String, service: String): Result<List<Pod>> {
+    private fun selectedPods(
+        kubeconfig: String,
+        namespace: String,
+        service: String
+    ): Result<List<Pod>> {
         val spec = K8sJson.parseToJsonElement(service).jsonObject["spec"] as? JsonObject
         val selector = (spec?.get("selector") as? JsonObject).orEmpty()
         // An empty selector would match every pod, while such a Service selects none.
         if (selector.isEmpty()) return Result.Success(emptyList())
-        val labels = selector.entries.joinToString(",") { (key, value) -> "$key=${value.jsonPrimitive.content}" }
+        val labels =
+            selector.entries.joinToString(",") { (key, value) -> "$key=${value.jsonPrimitive.content}" }
         return nativeBridge.listResources(kubeconfig, ResourceKinds.Pods.type, namespace, labels)
             .map { codecs.codecFor(ResourceKinds.Pods).decodeSummaries(it) }
     }
@@ -265,17 +278,21 @@ class ResourceRepositoryImpl @Inject constructor(
             val found = between.filter { it.isOwnedBy(owners) }.mapNotNull { it.uid }
         } while (owners.addAll(found))
 
-        return nativeBridge.listResources(kubeconfig, ResourceKinds.Pods.type, namespace).map { json ->
-            val names = metadataOf(json).filter { it.isOwnedBy(owners) }.mapTo(mutableSetOf()) { it.name }
-            codecs.codecFor(ResourceKinds.Pods).decodeSummaries(json).filter { it.name in names }
-        }
+        return nativeBridge.listResources(kubeconfig, ResourceKinds.Pods.type, namespace)
+            .map { json ->
+                val names = metadataOf(json).filter { it.isOwnedBy(owners) }
+                    .mapTo(mutableSetOf()) { it.name }
+                codecs.codecFor(ResourceKinds.Pods).decodeSummaries(json)
+                    .filter { it.name in names }
+            }
     }
 
     private fun metadataOf(listJson: String): List<ObjectMetaDto> =
         K8sJson.decodeFromString(K8sListDto.serializer(MetadataOnlyDto.serializer()), listJson)
             .items.map { it.metadata }
 
-    private fun ObjectMetaDto.isOwnedBy(owners: Set<String>) = ownerReferences.any { it.uid in owners }
+    private fun ObjectMetaDto.isOwnedBy(owners: Set<String>) =
+        ownerReferences.any { it.uid in owners }
 
     private fun newestEvents(listJson: String, keep: (EventDto) -> Boolean): List<K8sEventSummary> =
         K8sJson.decodeFromString(EventListDto.serializer(), listJson).items
@@ -376,7 +393,9 @@ class ResourceRepositoryImpl @Inject constructor(
             is Result.Success -> try {
                 K8sJson.decodeFromString(EventListDto.serializer(), events.data).items
                     // The server does not order them; RFC 3339 times sort as text.
-                    .sortedByDescending { it.lastTimestamp ?: it.eventTime ?: it.firstTimestamp ?: "" }
+                    .sortedByDescending {
+                        it.lastTimestamp ?: it.eventTime ?: it.firstTimestamp ?: ""
+                    }
             } catch (e: SerializationException) {
                 Log.w(
                     TAG,

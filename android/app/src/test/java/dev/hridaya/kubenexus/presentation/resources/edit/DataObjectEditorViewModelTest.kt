@@ -184,7 +184,14 @@ class DataObjectEditorViewModelTest {
             advanceUntilIdle()
 
             assertEquals(
-                listOf(FieldChange(listOf("Data", "level"), JsonPrimitive("debug"), JsonPrimitive("info"), "level")),
+                listOf(
+                    FieldChange(
+                        listOf("Data", "level"),
+                        JsonPrimitive("debug"),
+                        JsonPrimitive("info"),
+                        "level"
+                    )
+                ),
                 viewModel.uiState.value.review,
             )
             assertTrue(resources.patchCalls.isEmpty())
@@ -195,19 +202,20 @@ class DataObjectEditorViewModelTest {
         }
 
     @Test
-    fun `an edit can be saved only while it differs from what was loaded`() = runTest(testDispatcher) {
-        resources.givenDescribe(ResourceKinds.ConfigMaps, Result.Success(existing))
-        val viewModel = createViewModel(ResourceKinds.ConfigMaps, editName = "app")
-        advanceUntilIdle()
-        assertFalse(viewModel.uiState.value.hasChanges)
-        val id = viewModel.uiState.value.entries.single().id
+    fun `an edit can be saved only while it differs from what was loaded`() =
+        runTest(testDispatcher) {
+            resources.givenDescribe(ResourceKinds.ConfigMaps, Result.Success(existing))
+            val viewModel = createViewModel(ResourceKinds.ConfigMaps, editName = "app")
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.hasChanges)
+            val id = viewModel.uiState.value.entries.single().id
 
-        viewModel.onAction(DataObjectEditorUiAction.ValueChanged(id, "info"))
-        assertTrue(viewModel.uiState.value.hasChanges)
+            viewModel.onAction(DataObjectEditorUiAction.ValueChanged(id, "info"))
+            assertTrue(viewModel.uiState.value.hasChanges)
 
-        viewModel.onAction(DataObjectEditorUiAction.ValueChanged(id, "debug"))
-        assertFalse(viewModel.uiState.value.hasChanges)
-    }
+            viewModel.onAction(DataObjectEditorUiAction.ValueChanged(id, "debug"))
+            assertFalse(viewModel.uiState.value.hasChanges)
+        }
 
     @Test
     fun `a new object can always be saved`() = runTest(testDispatcher) {

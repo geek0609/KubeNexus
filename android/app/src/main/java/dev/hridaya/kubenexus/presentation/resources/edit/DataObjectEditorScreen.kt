@@ -292,7 +292,10 @@ private fun EntryCard(
                     onClick = { onAction(DataObjectEditorUiAction.RemoveEntry(entry.id)) },
                     shapes = IconButtonDefaults.shapes(),
                 ) {
-                    Icon(AppIcons.Outlined.DeleteOutline, contentDescription = "Remove ${entry.key}")
+                    Icon(
+                        AppIcons.Outlined.DeleteOutline,
+                        contentDescription = "Remove ${entry.key}"
+                    )
                 }
             }
             AppTextField(

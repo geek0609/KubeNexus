@@ -78,7 +78,8 @@ internal class LiveListFollower<S : KubeObjectSummary>(
         }
 
         suspend fun backOff() {
-            if (!wait(backoffMillis)) backoffMillis = (backoffMillis * 2).coerceAtMost(MAX_BACKOFF_MILLIS)
+            if (!wait(backoffMillis)) backoffMillis =
+                (backoffMillis * 2).coerceAtMost(MAX_BACKOFF_MILLIS)
         }
 
         while (true) {
@@ -165,8 +166,12 @@ internal class LiveListFollower<S : KubeObjectSummary>(
                     }
 
                     is Signal.Failed -> if (signal.generation == watchGeneration) {
-                        Log.w(TAG, "Watch failed, relisting: ${LogSanitizer.sanitize(signal.message)}")
-                        onIssue(LogSanitizer.sanitize(signal.message).ifBlank { "The watch failed" })
+                        Log.w(
+                            TAG,
+                            "Watch failed, relisting: ${LogSanitizer.sanitize(signal.message)}"
+                        )
+                        onIssue(
+                            LogSanitizer.sanitize(signal.message).ifBlank { "The watch failed" })
                         version = null
                         outcome = Outcome.Failed
                     }
@@ -193,7 +198,13 @@ internal class LiveListFollower<S : KubeObjectSummary>(
     private fun apply(event: Signal.Event): Boolean =
         try {
             when (event.type) {
-                BOOKMARK -> advance(K8sJson.decodeFromString(Versioned.serializer(), event.json).metadata.resourceVersion)
+                BOOKMARK -> advance(
+                    K8sJson.decodeFromString(
+                        Versioned.serializer(),
+                        event.json
+                    ).metadata.resourceVersion
+                )
+
                 DELETED -> codec.decodeObject(event.json).also { objects.remove(it.key) }
                     .let { advance(it.resourceVersion) }
 

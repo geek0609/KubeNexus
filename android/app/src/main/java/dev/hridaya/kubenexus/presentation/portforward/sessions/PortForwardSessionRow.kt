@@ -64,7 +64,10 @@ internal fun PortForwardSessionRow(
         actions = {
             if (canOpen) {
                 FilledTonalIconButton(onClick = { open(); close() }, shape = CircleShape) {
-                    Icon(AppIcons.AutoMirrored.Outlined.OpenInNew, contentDescription = "Open in browser")
+                    Icon(
+                        AppIcons.AutoMirrored.Outlined.OpenInNew,
+                        contentDescription = "Open in browser"
+                    )
                 }
             }
             FilledIconButton(onClick = { remove(); close() }, shape = CircleShape) {

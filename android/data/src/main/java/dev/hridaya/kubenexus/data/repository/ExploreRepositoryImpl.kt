@@ -75,9 +75,14 @@ class ExploreRepositoryImpl @Inject constructor(
 
     override suspend fun fetchAPIResources(clusterId: String?): Result<List<APIResource>> =
         withContext(dispatcherProvider.io) {
-            if (clusterId == null) return@withContext Result.Error(AppError.Network(NO_CLUSTER_MESSAGE))
+            if (clusterId == null) return@withContext Result.Error(
+                AppError.Network(
+                    NO_CLUSTER_MESSAGE
+                )
+            )
             val cluster = clusterDao.getClusterById(clusterId)
-            val decryptedKubeconfig = cluster?.let { encryptor.decryptOrEmpty(it.rawKubeconfig) } ?: ""
+            val decryptedKubeconfig =
+                cluster?.let { encryptor.decryptOrEmpty(it.rawKubeconfig) } ?: ""
 
             try {
                 val nativeResult = nativeBridge.listAPIResources(decryptedKubeconfig)

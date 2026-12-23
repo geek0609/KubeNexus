@@ -62,7 +62,10 @@ private fun parsePodPortEntry(entry: String): Triple<Int?, Int, String?>? {
     val remote = containerSide.substringAfterLast(':').trim().toIntOrNull()
 
     val hostSide =
-        if ("->" in portPart) portPart.substringBefore("->") else portPart.substringBeforeLast(':', "")
+        if ("->" in portPart) portPart.substringBefore("->") else portPart.substringBeforeLast(
+            ':',
+            ""
+        )
     val hostPort = hostSide.substringAfterLast(':').trim().toIntOrNull()
 
     return remote?.takeIf { it in 1..MAX_PORT }?.let { Triple(hostPort, it, protocol) }

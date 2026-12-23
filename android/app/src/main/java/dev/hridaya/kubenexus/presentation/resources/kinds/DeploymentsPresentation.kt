@@ -21,7 +21,8 @@ object DeploymentsPresentation : ResourcePresentation<DeploymentSummary> {
 
     override fun row(item: DeploymentSummary): ResourceRow {
         val readiness = "${item.readyReplicas}/${item.desiredReplicas}"
-        val health = DeploymentHealth.of(item.desiredReplicas, item.readyReplicas, item.availableReplicas)
+        val health =
+            DeploymentHealth.of(item.desiredReplicas, item.readyReplicas, item.availableReplicas)
         return ResourceRow(
             id = item.id,
             name = item.name,

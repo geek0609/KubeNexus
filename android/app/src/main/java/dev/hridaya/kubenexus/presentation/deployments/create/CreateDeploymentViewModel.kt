@@ -70,7 +70,8 @@ class CreateDeploymentViewModel @AssistedInject constructor(
     override suspend fun create(clusterId: String?, manifestYaml: String) =
         createDeploymentUseCase(clusterId, manifestYaml)
 
-    override fun created(state: CreateDeploymentUiState) = CreateDeploymentUiEffect.Created(state.name)
+    override fun created(state: CreateDeploymentUiState) =
+        CreateDeploymentUiEffect.Created(state.name)
 
     override val namespaceCreated = CreateDeploymentUiEffect.NamespaceCreated
     override val applyErrorMessage = "Couldn't create the deployment."

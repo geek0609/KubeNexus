@@ -127,11 +127,17 @@ abstract class CreateFlowViewModel<S : CreateFlowState<S>, E>(
     }
 
     protected fun dismissCreateNamespace() = updateFlow {
-        if (it.isCreatingNamespace) it else it.copy(showCreateNamespaceDialog = false, newNamespaceError = null)
+        if (it.isCreatingNamespace) it else it.copy(
+            showCreateNamespaceDialog = false,
+            newNamespaceError = null
+        )
     }
 
     protected fun changeNewNamespaceName(value: String) = updateFlow {
-        it.copy(newNamespaceName = value, newNamespaceError = NamespaceNameValidator.errorFor(value))
+        it.copy(
+            newNamespaceName = value,
+            newNamespaceError = NamespaceNameValidator.errorFor(value)
+        )
     }
 
     protected fun preview() {
@@ -246,7 +252,12 @@ abstract class CreateFlowViewModel<S : CreateFlowState<S>, E>(
 
     private fun validated(state: S): S =
         state.withFlow(
-            state.flow.copy(fieldErrors = fieldErrors(state, includeRequired = state.flow.hasSubmitted)),
+            state.flow.copy(
+                fieldErrors = fieldErrors(
+                    state,
+                    includeRequired = state.flow.hasSubmitted
+                )
+            ),
         )
 
     private companion object {

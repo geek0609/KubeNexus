@@ -96,7 +96,11 @@ class PortForwardNotificationManager @Inject constructor(
                         Intent(Intent.ACTION_VIEW, "http://127.0.0.1:${single.localPort}".toUri()),
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                     )
-                    builder.addAction(android.R.drawable.ic_menu_view, "Open in browser", openIntent)
+                    builder.addAction(
+                        android.R.drawable.ic_menu_view,
+                        "Open in browser",
+                        openIntent
+                    )
                 }
                 builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop", stopIntent)
             }
@@ -114,7 +118,11 @@ class PortForwardNotificationManager @Inject constructor(
                         else activeSessions.joinToString { "127.0.0.1:${it.localPort}" },
                     )
                     .setStyle(inbox)
-                    .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop all", stopIntent)
+                    .addAction(
+                        android.R.drawable.ic_menu_close_clear_cancel,
+                        "Stop all",
+                        stopIntent
+                    )
             }
         }
         return builder.build()

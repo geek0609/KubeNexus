@@ -69,7 +69,8 @@ class FakeClusterRepository(
     }
 
     override suspend fun updateClusterName(id: String, newName: String): Result<Unit> {
-        clustersFlow.value = clustersFlow.value.map { if (it.id == id) it.copy(name = newName) else it }
+        clustersFlow.value =
+            clustersFlow.value.map { if (it.id == id) it.copy(name = newName) else it }
         return Result.Success(Unit)
     }
 

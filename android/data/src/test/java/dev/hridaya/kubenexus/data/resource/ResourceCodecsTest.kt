@@ -24,7 +24,11 @@ class ResourceCodecsTest {
     private fun listOf(objectFixture: String): String =
         """{"metadata":{"resourceVersion":"7"},"items":[${loadFixture(objectFixture)}]}"""
 
-    private fun assertListAndObjectAgree(codec: ResourceCodec<*, *>, listJson: String, objectJson: String) {
+    private fun assertListAndObjectAgree(
+        codec: ResourceCodec<*, *>,
+        listJson: String,
+        objectJson: String
+    ) {
         val live = codec.decodeSummaries(listJson)
         val listed = codec.decodeList(listJson)
 

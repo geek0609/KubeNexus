@@ -51,7 +51,10 @@ fun ExploreSearchInput(
                     onClick = { scope.launch { searchBarState.animateToCollapsed() } },
                     shapes = IconButtonDefaults.shapes(),
                 ) {
-                    Icon(AppIcons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close search")
+                    Icon(
+                        AppIcons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Close search"
+                    )
                 }
             } else {
                 Icon(AppIcons.Outlined.Search, contentDescription = null)
@@ -59,7 +62,10 @@ fun ExploreSearchInput(
         },
         trailingIcon = {
             if (textState.text.isNotEmpty()) {
-                IconButton(onClick = { textState.clearText() }, shapes = IconButtonDefaults.shapes()) {
+                IconButton(
+                    onClick = { textState.clearText() },
+                    shapes = IconButtonDefaults.shapes()
+                ) {
                     Icon(AppIcons.Outlined.Clear, contentDescription = "Clear search")
                 }
             }
@@ -105,7 +111,9 @@ fun ExploreSearchView(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                itemsIndexed(results, key = { _, it -> "${it.groupVersion}/${it.name}" }) { index, resource ->
+                itemsIndexed(
+                    results,
+                    key = { _, it -> "${it.groupVersion}/${it.name}" }) { index, resource ->
                     APIResourceCard(
                         shape = segmentedShape(index, results.size),
                         resource = resource,

@@ -226,7 +226,11 @@ class ResourceListViewModelTest {
     @Test
     fun `several selected namespaces show their rows together`() =
         vmTest(
-            cached = listOf(service("web", "team-a"), service("api", "team-b"), service("db", "team-c")),
+            cached = listOf(
+                service("web", "team-a"),
+                service("api", "team-b"),
+                service("db", "team-c")
+            ),
         ) { viewModel ->
             viewModel.onAction(ResourceListUiAction.SetNamespaces(setOf("team-a", "team-b")))
             advanceUntilIdle()
@@ -352,7 +356,7 @@ class ResourceListViewModelTest {
                 observeResources = ObserveResourcesUseCase(resources),
                 observeLiveIssue = ObserveLiveIssueUseCase(resources),
                 syncResources = SyncResourcesUseCase(resources),
-                    getNamespaces = GetNamespacesUseCase(namespaces),
+                getNamespaces = GetNamespacesUseCase(namespaces),
                 observeNamespaceFilter = ObserveNamespaceFilterUseCase(filter),
                 selectNamespaces = SelectNamespacesUseCase(filter),
                 setNamespacePinned = SetNamespacePinnedUseCase(filter),

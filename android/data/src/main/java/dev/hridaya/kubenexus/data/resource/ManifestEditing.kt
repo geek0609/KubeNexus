@@ -26,7 +26,14 @@ internal object ManifestEditing {
     private const val RESOURCE_VERSION = "resourceVersion"
     private const val LAST_APPLIED = "kubectl.kubernetes.io/last-applied-configuration"
     private val SERVER_FIELDS =
-        setOf("uid", "creationTimestamp", "generation", RESOURCE_VERSION, "selfLink", "managedFields")
+        setOf(
+            "uid",
+            "creationTimestamp",
+            "generation",
+            RESOURCE_VERSION,
+            "selfLink",
+            "managedFields"
+        )
 
     fun editable(objectJson: String): Result<EditableManifest> {
         val root = parse(objectJson) ?: return Result.Error(
@@ -36,7 +43,8 @@ internal object ManifestEditing {
         val annotations = (metadata[ANNOTATIONS] as? JsonObject)?.minus(LAST_APPLIED)
         val cleanMetadata = JsonObject(
             (metadata - SERVER_FIELDS - ANNOTATIONS) +
-                    (annotations?.takeIf { it.isNotEmpty() }?.let { mapOf(ANNOTATIONS to JsonObject(it)) }
+                    (annotations?.takeIf { it.isNotEmpty() }
+                        ?.let { mapOf(ANNOTATIONS to JsonObject(it)) }
                         ?: emptyMap()),
         )
         val clean = JsonObject(root - "status" - METADATA + (METADATA to cleanMetadata))
@@ -50,12 +58,17 @@ internal object ManifestEditing {
 
     /** The merge patch for [editedText], or null when it equals the original. */
     fun patch(original: EditableManifest, editedText: String): Result<String?> {
-        val before = parse(original.text) ?: return Result.Error(AppError.Unknown("Could not read the original"))
+        val before = parse(original.text)
+            ?: return Result.Error(AppError.Unknown("Could not read the original"))
         val after = try {
             K8sJson.parseToJsonElement(editedText) as? JsonObject
                 ?: return invalid("The manifest must be one JSON object")
         } catch (e: SerializationException) {
-            return invalid("The manifest is not valid JSON: ${e.message?.lineSequence()?.firstOrNull().orEmpty()}")
+            return invalid(
+                "The manifest is not valid JSON: ${
+                    e.message?.lineSequence()?.firstOrNull().orEmpty()
+                }"
+            )
         }
         val diff = diff(before, keepingHidden(before, after))
         if (diff.isEmpty()) return Result.Success(null)
@@ -102,5 +115,6 @@ internal object ManifestEditing {
             null
         }
 
-    private fun invalid(message: String): Result<String?> = Result.Error(AppError.Validation(message))
+    private fun invalid(message: String): Result<String?> =
+        Result.Error(AppError.Validation(message))
 }

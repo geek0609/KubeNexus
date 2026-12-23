@@ -68,6 +68,7 @@ private fun DrawScope.drawUsage(values: List<Double>, color: Color) {
     val stroke = 2.5.dp.toPx()
     val max = values.max().coerceAtLeast(1e-9)
     val step = size.width / (values.size - 1).coerceAtLeast(1)
+
     // Inset by the stroke, so the line is not cut at the peak or at zero.
     fun pointAt(index: Int) = Offset(
         step * index,

@@ -50,14 +50,15 @@ import dev.hridaya.kubenexus.presentation.common.outdented
 import dev.hridaya.kubenexus.presentation.common.outline
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.LocalStatusColors
-import java.time.Instant
-import java.time.format.DateTimeParseException
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.time.Instant
+import java.time.format.DateTimeParseException
 
 /** Rows a section shows before asking; a large status would otherwise be laid out all at once. */
 private const val VALUE_LINES = 10
+
 /** Blocks a level shows before asking; hundreds would otherwise be laid out at once. */
 private const val LEVEL_BLOCKS = 20
 private const val MAX_INDENTS = 2

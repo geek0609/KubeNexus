@@ -59,7 +59,6 @@ import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.appBarColors
 
 
-
 @Composable
 fun ExploreListView(
     uiState: ExploreUiState,
@@ -203,6 +202,7 @@ fun ExploreListView(
                                         uiState.activeCluster == null -> "No Active Cluster"
                                         uiState.resources.isEmpty() && uiState.errorMessage != null ->
                                             "Couldn't Load Resources"
+
                                         else -> "No Resources Found"
                                     },
                                     style = MaterialTheme.typography.headlineSmall,
@@ -213,8 +213,10 @@ fun ExploreListView(
                                     text = when {
                                         uiState.activeCluster == null ->
                                             "Connect a cluster to see its API resources."
+
                                         uiState.resources.isEmpty() && uiState.errorMessage != null ->
                                             uiState.errorMessage
+
                                         else ->
                                             "No resources in ${uiState.selectedCategory.label}"
                                     },

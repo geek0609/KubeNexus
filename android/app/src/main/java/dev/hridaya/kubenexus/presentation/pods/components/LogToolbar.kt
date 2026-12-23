@@ -49,7 +49,10 @@ internal fun LogToolbar(
         }
         IconButton(onClick = onFetch, enabled = canFetch, shapes = IconButtonDefaults.shapes()) {
             if (isFetching) {
-                AppLoadingIndicator(modifier = Modifier.size(24.dp), color = LocalContentColor.current)
+                AppLoadingIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = LocalContentColor.current
+                )
             } else {
                 Icon(AppIcons.Outlined.Description, contentDescription = "Fetch logs")
             }

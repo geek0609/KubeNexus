@@ -49,7 +49,10 @@ internal fun ReplicaStepper(
             value = value,
             onValueChange = onValueChange,
             isError = isError,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number,
+                imeAction = imeAction
+            ),
             singleLine = true,
             textStyle = MaterialTheme.typography.headlineSmallEmphasized.copy(textAlign = TextAlign.Center),
             modifier = Modifier

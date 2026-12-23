@@ -413,20 +413,21 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `usage is hidden while offline and returns on the next refresh`() = runTest(testDispatcher) {
-        fakeClusterRepository.infoResult = usageOf(1.0)
-        useClusters(activeId = "a")
-        advanceUntilIdle()
+    fun `usage is hidden while offline and returns on the next refresh`() =
+        runTest(testDispatcher) {
+            fakeClusterRepository.infoResult = usageOf(1.0)
+            useClusters(activeId = "a")
+            advanceUntilIdle()
 
-        onlineFlow.value = false
-        advanceUntilIdle()
-        assertEquals(emptyList<String>(), shownUsage())
+            onlineFlow.value = false
+            advanceUntilIdle()
+            assertEquals(emptyList<String>(), shownUsage())
 
-        onlineFlow.value = true
-        viewModel.onAction(HomeUiAction.RefreshWorkloads)
-        advanceUntilIdle()
-        assertEquals(listOf("25%"), shownUsage())
-    }
+            onlineFlow.value = true
+            viewModel.onAction(HomeUiAction.RefreshWorkloads)
+            advanceUntilIdle()
+            assertEquals(listOf("25%"), shownUsage())
+        }
 
     @Test
     fun `usage of the previous cluster never shows on the next one`() = runTest(testDispatcher) {

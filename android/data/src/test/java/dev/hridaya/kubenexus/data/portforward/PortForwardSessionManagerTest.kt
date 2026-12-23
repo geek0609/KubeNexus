@@ -219,7 +219,9 @@ class PortForwardSessionManagerTest {
             manager.stopAll("time limit")
             advanceUntilIdle()
 
-            assertEquals(listOf("pod not found", "time limit"), manager.sessions.value.map { it.message })
+            assertEquals(
+                listOf("pod not found", "time limit"),
+                manager.sessions.value.map { it.message })
 
             manager.dismiss("pf-1")
             assertEquals("pf-2", manager.sessions.value.single().handleId)
@@ -257,7 +259,16 @@ class PortForwardSessionManagerTest {
     @Test
     fun `restart reopens a service forward on the same local and pod port`() =
         runTest(testDispatcher) {
-            manager.startServiceForward("cfg", "prod", "web-svc", 3000, 80, "web-pod", 8080, "cluster-a")
+            manager.startServiceForward(
+                "cfg",
+                "prod",
+                "web-svc",
+                3000,
+                80,
+                "web-pod",
+                8080,
+                "cluster-a"
+            )
             val original = manager.sessions.value.single()
             manager.stop("pf-1")
             fakeRepository.nextHandleId = "pf-2"

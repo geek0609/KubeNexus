@@ -25,7 +25,8 @@ fun JsonElement.modify(path: JsonPath, change: (JsonElement) -> JsonElement?): J
 
         is JsonArray -> {
             val index = step.toIntOrNull()?.takeIf { it in indices } ?: return this
-            val updated = if (rest.isEmpty()) change(this[index]) else this[index].modify(rest, change)
+            val updated =
+                if (rest.isEmpty()) change(this[index]) else this[index].modify(rest, change)
             JsonArray(
                 if (updated == null) filterIndexed { i, _ -> i != index }
                 else mapIndexed { i, old -> if (i == index) updated else old },

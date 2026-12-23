@@ -122,7 +122,9 @@ fun ClusterSelectorSection(
                                 connectionStatus = connectionStatus,
                                 usage = usage,
                                 onClick = {
-                                    if (active) onShowClusterInfo(cluster) else onSelectCluster(cluster.id)
+                                    if (active) onShowClusterInfo(cluster) else onSelectCluster(
+                                        cluster.id
+                                    )
                                 },
                                 onLongClick = { menuExpanded = true },
                             )
@@ -256,7 +258,10 @@ private fun Modifier.keepWidthOnExit(leaving: Boolean): Modifier {
     return layout { measurable, constraints ->
         if (!leaving || settled[0] == 0) settled[0] = constraints.maxWidth
         val placeable = measurable.measure(Constraints.fixedWidth(settled[0]))
-        layout(constraints.constrainWidth(placeable.width), constraints.constrainHeight(placeable.height)) {
+        layout(
+            constraints.constrainWidth(placeable.width),
+            constraints.constrainHeight(placeable.height)
+        ) {
             placeable.place(0, 0)
         }
     }
@@ -278,7 +283,10 @@ private fun HeroContent(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(modifier = iconModifier) {
                 ClusterIcon(
-                    colors = TileColors(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary),
+                    colors = TileColors(
+                        MaterialTheme.colorScheme.primary,
+                        MaterialTheme.colorScheme.onPrimary
+                    ),
                     size = 64.dp,
                 )
             }

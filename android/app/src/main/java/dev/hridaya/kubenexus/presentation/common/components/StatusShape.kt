@@ -82,7 +82,12 @@ private fun BoxScope.TurningShape(shape: Shape, color: Color, turning: Boolean) 
         rememberInfiniteTransition(label = "turning_shape").animateFloat(
             initialValue = 0f,
             targetValue = 360f,
-            animationSpec = infiniteRepeatable(tween(durationMillis = 12_000, easing = LinearEasing)),
+            animationSpec = infiniteRepeatable(
+                tween(
+                    durationMillis = 12_000,
+                    easing = LinearEasing
+                )
+            ),
             label = "angle",
         )
     } else {
@@ -109,7 +114,11 @@ private val StatusTone.icon: ImageVector
 private fun StatusTone.containerColors(): TileColors {
     val scheme = MaterialTheme.colorScheme
     return when (this) {
-        StatusTone.Healthy -> TileColors(statusColors.successContainer, statusColors.onSuccessContainer)
+        StatusTone.Healthy -> TileColors(
+            statusColors.successContainer,
+            statusColors.onSuccessContainer
+        )
+
         StatusTone.Pending, StatusTone.Warning ->
             TileColors(statusColors.warningContainer, statusColors.onWarningContainer)
 

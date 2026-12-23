@@ -7,10 +7,10 @@ import dev.hridaya.kubenexus.core.security.LogSanitizer
 import dev.hridaya.kubenexus.domain.model.LogPasteProvider
 import dev.hridaya.kubenexus.domain.model.LogPasteSettings
 import dev.hridaya.kubenexus.domain.repository.LogPasteRepository
-import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
 
 /** Redacts credentials from logs and uploads them; call only once the user has agreed. */
 class UploadLogsUseCase @Inject constructor(
@@ -30,6 +30,11 @@ class UploadLogsUseCase @Inject constructor(
 
     suspend operator fun invoke(provider: LogPasteProvider, content: String): Result<String> {
         if (content.isBlank()) return Result.Error(AppError.Validation("Cannot export empty logs"))
-        return withContext(dispatcherProvider.io) { repository.upload(provider, LogSanitizer.sanitize(content)) }
+        return withContext(dispatcherProvider.io) {
+            repository.upload(
+                provider,
+                LogSanitizer.sanitize(content)
+            )
+        }
     }
 }

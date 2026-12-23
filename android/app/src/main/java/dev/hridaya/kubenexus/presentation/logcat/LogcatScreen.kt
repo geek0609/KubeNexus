@@ -58,7 +58,12 @@ fun LogcatRoute(
                 is LogcatUiEvent.ShareText -> {
                     // As a file: thousands of lines in EXTRA_TEXT can exceed the binder
                     // transaction limit and crash the share.
-                    LogExportHelper.shareAsFile(context, messenger, event.text, "kubenexus-logcat.log")
+                    LogExportHelper.shareAsFile(
+                        context,
+                        messenger,
+                        event.text,
+                        "kubenexus-logcat.log"
+                    )
                 }
 
                 is LogcatUiEvent.CopyToClipboard -> {

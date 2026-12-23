@@ -36,9 +36,9 @@ import dev.hridaya.kubenexus.ui.theme.LocalOnThemeModeChange
 import dev.hridaya.kubenexus.ui.theme.LocalThemeMode
 import dev.hridaya.kubenexus.ui.theme.applyToSystem
 import dev.hridaya.kubenexus.ui.theme.isDark
-import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {

@@ -55,7 +55,12 @@ object ResourceCatalog {
                     "One Pod on every node",
                     AppIcons.Outlined.Hub
                 ),
-                readOnly(ResourceKinds.Jobs, "Jobs", "Run Pods to completion", AppIcons.Outlined.Work),
+                readOnly(
+                    ResourceKinds.Jobs,
+                    "Jobs",
+                    "Run Pods to completion",
+                    AppIcons.Outlined.Work
+                ),
                 readOnly(
                     ResourceKinds.CronJobs,
                     "CronJobs",

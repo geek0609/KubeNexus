@@ -39,7 +39,9 @@ fun rememberSyncedTextFieldState(value: String, onValueChange: (String) -> Unit)
         }
     }
     LaunchedEffect(value) {
-        if (value != lastSeen && state.text.toString() != value) state.setTextAndPlaceCursorAtEnd(value)
+        if (value != lastSeen && state.text.toString() != value) state.setTextAndPlaceCursorAtEnd(
+            value
+        )
         lastSeen = value
     }
     return state

@@ -40,7 +40,8 @@ internal class PodTerminalController(
     fun start(clusterId: String?, preferredShell: String? = null) {
         stop()
         val cid = clusterId ?: return
-        val container = state.value.run { selectedContainer ?: podDetails?.containers?.firstOrNull()?.name }
+        val container =
+            state.value.run { selectedContainer ?: podDetails?.containers?.firstOrNull()?.name }
         if (container == null) {
             showNotice("The pod's containers haven't loaded yet.")
             return

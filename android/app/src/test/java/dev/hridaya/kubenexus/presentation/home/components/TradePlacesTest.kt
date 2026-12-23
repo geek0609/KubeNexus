@@ -17,7 +17,10 @@ class TradePlacesTest {
 
     @Test
     fun `added clusters go last and removed ones drop out`() {
-        assertEquals(listOf("a", "c", "d"), tradePlaces(listOf("a", "b", "c"), setOf("a", "c", "d"), "a"))
+        assertEquals(
+            listOf("a", "c", "d"),
+            tradePlaces(listOf("a", "b", "c"), setOf("a", "c", "d"), "a")
+        )
         assertEquals(listOf("b", "c"), tradePlaces(listOf("a", "b", "c"), setOf("b", "c"), null))
     }
 }

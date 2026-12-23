@@ -112,7 +112,10 @@ class HomeViewModel @Inject constructor(
                 .collectLatest { (clusterId, status) ->
                     if (clusterId != usageClusterId) setUsage(clusterId, emptyList())
                     when (status) {
-                        ClusterConnectionStatus.CONNECTED -> if (clusterId != null) loadUsage(clusterId)
+                        ClusterConnectionStatus.CONNECTED -> if (clusterId != null) loadUsage(
+                            clusterId
+                        )
+
                         ClusterConnectionStatus.CONNECTING -> Unit
                         else -> setUsage(clusterId, emptyList())
                     }

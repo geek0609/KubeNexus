@@ -116,7 +116,10 @@ class DataObjectEditorViewModel @AssistedInject constructor(
     private fun edit(change: (DataObjectEditorUiState) -> DataObjectEditorUiState) =
         _uiState.update { state ->
             val edited = change(state)
-            edited.copy(fieldErrors = emptyMap(), hasChanges = !isEdit || changesOf(edited).isNotEmpty())
+            edited.copy(
+                fieldErrors = emptyMap(),
+                hasChanges = !isEdit || changesOf(edited).isNotEmpty()
+            )
         }
 
     /** What saving [state] would change; empty for an object that is not being edited. */
@@ -176,7 +179,8 @@ class DataObjectEditorViewModel @AssistedInject constructor(
     private fun requestSave() {
         val state = _uiState.value
         if (state.isSaving || state.isLoading || state.loadFailed) return
-        val errors = draftOf(state).validate(reservedKeys = state.binaryEntries.map { it.key }.toSet())
+        val errors =
+            draftOf(state).validate(reservedKeys = state.binaryEntries.map { it.key }.toSet())
         if (errors.isNotEmpty()) {
             _uiState.update { it.copy(fieldErrors = errors) }
             return
@@ -189,7 +193,8 @@ class DataObjectEditorViewModel @AssistedInject constructor(
         mapOf(
             "type" to JsonPrimitive(details.type.orEmpty()),
             "data" to JsonObject(
-                details.entries.filter { it.value != null }.associate { it.key to JsonPrimitive(it.value) },
+                details.entries.filter { it.value != null }
+                    .associate { it.key to JsonPrimitive(it.value) },
             ),
         ),
     )

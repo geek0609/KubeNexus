@@ -80,7 +80,8 @@ class ResourceRepositoryImplTest {
                 """{"metadata":{"name":"$name","namespace":"web","uid":"$uid",
                     "ownerReferences":[{"uid":"$owner"}]}}"""
             bridge.getResult = Result.Success("""{"metadata":{"name":"nightly","uid":"cron"}}""")
-            bridge.listResults["jobs"] = Result.Success("""{"items":[${item("run", "job", "cron")}]}""")
+            bridge.listResults["jobs"] =
+                Result.Success("""{"items":[${item("run", "job", "cron")}]}""")
             bridge.listResults["pods"] = Result.Success(
                 """{"items":[${item("run-x", "p1", "job")},${item("stray", "p2", "else")}]}""",
             )
@@ -341,7 +342,8 @@ class ResourceRepositoryImplTest {
         collect()
         val issues = mutableListOf<String?>()
         backgroundScope.launch {
-            repository.observeLiveIssue(CLUSTER, ResourceKinds.Services, NamespaceScope.All).collect { issues += it }
+            repository.observeLiveIssue(CLUSTER, ResourceKinds.Services, NamespaceScope.All)
+                .collect { issues += it }
         }
         runCurrent()
 
@@ -443,7 +445,10 @@ class ResourceRepositoryImplTest {
             val error = (result as Result.Error).error
             assertTrue(error is AppError.Network)
             assertEquals("services denied: token: [REDACTED] rejected", error.message)
-            assertEquals(null, repository.observeLastSynced(CLUSTER, ResourceKinds.Services).first())
+            assertEquals(
+                null,
+                repository.observeLastSynced(CLUSTER, ResourceKinds.Services).first()
+            )
         }
 
     // endregion

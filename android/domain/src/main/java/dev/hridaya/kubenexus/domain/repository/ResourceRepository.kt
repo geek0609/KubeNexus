@@ -144,7 +144,10 @@ interface ResourceRepository {
     ): Result<List<K8sEventSummary>>
 
     /** The newest events of everything in [namespace]. */
-    suspend fun namespaceEvents(clusterId: String?, namespace: String): Result<List<K8sEventSummary>>
+    suspend fun namespaceEvents(
+        clusterId: String?,
+        namespace: String
+    ): Result<List<K8sEventSummary>>
 
     /**
      * The pods an object runs: those its selector picks for a Service, and otherwise those it

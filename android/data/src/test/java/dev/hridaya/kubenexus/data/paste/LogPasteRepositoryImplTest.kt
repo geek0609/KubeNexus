@@ -30,7 +30,13 @@ class LogPasteRepositoryImplTest {
             "paste.example.com:8443",
             LogPasteProvider.custom(" https://Paste.example.com:8443/ ", PasteApi.DPASTE)?.host,
         )
-        for (input in listOf("http://paste.example.com", "paste.example.com/api", "a,b.com", "host", "")) {
+        for (input in listOf(
+            "http://paste.example.com",
+            "paste.example.com/api",
+            "a,b.com",
+            "host",
+            ""
+        )) {
             assertNull(input, LogPasteProvider.custom(input, PasteApi.DPASTE))
         }
     }
@@ -73,7 +79,10 @@ class LogPasteRepositoryImplTest {
         val request = request(LogPasteProvider("paste.example.net", PasteApi.WASTEBIN))
 
         assertEquals("""{"text":"line one\nline two","expires":604800}""", request.body)
-        assertEquals("https://paste.example.net/AbC", request.linkOf("""{"path":"/AbC","owner":"token"}"""))
+        assertEquals(
+            "https://paste.example.net/AbC",
+            request.linkOf("""{"path":"/AbC","owner":"token"}""")
+        )
         assertNull(request.linkOf("""{"path":"@elsewhere.example"}"""))
     }
 

@@ -61,6 +61,11 @@ fun ConditionRow(
 @Composable
 private fun ConditionRowPreview() {
     KubeNexusTheme {
-        ConditionRow(type = "Ready", status = "False", reason = "PodCompleted", changedAtMillis = null)
+        ConditionRow(
+            type = "Ready",
+            status = "False",
+            reason = "PodCompleted",
+            changedAtMillis = null
+        )
     }
 }

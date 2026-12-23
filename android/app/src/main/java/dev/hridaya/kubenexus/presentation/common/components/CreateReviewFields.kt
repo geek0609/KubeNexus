@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 
 /** The review step shared by the create flows: an editable manifest to Apply or go back from. */
 @Composable

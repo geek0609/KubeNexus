@@ -5,5 +5,6 @@ import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import javax.inject.Inject
 
 class TestClusterConnectionUseCase @Inject constructor(private val repository: ClusterRepository) {
-    suspend fun testCluster(clusterId: String): Result<String> = repository.testClusterById(clusterId)
+    suspend fun testCluster(clusterId: String): Result<String> =
+        repository.testClusterById(clusterId)
 }

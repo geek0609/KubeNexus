@@ -172,7 +172,11 @@ fun MainScreen(
 
     CompositionLocalProvider(LocalAppMessenger provides messenger) {
         // The darker backdrop shows around pages while they move.
-        Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+        ) {
             NavDisplay(
                 backStack = backStack,
                 modifier = Modifier.fillMaxSize(),
@@ -372,5 +376,6 @@ private fun navigationBarHeight(): Dp =
     when (NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfoV2())) {
         NavigationSuiteType.ShortNavigationBarCompact,
         NavigationSuiteType.ShortNavigationBarMedium -> 64.dp
+
         else -> 0.dp
     }

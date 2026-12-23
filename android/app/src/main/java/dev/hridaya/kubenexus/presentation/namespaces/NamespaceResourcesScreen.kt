@@ -151,7 +151,11 @@ fun NamespaceResourcesScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
                 when {
-                    onEvents -> NamespaceEvents(uiState, onAction, innerPadding.calculateBottomPadding())
+                    onEvents -> NamespaceEvents(
+                        uiState,
+                        onAction,
+                        innerPadding.calculateBottomPadding()
+                    )
 
                     uiState.isLoading -> ResourceListLoading()
 
@@ -196,7 +200,8 @@ fun NamespaceResourcesScreen(
                                         subtitle = if (section.rows.size == 1) "1 object" else "${section.rows.size} objects",
                                         expanded = isOpen,
                                         onClick = {
-                                            expanded = if (isOpen) expanded - key else expanded + key
+                                            expanded =
+                                                if (isOpen) expanded - key else expanded + key
                                         },
                                         shapes = segment.shapes(),
                                         icon = section.presentation.icon,
@@ -238,7 +243,12 @@ private fun NamespaceEvents(
     val all = uiState.events?.getOrNull().orEmpty()
     val shown = if (uiState.warningsOnly) all.filter { it.isWarning } else all
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp + bottomInset),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 8.dp,
+            bottom = 32.dp + bottomInset
+        ),
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         modifier = Modifier.fillMaxSize(),
     ) {

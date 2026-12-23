@@ -40,7 +40,10 @@ class UploadLogsUseCaseTest {
 
     @Test
     fun `credentials are redacted before they leave the device`() = runTest(dispatcher) {
-        val result = useCase(LogPasteProvider.DEFAULT, "2026-08-27 connecting with password=hunter2 as Bearer abc.def")
+        val result = useCase(
+            LogPasteProvider.DEFAULT,
+            "2026-08-27 connecting with password=hunter2 as Bearer abc.def"
+        )
 
         assertEquals("https://paste.test/12345", (result as Result.Success).data)
         val sent = repository.uploaded.orEmpty()

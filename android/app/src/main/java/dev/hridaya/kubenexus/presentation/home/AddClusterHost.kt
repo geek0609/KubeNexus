@@ -20,7 +20,14 @@ fun AddClusterHost(viewModel: AddClusterViewModel) {
             isConnecting = state.isConnecting,
             onKubeconfigChanged = { onAction(AddClusterUiAction.KubeconfigInputChanged(it)) },
             onClusterNameChanged = { onAction(AddClusterUiAction.ClusterNameChanged(it)) },
-            onFileImported = { content, name -> onAction(AddClusterUiAction.FileImported(content, name)) },
+            onFileImported = { content, name ->
+                onAction(
+                    AddClusterUiAction.FileImported(
+                        content,
+                        name
+                    )
+                )
+            },
             onFileImportFailed = { onAction(AddClusterUiAction.FileImportFailed(it)) },
             onConnectAndSave = { onAction(AddClusterUiAction.Submit) },
             onDismiss = { onAction(AddClusterUiAction.Dismiss) },

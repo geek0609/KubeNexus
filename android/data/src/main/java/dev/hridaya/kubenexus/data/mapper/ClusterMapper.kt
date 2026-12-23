@@ -6,7 +6,8 @@ import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterStatus
 
 fun ClusterEntity.toDomain(encryptor: KubeconfigEncryptor): Cluster {
-    val clusterStatus = ClusterStatus.entries.find { it.name == status } ?: ClusterStatus.DISCONNECTED
+    val clusterStatus =
+        ClusterStatus.entries.find { it.name == status } ?: ClusterStatus.DISCONNECTED
 
     return Cluster(
         id = id,

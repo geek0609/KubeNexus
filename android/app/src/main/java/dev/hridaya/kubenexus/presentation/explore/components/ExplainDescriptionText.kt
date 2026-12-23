@@ -33,7 +33,12 @@ fun ExplainDescriptionText(
     }
 
     val primaryColor = MaterialTheme.colorScheme.primary
-    val urlRegex = remember { Regex("""(More info\s*:\s*)?(https?://[^\s)\]>,"']+)""", RegexOption.IGNORE_CASE) }
+    val urlRegex = remember {
+        Regex(
+            """(More info\s*:\s*)?(https?://[^\s)\]>,"']+)""",
+            RegexOption.IGNORE_CASE
+        )
+    }
 
     val annotatedString = remember(formattedText, primaryColor) {
         buildAnnotatedString {

@@ -78,7 +78,10 @@ import kotlinx.serialization.json.booleanOrNull
 
 /** What the server will not let change. They stay in the document; only their rows are left out. */
 private val FIXED_PATHS = setOf(
-    listOf("apiVersion"), listOf("kind"), listOf("metadata", "name"), listOf("metadata", "namespace"),
+    listOf("apiVersion"),
+    listOf("kind"),
+    listOf("metadata", "name"),
+    listOf("metadata", "namespace"),
 )
 
 /** Levels that are inset from their parent; deeper ones keep the width. */
@@ -135,7 +138,8 @@ fun JsonTree(
     }
 
     val top = Node(emptyList(), emptyList(), root)
-    val (sections, plain) = top.children().partition { it.value is JsonObject || it.value is JsonArray }
+    val (sections, plain) = top.children()
+        .partition { it.value is JsonObject || it.value is JsonArray }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier.fillMaxWidth()) {
         if (plain.isNotEmpty()) {
@@ -175,7 +179,10 @@ fun JsonTree(
                     is JsonArray -> JsonArray(container + added)
                     else -> container
                 }
-                if (node.path.isEmpty()) latestOnChange(new as JsonObject) else actions.set(node.path, new)
+                if (node.path.isEmpty()) latestOnChange(new as JsonObject) else actions.set(
+                    node.path,
+                    new
+                )
             },
         )
     }
@@ -311,7 +318,12 @@ private fun Section(node: Node, actions: TreeActions) {
                             // Neighbouring entries sit together as one segmented group.
                             val before = children.take(index).takeLastWhile { it.isContainer }.size
                             val after = children.drop(index + 1).takeWhile { it.isContainer }.size
-                            NestedSection(child, actions, position = before, count = before + 1 + after)
+                            NestedSection(
+                                child,
+                                actions,
+                                position = before,
+                                count = before + 1 + after
+                            )
                         } else {
                             ValueRow(child, actions)
                         }
@@ -528,8 +540,17 @@ private fun AddEntryDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onAdd(key, type.default()) }, enabled = keyError == null, shapes = ButtonDefaults.shapes()) { Text("Add") }
+            TextButton(
+                onClick = { onAdd(key, type.default()) },
+                enabled = keyError == null,
+                shapes = ButtonDefaults.shapes()
+            ) { Text("Add") }
         },
-        dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text("Cancel") } },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes()
+            ) { Text("Cancel") }
+        },
     )
 }

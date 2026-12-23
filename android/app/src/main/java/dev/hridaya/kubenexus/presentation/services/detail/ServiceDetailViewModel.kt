@@ -96,7 +96,8 @@ class ServiceDetailViewModel @AssistedInject constructor(
         podsJob?.cancel()
         podsJob = viewModelScope.launch(dispatcherProvider.main) {
             val clusterId = getActiveClusterUseCase().firstOrNull()?.id
-            val result = getRelatedPods(clusterId, ResourceKinds.Services.type, namespace, serviceName)
+            val result =
+                getRelatedPods(clusterId, ResourceKinds.Services.type, namespace, serviceName)
             _uiState.update { it.copy(pods = result) }
         }
     }
@@ -117,7 +118,8 @@ class ServiceDetailViewModel @AssistedInject constructor(
         loadJob = viewModelScope.launch(dispatcher) {
             val clusterId = getActiveClusterUseCase().firstOrNull()?.id
 
-            when (val result = describeResource(clusterId, ResourceKinds.Services, namespace, serviceName)) {
+            when (val result =
+                describeResource(clusterId, ResourceKinds.Services, namespace, serviceName)) {
                 is Result.Success -> _uiState.update { state ->
                     state.copy(
                         isLoading = false,

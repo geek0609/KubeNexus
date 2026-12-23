@@ -10,11 +10,26 @@ class StatusToneTest {
 
     @Test
     fun `a deployment warns while some replicas are ready and fails with none`() {
-        assertEquals(DeploymentHealth.Healthy, DeploymentHealth.of(desired = 3, ready = 3, available = 3))
-        assertEquals(DeploymentHealth.Degraded, DeploymentHealth.of(desired = 3, ready = 3, available = 2))
-        assertEquals(DeploymentHealth.Degraded, DeploymentHealth.of(desired = 3, ready = 1, available = 1))
-        assertEquals(DeploymentHealth.Unhealthy, DeploymentHealth.of(desired = 3, ready = 0, available = 0))
-        assertEquals(DeploymentHealth.ScaledDown, DeploymentHealth.of(desired = 0, ready = 0, available = 0))
+        assertEquals(
+            DeploymentHealth.Healthy,
+            DeploymentHealth.of(desired = 3, ready = 3, available = 3)
+        )
+        assertEquals(
+            DeploymentHealth.Degraded,
+            DeploymentHealth.of(desired = 3, ready = 3, available = 2)
+        )
+        assertEquals(
+            DeploymentHealth.Degraded,
+            DeploymentHealth.of(desired = 3, ready = 1, available = 1)
+        )
+        assertEquals(
+            DeploymentHealth.Unhealthy,
+            DeploymentHealth.of(desired = 3, ready = 0, available = 0)
+        )
+        assertEquals(
+            DeploymentHealth.ScaledDown,
+            DeploymentHealth.of(desired = 0, ready = 0, available = 0)
+        )
     }
 
     @Test
@@ -26,6 +41,12 @@ class StatusToneTest {
     }
 
     private fun tone(status: PodStatus, ready: String) = PodsPresentation.row(
-        Pod(id = "id", name = "web", namespace = "default", status = status, readyContainers = ready),
+        Pod(
+            id = "id",
+            name = "web",
+            namespace = "default",
+            status = status,
+            readyContainers = ready
+        ),
     ).status
 }

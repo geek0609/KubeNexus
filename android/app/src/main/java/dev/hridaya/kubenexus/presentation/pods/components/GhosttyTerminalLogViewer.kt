@@ -226,8 +226,14 @@ fun GhosttyTerminalLogViewer(
                     onExportFile = {
                         val snapshot = logs
                         scope.launch {
-                            val text = withContext(Dispatchers.Default) { snapshot.joinToString("\n") }
-                            LogExportHelper.shareAsFile(context, messenger, text, "${title ?: "pod"}.log")
+                            val text =
+                                withContext(Dispatchers.Default) { snapshot.joinToString("\n") }
+                            LogExportHelper.shareAsFile(
+                                context,
+                                messenger,
+                                text,
+                                "${title ?: "pod"}.log"
+                            )
                         }
                     },
                     onExportPastebin = {

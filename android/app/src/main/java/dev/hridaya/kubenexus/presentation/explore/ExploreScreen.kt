@@ -99,7 +99,9 @@ fun ExploreScreen(
     val transitionState = remember { DeferredTransitionState(page) }
     val transition = rememberDeferredTransition(transitionState)
     LaunchedEffect(gesture != null, page) {
-        if (gesture != null) transitionState.defer(ExplorePage.List) else transitionState.animateTo(page)
+        if (gesture != null) transitionState.defer(ExplorePage.List) else transitionState.animateTo(
+            page
+        )
     }
 
     val scrimColor = HorizontalSharedAxisNavigationTransitions.scrimColor
@@ -149,7 +151,7 @@ fun ExploreScreen(
                             )
                         },
                         modifier = Modifier.fillMaxSize(),
-                                    )
+                    )
 
                     ExplorePage.Detail -> detail.selectedResource?.let { resource ->
                         ExploreExplainDetailView(

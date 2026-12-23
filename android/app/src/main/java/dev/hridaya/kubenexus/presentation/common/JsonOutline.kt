@@ -193,7 +193,10 @@ fun JsonElement.summary(): String {
 
     val parts = when (this) {
         is JsonObject -> nameOf(this)?.let(::listOf) ?: keys.map(::friendlyName)
-        is JsonArray -> map { nameOf(it) ?: ((it as? JsonObject)?.values?.firstNotNullOfOrNull(::nameOf)) ?: "Item" }
+        is JsonArray -> map {
+            nameOf(it) ?: ((it as? JsonObject)?.values?.firstNotNullOfOrNull(::nameOf)) ?: "Item"
+        }
+
         is JsonPrimitive -> listOf(content)
     }
     return if (parts.isEmpty()) "Empty" else parts.joinToString(", ")

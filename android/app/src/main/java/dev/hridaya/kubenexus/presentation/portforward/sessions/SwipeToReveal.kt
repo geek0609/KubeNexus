@@ -65,7 +65,8 @@ internal fun SwipeToReveal(
         object : FlingBehavior {
             override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
                 val open = state.anchors.positionOf(RevealValue.StartOpen)
-                val velocity = settleVelocity(state.offset, open, initialVelocity, state.settledValue)
+                val velocity =
+                    settleVelocity(state.offset, open, initialVelocity, state.settledValue)
                 return with(settle) { performFling(velocity) }
             }
         }

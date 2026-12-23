@@ -269,7 +269,7 @@ fun HomeScreen(
             )
         },
 
-    ) { innerPadding ->
+        ) { innerPadding ->
         RefreshableBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = { onAction(HomeUiAction.RefreshWorkloads) },

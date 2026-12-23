@@ -33,6 +33,7 @@ class RecordingResourceBridge : FakeKubeNexusNativeBridge() {
     var watchResult: Result<Unit> = Result.Success(Unit)
 
     var listResult: Result<String> = Result.Success(EMPTY_LIST_JSON)
+
     /** Answers for particular plurals, ahead of [listResult]. */
     val listResults = mutableMapOf<String, Result<String>>()
     var getResult: Result<String> = Result.Success("{}")

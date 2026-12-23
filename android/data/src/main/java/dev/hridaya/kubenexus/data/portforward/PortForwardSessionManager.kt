@@ -1,11 +1,9 @@
 package dev.hridaya.kubenexus.data.portforward
 
-import android.util.Log
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.log.APP_LOG_TAG_PREFIX
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.di.ApplicationScope
-import dev.hridaya.kubenexus.core.security.LogSanitizer
 import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
 import dev.hridaya.kubenexus.domain.model.PortForwardTargetKind
@@ -83,7 +81,10 @@ class PortForwardSessionManager @Inject constructor(
         override fun onPortForwardReady(handleId: String, localPort: Int) {
             updateSession(handleId, recordIfUnknown = true) {
                 // Also fired when the engine reconnects a lost tunnel, ending its error state.
-                if (it.isActive) it.copy(status = PortForwardSessionStatus.READY, message = null) else it
+                if (it.isActive) it.copy(
+                    status = PortForwardSessionStatus.READY,
+                    message = null
+                ) else it
             }
         }
 

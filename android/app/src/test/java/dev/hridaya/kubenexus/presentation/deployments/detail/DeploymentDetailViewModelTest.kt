@@ -102,16 +102,18 @@ class DeploymentDetailViewModelTest {
         }
         fakeDeploymentRepository = FakeDeploymentRepository()
 
-        fakeClusterRepository.clustersFlow.value = listOf(Cluster(
-            id = "c1",
-            name = "Test Cluster",
-            serverUrl = "https://k8s.example.com",
-            contextName = "default",
-            userName = "admin",
-            namespace = "default",
-            status = ClusterStatus.CONNECTED,
-            isActive = true,
-        ))
+        fakeClusterRepository.clustersFlow.value = listOf(
+            Cluster(
+                id = "c1",
+                name = "Test Cluster",
+                serverUrl = "https://k8s.example.com",
+                contextName = "default",
+                userName = "admin",
+                namespace = "default",
+                status = ClusterStatus.CONNECTED,
+                isActive = true,
+            )
+        )
     }
 
     @After

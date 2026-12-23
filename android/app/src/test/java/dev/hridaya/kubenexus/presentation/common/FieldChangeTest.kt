@@ -47,7 +47,12 @@ class FieldChangeTest {
 
     @Test
     fun `a change never reads the same on both sides`() {
-        for ((before, after) in listOf("1" to "\"1\"", "null" to "\"None\"", "\"\"" to "\"Empty\"", "{}" to "\"Empty\"")) {
+        for ((before, after) in listOf(
+            "1" to "\"1\"",
+            "null" to "\"None\"",
+            "\"\"" to "\"Empty\"",
+            "{}" to "\"Empty\""
+        )) {
             val (old, new) = diff("""{"a":$before}""", """{"a":$after}""").single().sides()
             assertNotEquals(old, new)
         }
@@ -61,7 +66,8 @@ class FieldChangeTest {
 
     @Test
     fun `an added map keeps its keys as written`() {
-        val change = diff("""{"metadata":{}}""", """{"metadata":{"labels":{"app":"web"}}}""").single()
+        val change =
+            diff("""{"metadata":{}}""", """{"metadata":{"labels":{"app":"web"}}}""").single()
 
         assertEquals("app: web", change.sides().second)
     }

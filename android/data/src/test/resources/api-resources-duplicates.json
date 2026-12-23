@@ -4,7 +4,10 @@
     "resources": [
       {
         "name": "services",
-        "kind": "Service", "verbs": ["get"]
+        "kind": "Service",
+        "verbs": [
+          "get"
+        ]
       }
     ]
   },
@@ -13,7 +16,10 @@
     "resources": [
       {
         "name": "services",
-        "kind": "Service", "verbs": ["get"]
+        "kind": "Service",
+        "verbs": [
+          "get"
+        ]
       }
     ]
   }

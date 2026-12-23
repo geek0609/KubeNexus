@@ -49,7 +49,10 @@ fun EventCard(
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {},
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(16.dp)) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(16.dp)
+        ) {
             // The word, not only the colour, says that something is wrong.
             Text(
                 text = listOfNotNull("Warning".takeIf { event.isWarning }, event.reason)
@@ -70,7 +73,9 @@ fun EventCard(
             }
             event.message?.let { Text(text = it, style = MaterialTheme.typography.bodySmall) }
             val seen = listOfNotNull(
-                event.lastTimestampMillis?.let { DateUtils.getRelativeTimeSpanString(it).toString() },
+                event.lastTimestampMillis?.let {
+                    DateUtils.getRelativeTimeSpanString(it).toString()
+                },
                 "${event.count} times".takeIf { event.count > 1 },
             )
             if (seen.isNotEmpty()) {

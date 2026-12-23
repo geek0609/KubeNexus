@@ -56,7 +56,8 @@ fun CreateFabMenu(
         }
     } + MenuEntry("Add Cluster", AppIcons.Outlined.CloudQueue, onAddClusterClick)
 
-    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val windowHeight =
+        with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     if (MENU_ITEM_HEIGHT * items.size + MENU_RESERVED_HEIGHT > windowHeight) {
         CreateFabSheet(
             expanded = expanded,
@@ -156,7 +157,10 @@ private fun CreateFabSheet(
                             onExpandedChange(false)
                             item.onClick()
                         },
-                        shapes = ListItemDefaults.segmentedShapes(index = index, count = items.size),
+                        shapes = ListItemDefaults.segmentedShapes(
+                            index = index,
+                            count = items.size
+                        ),
                         colors = segmentedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh),
                         leadingContent = { Icon(item.icon, contentDescription = null) },
                     ) {

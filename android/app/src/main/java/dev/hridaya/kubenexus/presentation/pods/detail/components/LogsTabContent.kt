@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -44,7 +42,14 @@ fun LogsTabContent(
             logs = uiState.logs,
             firstLineNumber = uiState.firstLogLineNumber,
             pasteProvider = uiState.logPasteProvider,
-            onUploadLogs = { provider, text -> onAction(PodDetailUiAction.UploadLogs(provider, text)) },
+            onUploadLogs = { provider, text ->
+                onAction(
+                    PodDetailUiAction.UploadLogs(
+                        provider,
+                        text
+                    )
+                )
+            },
             isStreaming = uiState.isStreamingLogs,
             onClearLogs = { onAction(PodDetailUiAction.ClearLogs) },
             title = uiState.podName,

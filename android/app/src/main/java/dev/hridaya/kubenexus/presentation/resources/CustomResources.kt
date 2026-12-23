@@ -28,7 +28,8 @@ fun customResourcePresentations(apiResources: List<APIResource>): List<GenericPr
         .distinctBy { "${it.group}/${it.name}" }
         .sortedBy { it.kind.lowercase() }
         .map { resource ->
-            val gateway = GATEWAY_KINDS[resource.kind].takeIf { resource.group == GATEWAY_API_GROUP }
+            val gateway =
+                GATEWAY_KINDS[resource.kind].takeIf { resource.group == GATEWAY_API_GROUP }
             GenericPresentation(
                 kind = ResourceKinds.generic(
                     ResourceType(
