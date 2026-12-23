@@ -155,14 +155,6 @@ class GhosttyTerminalEngine(
         sendBytes(replies)
     }
 
-    fun scrollToActive() {
-        synchronized(lock) {
-            if (handle == 0L) return
-            bridge.nativeScrollToActive(handle)
-            updateSnapshotLocked()
-        }
-    }
-
     fun sendText(text: String) {
         if (text.isEmpty()) return
         val session = terminalSession ?: return
@@ -197,10 +189,6 @@ class GhosttyTerminalEngine(
         } else {
             sendText(text)
         }
-    }
-
-    fun updateSnapshot() {
-        synchronized(lock) { updateSnapshotLocked() }
     }
 
     fun destroy() {

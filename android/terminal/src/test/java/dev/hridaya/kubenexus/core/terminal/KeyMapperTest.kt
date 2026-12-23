@@ -3,7 +3,6 @@ package dev.hridaya.kubenexus.core.terminal
 import android.view.KeyEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class KeyMapperTest {
@@ -42,15 +41,5 @@ class KeyMapperTest {
         assertNotNull(shiftA)
         assertEquals(GhosttyKey.keyA, shiftA!!.key)
         assertEquals(1, shiftA.mods) // bit 0 = shift
-    }
-
-    @Test
-    fun testCharToGhosttyKey() {
-        assertEquals(GhosttyKey.keyA, 'a'.toGhosttyKey())
-        assertEquals(GhosttyKey.keyZ, 'Z'.toGhosttyKey())
-        assertEquals(GhosttyKey.digit0, '0'.toGhosttyKey())
-        assertEquals(GhosttyKey.digit9, '9'.toGhosttyKey())
-        assertEquals(GhosttyKey.space, ' '.toGhosttyKey())
-        assertNull('€'.toGhosttyKey())
     }
 }

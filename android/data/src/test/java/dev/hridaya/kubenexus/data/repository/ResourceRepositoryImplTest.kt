@@ -520,23 +520,6 @@ class ResourceRepositoryImplTest {
     }
 
     @Test
-    fun `describing a pod keeps its raw json`() = runTest(testDispatcher) {
-        givenCluster()
-        val podJson =
-            """{"metadata":{"name":"web-1","namespace":"web"},"status":{"phase":"Running"}}"""
-        bridge.getResult = Result.Success(podJson)
-
-        val details = (repository.describe(
-            CLUSTER,
-            ResourceKinds.Pods,
-            "web",
-            "web-1"
-        ) as Result.Success).data
-
-        assertEquals(podJson, details.rawDescribeText)
-    }
-
-    @Test
     fun `delete removes the object from the cluster`() = runTest(testDispatcher) {
         givenCluster()
 

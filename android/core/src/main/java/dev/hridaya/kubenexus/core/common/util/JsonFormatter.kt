@@ -39,9 +39,4 @@ object JsonFormatter {
             null
         }
     }
-
-    /**
-     * Checks if [raw] is structured JSON (object or array).
-     */
-    fun isJson(raw: String): Boolean = formatIfJson(raw) != null
 }

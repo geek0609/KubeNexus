@@ -156,14 +156,6 @@ class PodMapperTest {
     }
 
     @Test
-    fun `details carry the raw json so the ui can offer a raw view`() {
-        val raw = """{"kind":"Pod"}"""
-        val details = podList().items[0].toDetails(rawJson = raw)
-
-        assertEquals(raw, details.rawDescribeText)
-    }
-
-    @Test
     fun `namespace phase is carried through rather than assumed Active`() {
         val json = """
             {

@@ -15,8 +15,6 @@ object PodCodec :
 
     override fun toSummary(dto: PodDto): Pod = dto.toDomain()
 
-    /** The verbatim object rides along so the pod screen can show it raw. */
     override fun toDetails(objectJson: String, events: List<EventDto>): PodDetails =
-        K8sJson.decodeFromString(PodDto.serializer(), objectJson)
-            .toDetails(events = events, rawJson = objectJson)
+        K8sJson.decodeFromString(PodDto.serializer(), objectJson).toDetails(events)
 }

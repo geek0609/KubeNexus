@@ -12,14 +12,6 @@ data class TerminalSelection(
         val end = maxOf(anchorIndex, focusIndex).coerceIn(0, cellCount - 1)
         return start..end
     }
-
-    fun withStart(newStartCell: Int, updateAnchor: Boolean): TerminalSelection =
-        if (updateAnchor) copy(anchorIndex = newStartCell)
-        else copy(focusIndex = newStartCell)
-
-    fun withEnd(newEndCell: Int, updateAnchor: Boolean): TerminalSelection =
-        if (updateAnchor) copy(anchorIndex = newEndCell)
-        else copy(focusIndex = newEndCell)
 }
 
 internal fun TerminalSnapshot.isSpacerContinuation(cellIndex: Int): Boolean {

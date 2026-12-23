@@ -273,61 +273,6 @@ class ExploreViewModelTest {
         }
 
     @Test
-    fun `paged resources chunks items and loads next page on action`() =
-        runTest(testDispatcher) {
-            val manyResources = (1..65).map { i ->
-                APIResource(
-                    name = "resource-$i",
-                    singularName = "resource-$i",
-                    namespaced = true,
-                    kind = "Resource$i",
-                    groupVersion = "v1",
-                )
-            }
-            fakeExploreRepository.setResources(manyResources)
-            val testCluster = Cluster(
-                id = "c1",
-                name = "prod-cluster",
-                serverUrl = "https://127.0.0.1:6443",
-                contextName = "prod",
-                namespace = "default",
-                isActive = true,
-                status = ClusterStatus.CONNECTED,
-            )
-            fakeClusterRepository.clustersFlow.value = listOf(testCluster)
-            advanceUntilIdle()
-
-            val state1 = viewModel.uiState.value
-            assertEquals(65, state1.resources.size)
-            assertEquals(65, state1.filteredResources.size)
-            // Page size is 30 by default
-            assertEquals(30, state1.pagedResources.size)
-            assertEquals(1, state1.currentPage)
-            assertTrue(state1.hasMorePages)
-
-            // Load next page
-            viewModel.onAction(ExploreUiAction.LoadNextPage)
-            val state2 = viewModel.uiState.value
-            assertEquals(60, state2.pagedResources.size)
-            assertEquals(2, state2.currentPage)
-            assertTrue(state2.hasMorePages)
-
-            // Load third page
-            viewModel.onAction(ExploreUiAction.LoadNextPage)
-            val state3 = viewModel.uiState.value
-            assertEquals(65, state3.pagedResources.size)
-            assertEquals(3, state3.currentPage)
-            assertFalse(state3.hasMorePages)
-
-            // Filtering resets page back to 1
-            viewModel.onAction(ExploreUiAction.SelectCategory(ExploreCategory.Namespaced))
-            val state4 = viewModel.uiState.value
-            assertEquals(1, state4.currentPage)
-            assertEquals(30, state4.pagedResources.size)
-            assertTrue(state4.hasMorePages)
-        }
-
-    @Test
     fun `a refresh still running when the cluster changes does not land on the new cluster`() =
         runTest(testDispatcher) {
             val first = Cluster(

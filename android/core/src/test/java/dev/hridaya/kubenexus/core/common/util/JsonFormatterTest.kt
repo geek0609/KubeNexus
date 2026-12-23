@@ -1,10 +1,8 @@
 package dev.hridaya.kubenexus.core.common.util
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class JsonFormatterTest {
@@ -108,14 +106,5 @@ class JsonFormatterTest {
         assertNull(JsonFormatter.formatIfJson("{\"unclosed\": \"bracket\""))
         assertNull(JsonFormatter.formatIfJson("[1, 2, 3"))
         assertNull(JsonFormatter.formatIfJson("[\"unterminated]"))
-    }
-
-    @Test
-    fun `isJson returns true only for valid objects and arrays`() {
-        assertTrue(JsonFormatter.isJson("{\"a\":1}"))
-        assertTrue(JsonFormatter.isJson("[1,2]"))
-        assertFalse(JsonFormatter.isJson("plain-string"))
-        assertFalse(JsonFormatter.isJson("{bad json}"))
-        assertFalse(JsonFormatter.isJson("42"))
     }
 }

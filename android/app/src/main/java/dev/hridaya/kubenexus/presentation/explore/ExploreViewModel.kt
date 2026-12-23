@@ -117,19 +117,6 @@ class ExploreViewModel @Inject constructor(
                 }
             }
 
-            is ExploreUiAction.LoadNextPage -> {
-                _uiState.update { state ->
-                    if (!state.hasMorePages) return@update state
-                    val nextPage = state.currentPage + 1
-                    val paged = state.filteredResources.take(nextPage * state.pageSize)
-                    state.copy(
-                        currentPage = nextPage,
-                        pagedResources = paged,
-                        hasMorePages = paged.size < state.filteredResources.size,
-                    )
-                }
-            }
-
             is ExploreUiAction.Refresh -> {
                 refreshResources(_uiState.value.activeCluster?.id)
             }
@@ -211,17 +198,10 @@ class ExploreViewModel @Inject constructor(
         }
     }
 
-    private fun ExploreUiState.refiltered(): ExploreUiState {
-        val filtered = resources.filter(selectedCategory.matches)
-        val paged = filtered.take(pageSize)
-        return copy(
-            filteredResources = filtered,
-            searchResults = search(resources, searchQuery),
-            pagedResources = paged,
-            currentPage = 1,
-            hasMorePages = paged.size < filtered.size,
-        )
-    }
+    private fun ExploreUiState.refiltered(): ExploreUiState = copy(
+        filteredResources = resources.filter(selectedCategory.matches),
+        searchResults = search(resources, searchQuery),
+    )
 
     private fun loadExplain(resource: APIResource, forceRefresh: Boolean = false) {
         explainJob?.cancel()

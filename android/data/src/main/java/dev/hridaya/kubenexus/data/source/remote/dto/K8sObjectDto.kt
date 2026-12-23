@@ -46,7 +46,6 @@ data class ObjectMetaDto(
     val uid: String? = null,
     val resourceVersion: String? = null,
     val creationTimestamp: String? = null,
-    val deletionTimestamp: String? = null,
     val labels: Map<String, String> = emptyMap(),
     val annotations: Map<String, String> = emptyMap(),
     val ownerReferences: List<OwnerReferenceDto> = emptyList(),
@@ -65,7 +64,6 @@ data class ListMetaDto(
     // `continue` is a Kotlin keyword, so the property is renamed.
     @SerialName("continue")
     val continueToken: String? = null,
-    val remainingItemCount: Long? = null,
 )
 
 @Serializable
@@ -98,7 +96,6 @@ data class ContainerStateTerminatedDto(
     val exitCode: Int = 0,
     val reason: String? = null,
     val message: String? = null,
-    val finishedAt: String? = null,
 )
 
 @Serializable
@@ -127,7 +124,6 @@ data class VolumeDto(
 data class PodSpecDto(
     val nodeName: String? = null,
     val restartPolicy: String? = null,
-    val serviceAccountName: String? = null,
     val containers: List<ContainerDto> = emptyList(),
     val initContainers: List<ContainerDto> = emptyList(),
     val volumes: List<VolumeDto> = emptyList(),
@@ -150,7 +146,6 @@ data class PodStatusDto(
     val podIP: String? = null,
     val hostIP: String? = null,
     val startTime: String? = null,
-    val qosClass: String? = null,
     val conditions: List<PodConditionDto> = emptyList(),
     val containerStatuses: List<ContainerStatusDto> = emptyList(),
     val initContainerStatuses: List<ContainerStatusDto> = emptyList(),

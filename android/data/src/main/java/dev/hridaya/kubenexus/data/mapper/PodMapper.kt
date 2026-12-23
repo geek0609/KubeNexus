@@ -80,14 +80,8 @@ fun PodDto.toDomain(): Pod = Pod(
     containerNames = spec.containers.map { it.name },
 )
 
-/**
- * Builds the detail view. [rawJson] is the untouched object from the API server,
- * surfaced so the UI can offer a raw view; it was previously always null because
- * the flattened struct had already discarded everything it did not model.
- */
 fun PodDto.toDetails(
     events: List<EventDto> = emptyList(),
-    rawJson: String? = null,
     nowMillis: Long = System.currentTimeMillis(),
 ): PodDetails = PodDetails(
     name = metadata.name,
@@ -108,7 +102,6 @@ fun PodDto.toDetails(
     annotations = metadata.annotations,
     // Was a comma-separated string requiring a CSV split on this side.
     volumes = spec.volumes.map { it.name },
-    rawDescribeText = rawJson,
 )
 
 private fun ContainerDto.toDomain(statuses: List<ContainerStatusDto>): ContainerDetail {

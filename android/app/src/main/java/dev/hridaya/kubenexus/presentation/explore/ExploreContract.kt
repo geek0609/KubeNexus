@@ -21,10 +21,6 @@ data class ExploreUiState(
     val filteredResources: List<APIResource> = emptyList(),
     val searchQuery: String = "",
     val selectedCategory: ExploreCategory = ExploreCategory.All,
-    val pagedResources: List<APIResource> = emptyList(),
-    val currentPage: Int = 1,
-    val pageSize: Int = 30,
-    val hasMorePages: Boolean = false,
     /** Matches for [searchQuery] across every resource, whatever the selected category. */
     val searchResults: List<APIResource> = emptyList(),
     val isLoading: Boolean = true,
@@ -43,7 +39,6 @@ data class ExploreUiState(
 sealed interface ExploreUiAction {
     data class UpdateSearchQuery(val query: String) : ExploreUiAction
     data class SelectCategory(val category: ExploreCategory) : ExploreUiAction
-    data object LoadNextPage : ExploreUiAction
     data object Refresh : ExploreUiAction
     data class SelectResource(val resource: APIResource) : ExploreUiAction
     data object DismissExplain : ExploreUiAction

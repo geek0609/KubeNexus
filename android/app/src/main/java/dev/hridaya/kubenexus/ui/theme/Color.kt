@@ -9,7 +9,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
-import dev.hridaya.kubenexus.domain.model.ClusterStatus
 import dev.hridaya.kubenexus.domain.model.LogLevel
 
 /** A faded Play Store blue on cool, nearly neutral surfaces, with a teal accent. */
@@ -106,12 +105,6 @@ data class StatusColors(
     val warningContainer: Color,
     val onWarningContainer: Color,
 ) {
-    fun forClusterStatus(status: ClusterStatus): Color = when (status) {
-        ClusterStatus.CONNECTED -> connected
-        ClusterStatus.ERROR -> failed
-        ClusterStatus.DISCONNECTED -> disconnected
-    }
-
     fun forConnectionStatus(status: ClusterConnectionStatus): Color = when (status) {
         ClusterConnectionStatus.CONNECTED -> connected
         ClusterConnectionStatus.CONNECTING -> connecting

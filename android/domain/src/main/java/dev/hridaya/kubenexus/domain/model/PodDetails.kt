@@ -43,5 +43,4 @@ data class PodDetails(
     val labels: Map<String, String> = emptyMap(),
     val annotations: Map<String, String> = emptyMap(),
     val volumes: List<String> = emptyList(),
-    val rawDescribeText: String? = null,
 )

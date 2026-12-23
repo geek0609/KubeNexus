@@ -27,11 +27,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,7 +42,6 @@ import dev.hridaya.kubenexus.core.common.util.TimeFormatter
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.presentation.common.OnTabReselect
-import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.ChoiceToggleButton
 import dev.hridaya.kubenexus.presentation.common.components.LoadingContent
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
@@ -80,20 +76,6 @@ fun ExploreListView(
     if (shownCategory != uiState.selectedCategory) {
         shownCategory = uiState.selectedCategory
         listState.requestScrollToItem(0)
-    }
-
-    val shouldLoadMore = remember(uiState.pagedResources.size, uiState.hasMorePages) {
-        derivedStateOf {
-            val totalItems = uiState.pagedResources.size
-            val lastVisibleItem = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            uiState.hasMorePages && totalItems > 0 && lastVisibleItem >= totalItems - 4
-        }
-    }
-
-    LaunchedEffect(shouldLoadMore.value) {
-        if (shouldLoadMore.value) {
-            onAction(ExploreUiAction.LoadNextPage)
-        }
     }
 
     Scaffold(
@@ -242,31 +224,16 @@ fun ExploreListView(
                             modifier = Modifier.fillMaxSize(),
                         ) {
                             itemsIndexed(
-                                uiState.pagedResources,
+                                uiState.filteredResources,
                                 key = { _, it -> "${it.groupVersion}/${it.name}" },
                                 contentType = { _, _ -> "resource" },
                             ) { index, resource ->
                                 Box(Modifier.itemMotion()) {
                                     APIResourceCard(
-                                        shape = segmentedShape(index, uiState.pagedResources.size),
+                                        shape = segmentedShape(index, uiState.filteredResources.size),
                                         resource = resource,
                                         onClick = { onAction(ExploreUiAction.SelectResource(resource)) },
                                     )
-                                }
-                            }
-
-                            if (uiState.hasMorePages) {
-                                item(key = "loading_more_indicator") {
-                                    Box(Modifier.itemMotion()) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(vertical = 12.dp),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            AppLoadingIndicator()
-                                        }
-                                    }
                                 }
                             }
                         }
@@ -302,7 +269,6 @@ private fun ExploreListViewPreview() {
                 ),
                 resources = listOf(sampleResource),
                 filteredResources = listOf(sampleResource),
-                pagedResources = listOf(sampleResource),
             ),
             onAction = {},
             searchBar = {},
