@@ -60,9 +60,8 @@ fun APIResourceCard(
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                val scope = if (resource.namespaced) "Namespaced" else "Cluster-scoped"
                 Text(
-                    text = "${resource.groupVersion} · ${resource.kind} · $scope",
+                    text = "${resource.groupVersion} · ${resource.kind}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

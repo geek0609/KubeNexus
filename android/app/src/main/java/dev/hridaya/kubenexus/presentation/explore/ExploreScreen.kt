@@ -22,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,7 +35,6 @@ import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.components.rememberSyncedTextFieldState
 import dev.hridaya.kubenexus.presentation.common.components.roundedWhileMoving
-import dev.hridaya.kubenexus.presentation.common.share.ClipboardHelper
 import dev.hridaya.kubenexus.presentation.explore.components.ExploreExplainDetailView
 import dev.hridaya.kubenexus.presentation.explore.components.ExploreListView
 import dev.hridaya.kubenexus.presentation.explore.components.ExploreSearchInput
@@ -51,16 +49,11 @@ fun ExploreRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val messenger = LocalAppMessenger.current
-    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
                 is ExploreUiEvent.ShowMessage -> messenger.show(event.message)
-
-                is ExploreUiEvent.CopyToClipboard -> {
-                    ClipboardHelper.copy(context, event.label, event.text, sensitive = false)
-                }
             }
         }
     }
@@ -152,7 +145,7 @@ fun ExploreScreen(
                             )
                         },
                         modifier = Modifier.fillMaxSize(),
-                    )
+                                    )
 
                     ExplorePage.Detail -> detail.selectedResource?.let { resource ->
                         ExploreExplainDetailView(

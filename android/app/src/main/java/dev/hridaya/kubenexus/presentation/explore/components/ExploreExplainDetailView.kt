@@ -5,15 +5,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -23,16 +21,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.core.common.util.TimeFormatter
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.ResourceExplain
 import dev.hridaya.kubenexus.domain.model.ResourceField
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.SearchField
 import dev.hridaya.kubenexus.presentation.common.components.itemMotion
+import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
 import dev.hridaya.kubenexus.presentation.explore.ExploreUiAction
 import dev.hridaya.kubenexus.presentation.explore.ExploreUiState
-import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 @Composable
@@ -87,45 +84,19 @@ fun ExploreExplainDetailView(
                                 top = 8.dp,
                                 bottom = 16.dp,
                             ),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                             modifier = Modifier.fillMaxSize(),
                         ) {
-                            // Last Refreshed Above the Card
-                            item(key = "static/0") {
-                                Box(itemMotion()) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.End,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 4.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = AppIcons.Outlined.Schedule,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(14.dp),
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text(
-                                            text = TimeFormatter.formatLastRefreshed(explainDetails.lastUpdated),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
-
-                            // Resource Overview Card with VERSION beneath KIND
+                            // Overview
                             item(key = "static/1") {
-                                Box(itemMotion()) {
-                                    ExplainOverviewCard(explainDetails = explainDetails)
+                                Box(itemMotion().padding(bottom = 10.dp)) {
+                                    ExplainOverviewCard(resource, explainDetails)
                                 }
                             }
 
                             // Fields Header and Search
                             item(key = "static/2") {
-                                Box(itemMotion()) {
+                                Box(itemMotion().padding(bottom = 10.dp)) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -142,7 +113,7 @@ fun ExploreExplainDetailView(
 
                             // Field Search Bar
                             item(key = "static/3") {
-                                Box(itemMotion()) {
+                                Box(itemMotion().padding(bottom = 10.dp)) {
                                     SearchField(
                                         query = uiState.fieldSearchQuery,
                                         onQueryChange = { newFieldQuery ->
@@ -175,22 +146,14 @@ fun ExploreExplainDetailView(
                                     }
                                 }
                             } else {
-                                items(
+                                itemsIndexed(
                                     uiState.filteredFields,
-                                    key = { it.name },
-                                    contentType = { "field" }) { field ->
+                                    key = { _, it -> it.name },
+                                    contentType = { _, _ -> "field" }) { index, field ->
                                     Box(itemMotion()) {
                                         ResourceFieldCard(
                                             field = field,
-                                            resourceKind = resource.kind,
-                                            onCopy = {
-                                                onAction(
-                                                    ExploreUiAction.CopyText(
-                                                        "${resource.kind}.${field.name}",
-                                                        "Field"
-                                                    )
-                                                )
-                                            },
+                                            shape = segmentedShape(index, uiState.filteredFields.size),
                                         )
                                     }
                                 }

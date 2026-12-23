@@ -5,9 +5,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
@@ -18,6 +20,8 @@ import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 fun ExplainDescriptionText(
     text: String,
     modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.bodyMedium,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     if (text.isEmpty()) return
 
@@ -29,7 +33,7 @@ fun ExplainDescriptionText(
     }
 
     val primaryColor = MaterialTheme.colorScheme.primary
-    val urlRegex = remember { Regex("""https?://[^\s)\]>,"']+""") }
+    val urlRegex = remember { Regex("""(More info\s*:\s*)?(https?://[^\s)\]>,"']+)""", RegexOption.IGNORE_CASE) }
 
     val annotatedString = remember(formattedText, primaryColor) {
         buildAnnotatedString {
@@ -40,7 +44,7 @@ fun ExplainDescriptionText(
                 if (match.range.first > currentIndex) {
                     append(formattedText.substring(currentIndex, match.range.first))
                 }
-                val url = match.value
+                val url = match.groupValues[2]
                 withLink(
                     LinkAnnotation.Url(
                         url = url,
@@ -52,7 +56,8 @@ fun ExplainDescriptionText(
                         ),
                     ),
                 ) {
-                    append(url)
+                    // The address itself is long and says little.
+                    append(if (match.groupValues[1].isEmpty()) url else "More info")
                 }
                 currentIndex = match.range.last + 1
             }
@@ -65,8 +70,8 @@ fun ExplainDescriptionText(
 
     Text(
         text = annotatedString,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = style,
+        color = color,
         modifier = modifier,
     )
 }

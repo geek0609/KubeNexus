@@ -49,11 +49,9 @@ sealed interface ExploreUiAction {
     data object DismissExplain : ExploreUiAction
     data class UpdateFieldSearchQuery(val query: String) : ExploreUiAction
     data class RetryExplain(val resource: APIResource) : ExploreUiAction
-    data class CopyText(val text: String, val label: String) : ExploreUiAction
 }
 
 
 sealed interface ExploreUiEvent {
     data class ShowMessage(val message: String) : ExploreUiEvent
-    data class CopyToClipboard(val text: String, val label: String) : ExploreUiEvent
 }

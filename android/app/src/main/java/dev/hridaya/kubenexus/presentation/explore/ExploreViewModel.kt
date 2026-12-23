@@ -165,12 +165,6 @@ class ExploreViewModel @Inject constructor(
             is ExploreUiAction.RetryExplain -> {
                 loadExplain(action.resource, forceRefresh = true)
             }
-
-            is ExploreUiAction.CopyText -> {
-                viewModelScope.launch {
-                    _events.send(ExploreUiEvent.CopyToClipboard(action.text, action.label))
-                }
-            }
         }
     }
 
