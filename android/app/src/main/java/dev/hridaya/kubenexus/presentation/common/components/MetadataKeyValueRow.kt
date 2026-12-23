@@ -139,18 +139,20 @@ private fun NonJsonMetadataRow(
                 )
             }
         }
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall,
-            fontFamily = FontFamily.Monospace,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = if (isExpanded) Int.MAX_VALUE else collapsedLines,
-            overflow = TextOverflow.Ellipsis,
-            onTextLayout = { if (!isExpanded) overflows = it.hasVisualOverflow },
-            modifier = Modifier
-                .padding(start = 12.dp)
-                .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
-        )
+        if (value.isNotEmpty()) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = if (isExpanded) Int.MAX_VALUE else collapsedLines,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (!isExpanded) overflows = it.hasVisualOverflow },
+                modifier = Modifier
+                    .padding(start = 12.dp)
+                    .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+            )
+        }
     }
 }
 

@@ -23,12 +23,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.DeploymentDetails
-import dev.hridaya.kubenexus.presentation.common.components.AnnotationsCard
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.ConditionRow
 import dev.hridaya.kubenexus.presentation.common.components.Fact
 import dev.hridaya.kubenexus.presentation.common.components.FactGrid
 import dev.hridaya.kubenexus.presentation.common.components.LabelTags
+import dev.hridaya.kubenexus.presentation.common.components.MetadataEntriesCard
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedColumn
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
 import dev.hridaya.kubenexus.ui.icons.AppIcons
@@ -79,11 +79,11 @@ internal fun DeploymentDetailsSection(
                 }
 
                 if (details.labels.isNotEmpty()) {
-                    SegmentedListSection(title = "Labels") { LabelTags(details.labels) }
+                    SegmentedListSection(title = "Labels") { MetadataEntriesCard(details.labels) }
                 }
 
                 if (details.annotations.isNotEmpty()) {
-                    SegmentedListSection(title = "Annotations") { AnnotationsCard(details.annotations) }
+                    SegmentedListSection(title = "Annotations") { MetadataEntriesCard(details.annotations) }
                 }
 
                 if (details.events.isNotEmpty()) {

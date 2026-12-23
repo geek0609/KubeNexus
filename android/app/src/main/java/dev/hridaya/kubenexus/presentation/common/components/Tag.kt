@@ -39,7 +39,7 @@ internal fun Tag(
     }
 }
 
-/** Labels or selectors as wrapping `key=value` tags, shown in full. */
+/** Selectors as wrapping `key=value` tags, shown in full. */
 @Composable
 internal fun LabelTags(labels: Map<String, String>, modifier: Modifier = Modifier) {
     FlowRow(

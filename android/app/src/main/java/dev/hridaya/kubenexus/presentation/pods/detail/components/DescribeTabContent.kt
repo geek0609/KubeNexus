@@ -19,11 +19,10 @@ import dev.hridaya.kubenexus.domain.model.ContainerDetail
 import dev.hridaya.kubenexus.domain.model.PodConditionDetail
 import dev.hridaya.kubenexus.domain.model.PodDetails
 import dev.hridaya.kubenexus.domain.model.PodStatus
-import dev.hridaya.kubenexus.presentation.common.components.AnnotationsCard
 import dev.hridaya.kubenexus.presentation.common.components.ConditionRow
 import dev.hridaya.kubenexus.presentation.common.components.DeleteResourceButton
-import dev.hridaya.kubenexus.presentation.common.components.LabelTags
 import dev.hridaya.kubenexus.presentation.common.components.LoadingContent
+import dev.hridaya.kubenexus.presentation.common.components.MetadataEntriesCard
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedColumn
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
 import dev.hridaya.kubenexus.presentation.common.components.itemMotion
@@ -134,7 +133,7 @@ fun DescribeTabContent(
             if (details.labels.isNotEmpty()) {
                 item(key = "labels") {
                     SegmentedListSection(title = "Labels", modifier = Modifier.itemMotion()) {
-                        LabelTags(details.labels)
+                        MetadataEntriesCard(details.labels)
                     }
                 }
             }
@@ -142,7 +141,7 @@ fun DescribeTabContent(
             if (details.annotations.isNotEmpty()) {
                 item(key = "annotations") {
                     SegmentedListSection(title = "Annotations", modifier = Modifier.itemMotion()) {
-                        AnnotationsCard(details.annotations)
+                        MetadataEntriesCard(details.annotations)
                     }
                 }
             }

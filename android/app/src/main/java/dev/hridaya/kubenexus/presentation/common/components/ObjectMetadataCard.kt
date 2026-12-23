@@ -18,7 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-/** Labels as tags and annotations as key/value rows with collapsible JSON. */
+/** Labels and annotations as key/value rows with collapsible JSON. */
 @Composable
 internal fun ObjectMetadataCard(
     labels: Map<String, String>,
@@ -27,9 +27,9 @@ internal fun ObjectMetadataCard(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
         SectionTitle(text = "Labels")
-        if (labels.isEmpty()) NoneText() else LabelTags(labels)
+        if (labels.isEmpty()) NoneText() else MetadataEntriesCard(labels)
         SectionTitle(text = "Annotations")
-        if (annotations.isEmpty()) NoneText() else AnnotationsCard(annotations)
+        if (annotations.isEmpty()) NoneText() else MetadataEntriesCard(annotations)
     }
 }
 
@@ -47,7 +47,7 @@ private const val MAX_VISIBLE_ENTRIES = 4
 
 /** Shows the first [MAX_VISIBLE_ENTRIES], so a long set cannot push the rest of the page away. */
 @Composable
-internal fun AnnotationsCard(annotations: Map<String, String>, modifier: Modifier = Modifier) {
+internal fun MetadataEntriesCard(entries: Map<String, String>, modifier: Modifier = Modifier) {
     var showAll by rememberSaveable { mutableStateOf(false) }
     Card(
         shape = MaterialTheme.shapes.large,
@@ -58,13 +58,13 @@ internal fun AnnotationsCard(annotations: Map<String, String>, modifier: Modifie
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(16.dp),
         ) {
-            val entries = annotations.entries
-            (if (showAll) entries else entries.take(MAX_VISIBLE_ENTRIES)).forEach { (key, value) ->
+            val rows = entries.entries
+            (if (showAll) rows else rows.take(MAX_VISIBLE_ENTRIES)).forEach { (key, value) ->
                 MetadataKeyValueRow(key = key, value = value)
             }
-            if (entries.size > MAX_VISIBLE_ENTRIES) {
+            if (rows.size > MAX_VISIBLE_ENTRIES) {
                 TextButton(onClick = { showAll = !showAll }, shapes = ButtonDefaults.shapes()) {
-                    Text(if (showAll) "Show less" else "Show all ${entries.size}")
+                    Text(if (showAll) "Show less" else "Show all ${rows.size}")
                 }
             }
         }
