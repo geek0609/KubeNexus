@@ -1,5 +1,6 @@
 package dev.hridaya.kubenexus.presentation.resources
 
+import dev.hridaya.kubenexus.presentation.resources.kinds.ArgoApplicationsPresentation
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 /** Argo Rollouts, Workflows and Events serve other kinds from the same group. */
@@ -9,9 +10,9 @@ internal val ARGO_CD = KnownApi(
     ownsGroup = false,
     kinds = linkedMapOf(
         "Application" to KnownKind(
-            "Applications",
-            "Deployed and kept in sync from Git or Helm",
-            AppIcons.Outlined.Sync
+            ArgoApplicationsPresentation.title,
+            ArgoApplicationsPresentation.description,
+            ArgoApplicationsPresentation.icon
         ),
         "ApplicationSet" to KnownKind(
             "ApplicationSets",

@@ -12,7 +12,10 @@ import dev.hridaya.kubenexus.domain.create.DeploymentDraft
 import dev.hridaya.kubenexus.domain.create.PodDraft
 import dev.hridaya.kubenexus.domain.create.ServiceDraft
 import dev.hridaya.kubenexus.domain.resources.GenericKind
+import dev.hridaya.kubenexus.domain.resources.ResourceKind
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
+import dev.hridaya.kubenexus.presentation.argocd.detail.ArgoApplicationDetailRoute
+import dev.hridaya.kubenexus.presentation.argocd.detail.ArgoApplicationDetailViewModel
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.create.CreateResourceRoute
 import dev.hridaya.kubenexus.presentation.deployments.detail.DeploymentDetailRoute
@@ -51,19 +54,20 @@ private val PODS = ResourceKinds.Pods.type.key
 private val NAMESPACES = ResourceKinds.Namespaces.type.key
 private val DEPLOYMENTS = ResourceKinds.Deployments.type.key
 private val SERVICES = ResourceKinds.Services.type.key
+private val ARGO_APPLICATIONS = ResourceKinds.ArgoApplications.type.key
 
 /**
  * The presentation for [typeKey]: a built-in one, or a custom resource once the cluster has
  * reported it. Null until then, for example when a custom resource screen is restored before the
  * cluster's API resources are, so the caller shows nothing for that moment.
  */
-private fun List<GenericPresentation>.presentationOf(typeKey: String): ResourcePresentation<*>? =
+private fun List<ResourcePresentation<*>>.presentationOf(typeKey: String): ResourcePresentation<*>? =
     ResourceCatalog.find(typeKey) ?: find { it.key == typeKey }
 
 @Composable
 internal fun ResourceListDestination(
     screen: Screen.ResourceList,
-    customResources: List<GenericPresentation>,
+    customResources: List<ResourcePresentation<*>>,
     onNavigateBack: () -> Unit,
     onOpen: (Screen) -> Unit,
     modifier: Modifier = Modifier,
@@ -100,7 +104,7 @@ internal fun ResourceListDestination(
 @Composable
 internal fun ResourceDetailDestination(
     screen: Screen.ResourceDetail,
-    customResources: List<GenericPresentation>,
+    customResources: List<ResourcePresentation<*>>,
     onNavigateBack: () -> Unit,
     onOpen: (Screen) -> Unit,
     modifier: Modifier = Modifier,
@@ -173,6 +177,29 @@ internal fun ResourceDetailDestination(
             )
         }
 
+        ARGO_APPLICATIONS -> {
+            val viewModel: ArgoApplicationDetailViewModel = hiltViewModel(
+                creationCallback = { factory: ArgoApplicationDetailViewModel.Factory ->
+                    factory.create(namespace = screen.namespace, name = screen.name)
+                },
+            )
+            ArgoApplicationDetailRoute(
+                viewModel = viewModel,
+                onNavigateBack = onNavigateBack,
+                onEdit = {
+                    onOpen(
+                        Screen.EditResource(
+                            screen.typeKey,
+                            screen.namespace,
+                            screen.name,
+                            asManifest = true,
+                        )
+                    )
+                },
+                modifier = modifier,
+            )
+        }
+
         else -> {
             val presentation =
                 customResources.presentationOf(screen.typeKey) as? GenericPresentation ?: return
@@ -234,12 +261,11 @@ internal fun CreateResourceDestination(
 @Composable
 internal fun EditResourceDestination(
     screen: Screen.EditResource,
-    customResources: List<GenericPresentation>,
+    customResources: List<ResourcePresentation<*>>,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val presentation =
-        customResources.presentationOf(screen.typeKey) as? GenericPresentation ?: return
+    val presentation = customResources.presentationOf(screen.typeKey) ?: return
     if (screen.asManifest) {
         ManifestEditorDestination(
             kind = presentation.kind,
@@ -248,7 +274,7 @@ internal fun EditResourceDestination(
             onDismiss = onDismiss,
             modifier = modifier,
         )
-    } else {
+    } else if (presentation is GenericPresentation) {
         DataObjectEditorDestination(
             kind = presentation.kind,
             editNamespace = screen.namespace,
@@ -261,7 +287,7 @@ internal fun EditResourceDestination(
 
 @Composable
 private fun ManifestEditorDestination(
-    kind: GenericKind,
+    kind: ResourceKind<*, *>,
     namespace: String,
     name: String,
     onDismiss: () -> Unit,

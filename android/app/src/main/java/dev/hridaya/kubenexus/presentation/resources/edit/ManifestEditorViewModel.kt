@@ -11,8 +11,8 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.resources.EditableManifest
-import dev.hridaya.kubenexus.domain.resources.GenericKind
 import dev.hridaya.kubenexus.domain.resources.GetEditableManifestUseCase
+import dev.hridaya.kubenexus.domain.resources.ResourceKind
 import dev.hridaya.kubenexus.domain.resources.UpdateManifestUseCase
 import dev.hridaya.kubenexus.presentation.common.diffJson
 import kotlinx.coroutines.channels.Channel
@@ -34,7 +34,7 @@ import kotlinx.serialization.json.JsonObject
  */
 @HiltViewModel(assistedFactory = ManifestEditorViewModel.Factory::class)
 class ManifestEditorViewModel @AssistedInject constructor(
-    @Assisted private val kind: GenericKind,
+    @Assisted private val kind: ResourceKind<*, *>,
     @Assisted("namespace") private val namespace: String,
     @Assisted("name") private val name: String,
     activeCluster: ActiveCluster,
@@ -46,7 +46,7 @@ class ManifestEditorViewModel @AssistedInject constructor(
     @AssistedFactory
     interface Factory {
         fun create(
-            kind: GenericKind,
+            kind: ResourceKind<*, *>,
             @Assisted("namespace") namespace: String,
             @Assisted("name") name: String,
         ): ManifestEditorViewModel

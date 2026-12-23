@@ -15,6 +15,16 @@ object ResourceKinds {
         ResourceType(group = "", version = "v1", plural = "services", kind = "Service"),
     )
 
+    /** A custom resource, so only listed on clusters that serve it. */
+    val ArgoApplications = ResourceKind<ArgoApplicationSummary, ArgoApplicationDetails>(
+        ResourceType(
+            group = "argoproj.io",
+            version = "v1alpha1",
+            plural = "applications",
+            kind = "Application"
+        ),
+    )
+
     /**
      * Declares a kind shown through the generic summary and details. The data layer pairs it
      * with a generic codec.

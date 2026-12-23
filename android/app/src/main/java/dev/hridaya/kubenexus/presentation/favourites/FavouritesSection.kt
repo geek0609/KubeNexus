@@ -79,7 +79,6 @@ import dev.hridaya.kubenexus.presentation.resources.ResourceCatalog
 import dev.hridaya.kubenexus.presentation.resources.ResourceGroup
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
 import dev.hridaya.kubenexus.presentation.resources.groupsWith
-import dev.hridaya.kubenexus.presentation.resources.kinds.GenericPresentation
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import kotlinx.coroutines.launch
@@ -94,7 +93,7 @@ private const val DRAG_SCALE = 1.1f
 @Composable
 fun FavouritesSection(
     favourites: List<ResourcePresentation<*>>?,
-    customResources: List<GenericPresentation>,
+    customResources: List<ResourcePresentation<*>>,
     lastRefreshedAt: Long?,
     onOpenResources: (ResourcePresentation<*>) -> Unit,
     onAddFavourite: (ResourcePresentation<*>) -> Unit,
@@ -424,7 +423,7 @@ private fun EditTile(
 @Composable
 private fun EditFavouritesSheet(
     favourites: List<ResourcePresentation<*>>,
-    customResources: List<GenericPresentation>,
+    customResources: List<ResourcePresentation<*>>,
     onAddFavourite: (ResourcePresentation<*>) -> Unit,
     onRemoveFavourite: (ResourcePresentation<*>) -> Unit,
     onDismiss: () -> Unit,

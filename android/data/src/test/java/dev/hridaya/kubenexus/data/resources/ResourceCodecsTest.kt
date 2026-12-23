@@ -1,5 +1,6 @@
 package dev.hridaya.kubenexus.data.resources
 
+import dev.hridaya.kubenexus.data.resources.codec.ArgoApplicationCodec
 import dev.hridaya.kubenexus.data.resources.codec.DeploymentCodec
 import dev.hridaya.kubenexus.data.resources.codec.PodCodec
 import dev.hridaya.kubenexus.data.resources.codec.ServiceCodec
@@ -52,6 +53,14 @@ class ResourceCodecsTest {
             DeploymentCodec,
             listOf("deployment-detail.json"),
             loadFixture("deployment-detail.json")
+        )
+
+    @Test
+    fun `an argo cd application decodes the same from a list and from an event`() =
+        assertListAndObjectAgree(
+            ArgoApplicationCodec,
+            listOf("argo-application.json"),
+            loadFixture("argo-application.json")
         )
 
     @Test

@@ -7,6 +7,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.ElementsIntoSet
 import dagger.multibindings.IntoSet
 import dev.hridaya.kubenexus.data.resources.ResourceCodec
+import dev.hridaya.kubenexus.data.resources.codec.ArgoApplicationCodec
 import dev.hridaya.kubenexus.data.resources.codec.DeploymentCodec
 import dev.hridaya.kubenexus.data.resources.codec.GenericResourceCodec
 import dev.hridaya.kubenexus.data.resources.codec.PodCodec
@@ -33,6 +34,10 @@ internal object ResourceCodecModule {
     @Provides
     @IntoSet
     fun provideServiceCodec(): ResourceCodec<*, *> = ServiceCodec
+
+    @Provides
+    @IntoSet
+    fun provideArgoApplicationCodec(): ResourceCodec<*, *> = ArgoApplicationCodec
 
     /** Kinds that need no models of their own: one line each. */
     @Provides

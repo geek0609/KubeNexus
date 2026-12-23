@@ -1,0 +1,36 @@
+{
+  "apiVersion": "argoproj.io/v1alpha1",
+  "kind": "Application",
+  "metadata": {
+    "name": "guestbook",
+    "namespace": "argocd",
+    "resourceVersion": "4242",
+    "creationTimestamp": "2024-05-01T10:00:00Z",
+    "labels": {"team": "web"}
+  },
+  "spec": {
+    "project": "default",
+    "source": {
+      "repoURL": "https://github.com/argoproj/argocd-example-apps",
+      "path": "guestbook",
+      "targetRevision": "main"
+    },
+    "destination": {"server": "https://kubernetes.default.svc", "namespace": "guestbook"},
+    "syncPolicy": {
+      "automated": {"prune": true},
+      "syncOptions": ["CreateNamespace=true"],
+      "retry": {"limit": 5, "backoff": {"duration": "5s", "factor": 2, "maxDuration": "3m"}}
+    }
+  },
+  "status": {
+    "health": {"status": "Degraded", "message": "Deployment is unavailable"},
+    "sync": {"status": "OutOfSync", "revision": "53e28ff20cc530b9ada2173fbbd64d48338583ba"},
+    "operationState": {
+      "operation": {"sync": {"revision": "53e28ff20cc530b9ada2173fbbd64d48338583ba"}},
+      "phase": "Succeeded",
+      "message": "successfully synced (all tasks run)",
+      "startedAt": "2024-05-01T10:01:00Z",
+      "finishedAt": "2024-05-01T10:02:00Z"
+    }
+  }
+}

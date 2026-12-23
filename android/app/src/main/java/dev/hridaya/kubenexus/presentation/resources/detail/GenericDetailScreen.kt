@@ -105,8 +105,9 @@ fun GenericDetailScreen(
     }
 }
 
+/** What any object shows, below what is [related] to it. */
 @Composable
-private fun GenericDetailContent(
+internal fun GenericDetailContent(
     details: GenericObjectDetails,
     bottomInset: Dp,
     related: @Composable () -> Unit,
