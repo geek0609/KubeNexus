@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -104,6 +105,26 @@ class ClusterRepositoryImplTest {
         assertFalse(persistedEntity.rawKubeconfig.contains("secret-token-12345"))
         assertEquals(sampleKubeconfig, encryptor.decrypt(persistedEntity.rawKubeconfig))
     }
+
+    @Test
+    fun `connectionUrl follows the current context, to its proxy if it has one`() =
+        runTest(testDispatcher) {
+            val kubeconfig = """
+                clusters:
+                - {name: home, cluster: {server: "https://192.168.1.10:6443"}}
+                - {name: cloud, cluster: {server: "https://k8s.example.com"}}
+                - {name: tunnel, cluster: {server: "https://10.0.0.1", proxy-url: "socks5://localhost:1080"}}
+                contexts:
+                - {name: home, context: {cluster: home}}
+                - {name: cloud, context: {cluster: cloud}}
+                - {name: tunnel, context: {cluster: tunnel}}
+                current-context:
+            """.trimIndent()
+
+            assertEquals("https://k8s.example.com", repository.connectionUrl("$kubeconfig cloud"))
+            assertEquals("socks5://localhost:1080", repository.connectionUrl("$kubeconfig tunnel"))
+            assertNull(repository.connectionUrl("not a kubeconfig"))
+        }
 
     @Test
     fun `adding an active cluster leaves it the only active one, and an inactive one changes nothing`() =

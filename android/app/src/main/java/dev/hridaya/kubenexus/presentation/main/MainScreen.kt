@@ -51,6 +51,7 @@ import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.components.AppSnackbarHost
 import dev.hridaya.kubenexus.presentation.common.components.LoadingContent
 import dev.hridaya.kubenexus.presentation.common.components.roundedWhileMoving
+import dev.hridaya.kubenexus.presentation.common.rememberLocalNetworkPermissionRequest
 import dev.hridaya.kubenexus.presentation.home.AddClusterHost
 import dev.hridaya.kubenexus.presentation.home.AddClusterUiAction
 import dev.hridaya.kubenexus.presentation.home.AddClusterViewModel
@@ -121,6 +122,17 @@ fun MainScreen(
     LaunchedEffect(homeViewModel.effects) { homeViewModel.effects.collect(handleEffect) }
     LaunchedEffect(addClusterViewModel.effects) { addClusterViewModel.effects.collect(handleEffect) }
     val openAddCluster = { addClusterViewModel.onAction(AddClusterUiAction.Open) }
+
+    val askForLocalNetwork = rememberLocalNetworkPermissionRequest { allowed ->
+        if (allowed) homeViewModel.onAction(HomeUiAction.RefreshWorkloads)
+    }
+    // Once per launch: rotating restarts the effect, and Android makes a second refusal final.
+    var askedForLocalNetwork by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(clustersLoaded) {
+        if (!clustersLoaded || askedForLocalNetwork) return@LaunchedEffect
+        askedForLocalNetwork = true
+        askForLocalNetwork(homeViewModel.uiState.value.clusters.joinToString { it.serverUrl })
+    }
 
     val openScreen: (Screen) -> Unit = { backStack.add(it) }
 

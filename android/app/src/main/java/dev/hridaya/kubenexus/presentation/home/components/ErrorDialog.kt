@@ -21,16 +21,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.hridaya.kubenexus.presentation.common.needsLocalNetworkPermission
 import dev.hridaya.kubenexus.presentation.common.share.ClipboardHelper
 import dev.hridaya.kubenexus.presentation.home.ErrorDialogData
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
+
+private const val LOCAL_NETWORK_HINT =
+    "If this cluster is on your local network, turn on Nearby devices in KubeNexus's app permissions."
 
 @Suppress("DEPRECATION")
 @Composable
@@ -42,6 +48,10 @@ fun ErrorDialog(
     val context = LocalContext.current
     val verticalScrollState = rememberScrollState()
     val horizontalScrollState = rememberScrollState()
+    // The trace names the server that could not be reached.
+    val localNetworkDenied by produceState(initialValue = false, data) {
+        value = context.needsLocalNetworkPermission(data.rawErrorTrace)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -64,7 +74,11 @@ fun ErrorDialog(
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = data.errorMessage,
+                    text = if (localNetworkDenied) {
+                        "${data.errorMessage} $LOCAL_NETWORK_HINT"
+                    } else {
+                        data.errorMessage
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

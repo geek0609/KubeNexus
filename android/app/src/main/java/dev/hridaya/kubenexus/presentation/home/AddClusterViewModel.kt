@@ -65,6 +65,8 @@ class AddClusterViewModel @Inject constructor(
         }
     }
 
+    suspend fun connectionUrl() = addClusterUseCase.connectionUrl(_uiState.value.kubeconfigInput)
+
     private fun submit() {
         val input = _uiState.value.kubeconfigInput.trim()
         if (input.isBlank()) {

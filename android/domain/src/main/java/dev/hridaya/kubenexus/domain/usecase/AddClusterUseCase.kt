@@ -15,4 +15,7 @@ class AddClusterUseCase @Inject constructor(private val repository: ClusterRepos
         customName = customName,
         setAsActive = setAsActive,
     )
+
+    suspend fun connectionUrl(kubeconfigRaw: String): String? =
+        repository.connectionUrl(kubeconfigRaw)
 }
