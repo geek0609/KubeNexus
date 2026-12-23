@@ -84,6 +84,42 @@ class KubeNexusDatabaseMigrationTest {
         db.close()
     }
 
+    @Test
+    fun `version 9 migrates to 10 keeping each cluster's credentials and which one is active`() {
+        helper.createDatabase(DB, 9).use { db ->
+            db.execSQL(
+                "INSERT INTO clusters (id, name, serverUrl, rawKubeconfig, contextName, userName, namespace, " +
+                        "isActive, createdAt, lastConnectedAt, status) VALUES " +
+                        "('c1', 'prod', 'https://prod:6443', 'enc:v1:abc', 'prod', 'admin', 'web', 1, 7, 8, 'CONNECTED'), " +
+                        "('c2', 'dev', 'https://dev:6443', 'enc:v1:def', 'dev', 'me', 'default', 0, 9, NULL, 'ERROR')",
+            )
+        }
+
+        val db = helper.runMigrationsAndValidate(DB, 10, true)
+
+        db.query("SELECT * FROM clusters ORDER BY id").use { cursor ->
+            val rows = buildList {
+                while (cursor.moveToNext()) add(cursor.columnNames.associateWith { cursor.getString(cursor.getColumnIndexOrThrow(it)) })
+            }
+            assertEquals(
+                listOf(
+                    mapOf(
+                        "id" to "c1", "name" to "prod", "serverUrl" to "https://prod:6443",
+                        "rawKubeconfig" to "enc:v1:abc", "contextName" to "prod", "userName" to "admin",
+                        "namespace" to "web", "isActive" to "1", "createdAt" to "7",
+                    ),
+                    mapOf(
+                        "id" to "c2", "name" to "dev", "serverUrl" to "https://dev:6443",
+                        "rawKubeconfig" to "enc:v1:def", "contextName" to "dev", "userName" to "me",
+                        "namespace" to "default", "isActive" to "0", "createdAt" to "9",
+                    ),
+                ),
+                rows,
+            )
+        }
+        db.close()
+    }
+
     private companion object {
         const val DB = "migration-test.db"
     }

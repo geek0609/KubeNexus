@@ -1,11 +1,5 @@
 package dev.hridaya.kubenexus.domain.model
 
-enum class ClusterStatus {
-    CONNECTED,
-    DISCONNECTED,
-    ERROR,
-}
-
 data class Cluster(
     val id: String,
     val name: String,
@@ -14,9 +8,6 @@ data class Cluster(
     val userName: String = "",
     val namespace: String = "default",
     val isActive: Boolean = false,
-    val createdAt: Long = System.currentTimeMillis(),
-    val lastConnectedAt: Long? = null,
-    val status: ClusterStatus = ClusterStatus.DISCONNECTED,
     /**
      * The stored credentials exist but can no longer be decrypted on this device, e.g. the
      * Keystore key was lost. The cluster has to be added again.

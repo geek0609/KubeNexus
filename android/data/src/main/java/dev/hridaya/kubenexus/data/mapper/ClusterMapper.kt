@@ -4,12 +4,8 @@ import dev.hridaya.kubenexus.core.security.KubeconfigEncryptor
 import dev.hridaya.kubenexus.data.kubeconfig.KubeconfigParser
 import dev.hridaya.kubenexus.data.source.local.entity.ClusterEntity
 import dev.hridaya.kubenexus.domain.model.Cluster
-import dev.hridaya.kubenexus.domain.model.ClusterStatus
 
 fun ClusterEntity.toDomain(encryptor: KubeconfigEncryptor): Cluster {
-    val clusterStatus =
-        ClusterStatus.entries.find { it.name == status } ?: ClusterStatus.DISCONNECTED
-
     val kubeconfig = encryptor.decryptOrEmpty(rawKubeconfig)
 
     return Cluster(
@@ -22,9 +18,6 @@ fun ClusterEntity.toDomain(encryptor: KubeconfigEncryptor): Cluster {
         userName = userName,
         namespace = namespace,
         isActive = isActive,
-        createdAt = createdAt,
-        lastConnectedAt = lastConnectedAt,
-        status = clusterStatus,
     )
 }
 
@@ -37,7 +30,8 @@ private fun skipsTlsVerify(kubeconfig: String): Boolean =
 /** The kubeconfig is not part of the domain model, so it is passed in to be stored encrypted. */
 fun Cluster.toEntity(
     rawKubeconfig: String,
-    encryptor: KubeconfigEncryptor
+    encryptor: KubeconfigEncryptor,
+    createdAt: Long,
 ): ClusterEntity {
     return ClusterEntity(
         id = id,
@@ -49,7 +43,5 @@ fun Cluster.toEntity(
         namespace = namespace,
         isActive = isActive,
         createdAt = createdAt,
-        lastConnectedAt = lastConnectedAt,
-        status = status.name,
     )
 }

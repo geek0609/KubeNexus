@@ -6,7 +6,6 @@ import dev.hridaya.kubenexus.core.security.KubeconfigEncryptor
 import dev.hridaya.kubenexus.core.security.NoOpKubeconfigEncryptor
 import dev.hridaya.kubenexus.data.source.local.entity.ClusterEntity
 import dev.hridaya.kubenexus.domain.model.Cluster
-import dev.hridaya.kubenexus.domain.model.ClusterStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -26,8 +25,6 @@ class ClusterMapperTest {
             namespace = "default",
             isActive = true,
             createdAt = 1000L,
-            lastConnectedAt = 2000L,
-            status = "CONNECTED",
         )
 
         val domain = entity.toDomain(NoOpKubeconfigEncryptor)
@@ -36,7 +33,6 @@ class ClusterMapperTest {
         assertEquals("Production", domain.name)
         assertEquals("https://k8s.example.com:6443", domain.serverUrl)
         assertEquals(true, domain.isActive)
-        assertEquals(ClusterStatus.CONNECTED, domain.status)
         assertFalse(domain.credentialsUnavailable)
     }
 
@@ -50,17 +46,14 @@ class ClusterMapperTest {
             userName = "developer",
             namespace = "kube-system",
             isActive = false,
-            createdAt = 3000L,
-            lastConnectedAt = null,
-            status = ClusterStatus.DISCONNECTED,
         )
 
-        val entity = domain.toEntity("apiVersion: v1...", NoOpKubeconfigEncryptor)
+        val entity = domain.toEntity("apiVersion: v1...", NoOpKubeconfigEncryptor, createdAt = 3000L)
 
         assertEquals("c-2", entity.id)
         assertEquals("Staging", entity.name)
         assertEquals(false, entity.isActive)
-        assertEquals("DISCONNECTED", entity.status)
+        assertEquals(3000L, entity.createdAt)
         assertEquals("apiVersion: v1...", entity.rawKubeconfig)
     }
 
@@ -77,7 +70,7 @@ class ClusterMapperTest {
             contextName = "secure-ctx",
         )
 
-        val entity = domain.toEntity(plainKubeconfig, encryptor)
+        val entity = domain.toEntity(plainKubeconfig, encryptor, createdAt = 0L)
         assertTrue(entity.rawKubeconfig.startsWith("enc:v1:"))
         assertEquals(plainKubeconfig, encryptor.decrypt(entity.rawKubeconfig))
 
@@ -94,6 +87,7 @@ class ClusterMapperTest {
                 clusters: [{name: c, cluster: {server: "https://c:6443", insecure-skip-tls-verify: $value}}]
                 """.trimIndent(),
                 NoOpKubeconfigEncryptor,
+                createdAt = 0L,
             )
             .toDomain(NoOpKubeconfigEncryptor)
             .skipsTlsVerify
@@ -122,8 +116,6 @@ class ClusterMapperTest {
             namespace = "default",
             isActive = true,
             createdAt = 0L,
-            lastConnectedAt = null,
-            status = "CONNECTED",
         )
 
         val cluster = entity.toDomain(unreadable)

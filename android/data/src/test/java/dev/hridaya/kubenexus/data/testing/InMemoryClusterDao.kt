@@ -23,8 +23,6 @@ class InMemoryClusterDao : ClusterDao() {
             namespace = "default",
             isActive = true,
             createdAt = 1000L,
-            lastConnectedAt = null,
-            status = "CONNECTED",
         )
     }
 
@@ -68,14 +66,5 @@ class InMemoryClusterDao : ClusterDao() {
 
     override suspend fun updateClusterName(id: String, name: String) {
         clusters.value[id]?.let { clusters.value += id to it.copy(name = name) }
-    }
-
-    override suspend fun updateStatus(id: String, status: String, lastConnectedAt: Long?) {
-        clusters.value[id]?.let {
-            clusters.value += id to it.copy(
-                status = status,
-                lastConnectedAt = lastConnectedAt
-            )
-        }
     }
 }

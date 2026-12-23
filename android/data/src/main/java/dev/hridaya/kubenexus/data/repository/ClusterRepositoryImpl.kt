@@ -15,7 +15,6 @@ import dev.hridaya.kubenexus.data.source.remote.dto.buildClusterInfo
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
 import dev.hridaya.kubenexus.domain.model.ClusterInfo
-import dev.hridaya.kubenexus.domain.model.ClusterStatus
 import dev.hridaya.kubenexus.domain.model.resource.ResourceType
 import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import kotlinx.coroutines.CancellationException
@@ -63,20 +62,18 @@ class ClusterRepositoryImpl @Inject constructor(
             userName = parsed.userName,
             namespace = parsed.namespace,
             isActive = setAsActive,
-            createdAt = System.currentTimeMillis(),
-            lastConnectedAt = System.currentTimeMillis(),
-            status = ClusterStatus.CONNECTED,
             skipsTlsVerify = parsed.insecureSkipTlsVerify,
         )
 
-        clusterDao.addCluster(newCluster.toEntity(parsed.rawKubeconfig, encryptor))
+        clusterDao.addCluster(
+            newCluster.toEntity(parsed.rawKubeconfig, encryptor, System.currentTimeMillis()),
+        )
 
         Result.Success(newCluster)
     }
 
     override suspend fun setActiveCluster(id: String): Result<Unit> = guarded(
-        toError = unknown("Failed to switch active cluster."),
-        onError = { clusterDao.updateStatus(id, ClusterStatus.ERROR.name, null) },
+        unknown("Failed to switch active cluster."),
     ) {
         val clusterEntity = clusterDao.getClusterById(id)
             ?: return@guarded Result.Error(AppError.Unknown("Cluster with ID '$id' not found."))
@@ -92,7 +89,6 @@ class ClusterRepositoryImpl @Inject constructor(
         }
 
         clusterDao.setActiveCluster(id)
-        clusterDao.updateStatus(id, ClusterStatus.CONNECTED.name, System.currentTimeMillis())
 
         Result.Success(Unit)
     }
@@ -116,16 +112,13 @@ class ClusterRepositoryImpl @Inject constructor(
     }
 
     override suspend fun testClusterById(id: String): Result<String> = guarded(
-        toError = unknown("Connection test failed."),
-        onError = { clusterDao.updateStatus(id, ClusterStatus.ERROR.name, null) },
+        unknown("Connection test failed."),
     ) {
         val clusterEntity = clusterDao.getClusterById(id)
             ?: return@guarded Result.Error(AppError.Unknown("Cluster with ID '$id' not found."))
         val decryptedKubeconfig = encryptor.decryptOrEmpty(clusterEntity.rawKubeconfig)
         val parsed = KubeconfigParser.parse(decryptedKubeconfig, clusterEntity.name)
-        val info = connectionTester.testConnection(parsed)
-        clusterDao.updateStatus(id, ClusterStatus.CONNECTED.name, System.currentTimeMillis())
-        Result.Success(info)
+        Result.Success(connectionTester.testConnection(parsed))
     }
 
     override suspend fun checkClusterHealth(id: String): Result<ClusterHealth> =
@@ -175,26 +168,19 @@ class ClusterRepositoryImpl @Inject constructor(
 
     /**
      * Runs [block] on the IO dispatcher. Any failure other than cancellation becomes a
-     * [Result.Error] built by [toError] from the sanitized message, after [onError] runs.
+     * [Result.Error] built by [toError] from the sanitized message.
      */
     private suspend inline fun <T> guarded(
         crossinline toError: (message: String, cause: Throwable) -> AppError,
-        crossinline onError: suspend () -> Unit,
         crossinline block: suspend () -> Result<T>,
     ): Result<T> = withContext(dispatcherProvider.io) {
         try {
             block()
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
-            onError()
             Result.Error(toError(LogSanitizer.sanitize(t.message), t))
         }
     }
-
-    private suspend inline fun <T> guarded(
-        crossinline toError: (message: String, cause: Throwable) -> AppError,
-        crossinline block: suspend () -> Result<T>,
-    ): Result<T> = guarded(toError, onError = {}, block = block)
 
     private fun unknown(fallback: String): (String, Throwable) -> AppError =
         { message, cause -> AppError.Unknown(message.ifEmpty { fallback }, cause) }

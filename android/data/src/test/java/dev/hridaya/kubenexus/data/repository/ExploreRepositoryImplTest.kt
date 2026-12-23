@@ -88,8 +88,6 @@ class ExploreRepositoryImplTest {
                     namespace = "default",
                     isActive = true,
                     createdAt = 1000L,
-                    lastConnectedAt = 1000L,
-                    status = "Connected",
                 ),
             )
 
@@ -153,8 +151,6 @@ class ExploreRepositoryImplTest {
                     namespace = "default",
                     isActive = true,
                     createdAt = 1000L,
-                    lastConnectedAt = 1000L,
-                    status = "Connected",
                 ),
             )
 
@@ -363,13 +359,6 @@ class ExploreRepositoryImplTest {
             }
             notifyChanges()
         }
-
-        override suspend fun updateStatus(id: String, status: String, lastConnectedAt: Long?) {
-            storage[id]?.let {
-                storage[id] = it.copy(status = status, lastConnectedAt = lastConnectedAt)
-            }
-            notifyChanges()
-        }
     }
 
     @Test
@@ -387,8 +376,6 @@ class ExploreRepositoryImplTest {
                     namespace = "default",
                     isActive = true,
                     createdAt = 1000L,
-                    lastConnectedAt = 1000L,
-                    status = "Connected",
                 ),
             )
 
@@ -505,8 +492,6 @@ class ExploreRepositoryImplTest {
                 namespace = "default",
                 isActive = true,
                 createdAt = 1000L,
-                lastConnectedAt = 1000L,
-                status = "Connected",
             ),
         )
     }

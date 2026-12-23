@@ -146,8 +146,6 @@ class ClusterRepositoryImplTest {
                     namespace = "default",
                     isActive = true,
                     createdAt = 1000L,
-                    lastConnectedAt = null,
-                    status = "CONNECTED",
                 ),
             )
 
@@ -170,8 +168,6 @@ class ClusterRepositoryImplTest {
                 namespace = "default",
                 isActive = true,
                 createdAt = 1000L,
-                lastConnectedAt = null,
-                status = "CONNECTED",
             )
             val legacy2 = ClusterEntity(
                 id = "c-legacy-2",
@@ -183,8 +179,6 @@ class ClusterRepositoryImplTest {
                 namespace = "kube-system",
                 isActive = false,
                 createdAt = 2000L,
-                lastConnectedAt = null,
-                status = "DISCONNECTED",
             )
             fakeDao.insertCluster(legacy1)
             fakeDao.insertCluster(legacy2)
@@ -301,13 +295,6 @@ class ClusterRepositoryImplTest {
         override suspend fun updateClusterName(id: String, name: String) {
             storage[id]?.let {
                 storage[id] = it.copy(name = name)
-            }
-            notifyChanges()
-        }
-
-        override suspend fun updateStatus(id: String, status: String, lastConnectedAt: Long?) {
-            storage[id]?.let {
-                storage[id] = it.copy(status = status, lastConnectedAt = lastConnectedAt)
             }
             notifyChanges()
         }

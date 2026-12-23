@@ -15,6 +15,4 @@ data class ClusterEntity(
     val namespace: String,
     val isActive: Boolean,
     val createdAt: Long,
-    val lastConnectedAt: Long?,
-    val status: String,
 )

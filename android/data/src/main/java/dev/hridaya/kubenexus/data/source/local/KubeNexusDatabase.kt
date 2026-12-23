@@ -1,9 +1,12 @@
 package dev.hridaya.kubenexus.data.source.local
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
+import androidx.room.DeleteColumn
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.AutoMigrationSpec
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import dev.hridaya.kubenexus.data.source.local.dao.APIResourceDao
@@ -27,11 +30,13 @@ import dev.hridaya.kubenexus.data.source.local.entity.SyncMetadataEntity
         ExplainedResourceEntity::class,
         OpenApiSchemaEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
     // AutoMigration(5, 6) is not possible: schema JSON was never exported for
     // v5. From here on, exported schemas let future bumps declare auto-migrations.
-    autoMigrations = [],
+    autoMigrations = [
+        AutoMigration(from = 9, to = 10, spec = KubeNexusDatabase.DropClusterStatus::class),
+    ],
 )
 abstract class KubeNexusDatabase : RoomDatabase() {
 
@@ -40,6 +45,11 @@ abstract class KubeNexusDatabase : RoomDatabase() {
     abstract fun apiResourceDao(): APIResourceDao
     abstract fun explainedResourceDao(): ExplainedResourceDao
     abstract fun openApiSchemaDao(): OpenApiSchemaDao
+
+    /** The connection status is only known live, so the stored copy was never read. */
+    @DeleteColumn(tableName = "clusters", columnName = "status")
+    @DeleteColumn(tableName = "clusters", columnName = "lastConnectedAt")
+    class DropClusterStatus : AutoMigrationSpec
 
     companion object {
         const val DATABASE_NAME = "kubenexus.db"

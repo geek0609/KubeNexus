@@ -5,7 +5,6 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.Cluster
-import dev.hridaya.kubenexus.domain.model.ClusterStatus
 import dev.hridaya.kubenexus.domain.model.DeploymentDetails
 import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.PodStatus
@@ -98,7 +97,6 @@ class DeploymentDetailViewModelTest {
                 contextName = "default",
                 userName = "admin",
                 namespace = "default",
-                status = ClusterStatus.CONNECTED,
                 isActive = true,
             )
         )

@@ -4,7 +4,6 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.APIResource
 import dev.hridaya.kubenexus.domain.model.Cluster
-import dev.hridaya.kubenexus.domain.model.ClusterStatus
 import dev.hridaya.kubenexus.domain.model.ResourceExplain
 import dev.hridaya.kubenexus.domain.model.ResourceField
 import dev.hridaya.kubenexus.domain.repository.ExploreRepository
@@ -69,7 +68,6 @@ class ExploreViewModelTest {
             contextName = "prod",
             namespace = "default",
             isActive = true,
-            status = ClusterStatus.CONNECTED,
         )
         fakeClusterRepository.clustersFlow.value = listOf(testCluster)
         advanceUntilIdle()
@@ -168,7 +166,6 @@ class ExploreViewModelTest {
                 contextName = "prod",
                 namespace = "default",
                 isActive = true,
-                status = ClusterStatus.CONNECTED,
             )
             fakeExploreRepository.setResources(emptyList())
             fakeClusterRepository.clustersFlow.value = listOf(testCluster)
@@ -212,7 +209,6 @@ class ExploreViewModelTest {
                 contextName = "prod",
                 namespace = "default",
                 isActive = true,
-                status = ClusterStatus.CONNECTED,
             )
             fakeClusterRepository.clustersFlow.value = listOf(testCluster)
             advanceUntilIdle()
@@ -232,7 +228,6 @@ class ExploreViewModelTest {
                 contextName = "prod",
                 namespace = "default",
                 isActive = true,
-                status = ClusterStatus.CONNECTED,
             )
             fakeClusterRepository.clustersFlow.value = listOf(testCluster)
             advanceUntilIdle()

@@ -4,7 +4,6 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
 import dev.hridaya.kubenexus.domain.model.ClusterInfo
-import dev.hridaya.kubenexus.domain.model.ClusterStatus
 import dev.hridaya.kubenexus.domain.repository.ClusterRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -61,7 +60,6 @@ class FakeClusterRepository(
             serverUrl = "https://127.0.0.1:6443",
             contextName = "test-cluster",
             isActive = setAsActive,
-            status = ClusterStatus.CONNECTED,
         )
         clustersFlow.value =
             clustersFlow.value.map { if (setAsActive) it.copy(isActive = false) else it } + cluster
@@ -108,7 +106,6 @@ class FakeClusterRepository(
             serverUrl = "https://127.0.0.1:6443",
             contextName = "prod",
             isActive = true,
-            status = ClusterStatus.CONNECTED,
         )
     }
 }

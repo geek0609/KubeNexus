@@ -5,7 +5,6 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.Cluster
-import dev.hridaya.kubenexus.domain.model.ClusterStatus
 import dev.hridaya.kubenexus.domain.model.K8sEventSummary
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
@@ -94,7 +93,6 @@ class ServiceDetailViewModelTest {
                 contextName = "default",
                 userName = "admin",
                 namespace = "default",
-                status = ClusterStatus.CONNECTED,
                 isActive = true,
             )
         )
