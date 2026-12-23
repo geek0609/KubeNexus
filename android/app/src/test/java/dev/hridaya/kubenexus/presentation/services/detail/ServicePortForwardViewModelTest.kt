@@ -78,7 +78,6 @@ class ServicePortForwardViewModelTest {
             ),
             labels = emptyMap(),
             annotations = emptyMap(),
-            events = emptyList(),
         )
         resources.givenList(
             ResourceKinds.Pods, Result.Success(

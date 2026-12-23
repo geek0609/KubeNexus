@@ -219,7 +219,6 @@ private fun ServicePortForwardDialogPreview() {
                 ),
                 labels = mapOf("app" to "web"),
                 annotations = emptyMap(),
-                events = emptyList(),
             ),
             uiState = PortForwardUiState(),
             onStart = { _, _ -> },

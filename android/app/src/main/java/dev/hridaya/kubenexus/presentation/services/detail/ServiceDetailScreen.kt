@@ -1,65 +1,48 @@
 package dev.hridaya.kubenexus.presentation.services.detail
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumExtendedFloatingActionButton
-import androidx.compose.material3.MediumFlexibleTopAppBar
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
-import dev.hridaya.kubenexus.domain.model.K8sEventSummary
 import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.presentation.common.aboveSnackbar
 import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
-import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
-import dev.hridaya.kubenexus.presentation.common.components.EventsAccordion
 import dev.hridaya.kubenexus.presentation.common.components.MetadataEntriesCard
 import dev.hridaya.kubenexus.presentation.common.components.ObjectMetadataCard
-import dev.hridaya.kubenexus.presentation.common.components.PodsAccordion
-import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
-import dev.hridaya.kubenexus.presentation.common.components.collapsedAppBarScrollBehavior
-import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.common.rememberNotificationPermissionRequest
 import dev.hridaya.kubenexus.presentation.portforward.ForwardedPortsSection
 import dev.hridaya.kubenexus.presentation.portforward.PortForwardUiState
 import dev.hridaya.kubenexus.presentation.portforward.sessions.PortForwardSessionsUiAction
 import dev.hridaya.kubenexus.presentation.portforward.sessions.PortForwardSessionsViewModel
+import dev.hridaya.kubenexus.presentation.resources.detail.DetailScaffold
+import dev.hridaya.kubenexus.presentation.resources.detail.DetailState
+import dev.hridaya.kubenexus.presentation.resources.detail.EventsAccordion
+import dev.hridaya.kubenexus.presentation.resources.detail.PodsAccordion
 import dev.hridaya.kubenexus.presentation.services.detail.components.ServiceExternalIpsCard
 import dev.hridaya.kubenexus.presentation.services.detail.components.ServiceOverviewCard
 import dev.hridaya.kubenexus.presentation.services.detail.components.ServicePortForwardDialog
 import dev.hridaya.kubenexus.presentation.services.detail.components.ServicePortsCard
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
-import dev.hridaya.kubenexus.ui.theme.appBarColors
 
 @Composable
 fun ServiceDetailRoute(
@@ -89,7 +72,7 @@ fun ServiceDetailRoute(
         onNavigateBack = onNavigateBack,
         portForwardUiState = portForwardUiState,
         onPortForwardStart = { localPort, servicePort ->
-            uiState.service?.let { service ->
+            uiState.detail.details?.let { service ->
                 requestNotificationPermission()
                 servicePortForwardViewModel.start(service, localPort, servicePort)
             }
@@ -113,35 +96,16 @@ fun ServiceDetailScreen(
     onPortForwardDismissError: () -> Unit = {},
     onOpenPod: (Pod) -> Unit = {},
 ) {
-    val scrollBehavior = collapsedAppBarScrollBehavior(
-        TopAppBarDefaults.MediumFlexibleAppBarWithSubtitleExpandedHeight,
-    )
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            MediumFlexibleTopAppBar(
-                title = {
-                    Text(
-                        text = uiState.serviceName,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                subtitle = { Text(text = uiState.namespace) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(
-                            imageVector = AppIcons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                },
-                colors = appBarColors(),
-                scrollBehavior = scrollBehavior,
-            )
-        },
+    val detail = uiState.detail
+    DetailScaffold(
+        name = uiState.serviceName,
+        namespace = uiState.namespace,
+        state = detail,
+        onRefresh = { onAction(ServiceDetailUiAction.Refresh) },
+        onNavigateBack = onNavigateBack,
+        modifier = modifier,
         floatingActionButton = {
-            if (uiState.service != null) {
+            if (detail.details != null) {
                 MediumExtendedFloatingActionButton(
                     onClick = { onAction(ServiceDetailUiAction.ShowPortForwardDialog(true)) },
                     modifier = Modifier.aboveSnackbar(),
@@ -152,95 +116,31 @@ fun ServiceDetailScreen(
                 )
             }
         },
-    ) { innerPadding ->
-        RefreshableBox(
-            isRefreshing = uiState.isRefreshing,
-            onRefresh = { onAction(ServiceDetailUiAction.Refresh) },
-            appBarScrollConnection = scrollBehavior.nestedScrollConnection,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding.excludingBottom()),
+    ) { service, bottomInset ->
+        ServiceDetailContent(
+            service = service,
+            forwards = portForwardUiState.forwards,
+            onPortForwardAction = onPortForwardAction,
+            bottomInset = bottomInset,
+            modifier = Modifier.fillMaxSize(),
+            events = {
+                EventsAccordion(
+                    events = detail.events,
+                    onRetry = { onAction(ServiceDetailUiAction.LoadEvents) },
+                )
+            },
         ) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                when {
-                    uiState.isLoading -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(32.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            AppLoadingIndicator()
-                        }
-                    }
-
-                    uiState.errorMessage != null && uiState.service == null -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(32.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(
-                                    text = uiState.errorMessage.orEmpty(),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                )
-                                Spacer(modifier = Modifier.height(16.dp))
-                                OutlinedButton(
-                                    onClick = { onAction(ServiceDetailUiAction.Refresh) },
-                                    modifier = Modifier
-                                        .padding(horizontal = 16.dp),
-                                    shapes = ButtonDefaults.shapes(),
-                                ) {
-                                    Text(
-                                        text = "Retry",
-                                        style = MaterialTheme.typography.labelLarge
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    else -> uiState.service?.let { service ->
-                        ServiceDetailContent(
-                            service = service,
-                            staleNotice = uiState.staleNotice,
-                            forwards = portForwardUiState.forwards,
-                            onPortForwardAction = onPortForwardAction,
-                            bottomInset = innerPadding.calculateBottomPadding(),
-                            modifier = Modifier.fillMaxSize(),
-                            events = {
-                                EventsAccordion(
-                                    events = uiState.events,
-                                    onRetry = { onAction(ServiceDetailUiAction.LoadEvents) },
-                                )
-                            },
-                        ) {
-                            PodsAccordion(
-                                pods = uiState.pods,
-                                onLoad = { onAction(ServiceDetailUiAction.LoadPods) },
-                                onOpen = onOpenPod,
-                                onRetry = { onAction(ServiceDetailUiAction.LoadPods) },
-                            )
-                        }
-                    }
-                }
-            }
+            PodsAccordion(
+                pods = detail.pods,
+                onLoad = { onAction(ServiceDetailUiAction.LoadPods) },
+                onOpen = onOpenPod,
+            )
         }
     }
 
-    if (uiState.showPortForwardDialog && uiState.service != null) {
+    if (uiState.showPortForwardDialog && detail.details != null) {
         ServicePortForwardDialog(
-            service = uiState.service,
+            service = detail.details,
             uiState = portForwardUiState,
             onStart = onPortForwardStart,
             onDismissError = onPortForwardDismissError,
@@ -256,7 +156,6 @@ private fun ServiceDetailContent(
     modifier: Modifier = Modifier,
     forwards: List<ActivePortForwardSession> = emptyList(),
     onPortForwardAction: (PortForwardSessionsUiAction) -> Unit = {},
-    staleNotice: String? = null,
     events: @Composable () -> Unit,
     pods: @Composable () -> Unit,
 ) {
@@ -267,14 +166,6 @@ private fun ServiceDetailContent(
             .padding(bottom = 112.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        AnimatedPresence(staleNotice) { notice ->
-            Text(
-                text = notice,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
         ServiceOverviewCard(
             service = service,
             modifier = Modifier.fillMaxWidth(),
@@ -335,36 +226,29 @@ private fun ServiceDetailScreenPreview() {
             uiState = ServiceDetailUiState(
                 serviceName = "web-frontend",
                 namespace = "default",
-                isLoading = false,
-                service = ServiceDetails(
-                    name = "web-frontend",
-                    namespace = "default",
-                    creationTimestampMillis = System.currentTimeMillis(),
-                    type = "NodePort",
-                    clusterIP = "10.96.0.42",
-                    clusterIPs = listOf("10.96.0.42"),
-                    externalIPs = listOf("203.0.113.7"),
-                    selector = mapOf("app" to "web"),
-                    ports = listOf(
-                        ServicePortDetail(
-                            port = 80,
-                            targetPort = 8080,
-                            nodePort = 31580,
-                            protocol = "TCP",
-                            name = "http",
+                detail = DetailState(
+                    details = ServiceDetails(
+                        name = "web-frontend",
+                        namespace = "default",
+                        creationTimestampMillis = System.currentTimeMillis(),
+                        type = "NodePort",
+                        clusterIP = "10.96.0.42",
+                        clusterIPs = listOf("10.96.0.42"),
+                        externalIPs = listOf("203.0.113.7"),
+                        selector = mapOf("app" to "web"),
+                        ports = listOf(
+                            ServicePortDetail(
+                                port = 80,
+                                targetPort = 8080,
+                                nodePort = 31580,
+                                protocol = "TCP",
+                                name = "http",
+                            ),
                         ),
+                        labels = mapOf("app" to "web"),
+                        annotations = emptyMap(),
                     ),
-                    labels = mapOf("app" to "web"),
-                    annotations = emptyMap(),
-                    events = listOf(
-                        K8sEventSummary(
-                            type = "Normal",
-                            reason = "Created",
-                            message = "Service created",
-                            count = 1,
-                            lastTimestampMillis = System.currentTimeMillis(),
-                        ),
-                    ),
+                    isLoading = false,
                 ),
             ),
             onAction = {},

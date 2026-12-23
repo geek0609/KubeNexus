@@ -15,8 +15,10 @@ object ServiceCodec : JsonResourceCodec<ServiceDto, ServiceSummary, ServiceDetai
     ServiceDto.serializer(),
 ) {
 
+    override val showsEvents: Boolean = false
+
     override fun toSummary(dto: ServiceDto): ServiceSummary = dto.toServiceSummary()
 
     override fun toDetails(objectJson: String, events: List<EventDto>): ServiceDetails =
-        K8sJson.decodeFromString(ServiceDto.serializer(), objectJson).toServiceDetails(events)
+        K8sJson.decodeFromString(ServiceDto.serializer(), objectJson).toServiceDetails()
 }

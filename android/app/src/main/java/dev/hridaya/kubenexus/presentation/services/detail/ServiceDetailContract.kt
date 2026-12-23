@@ -1,23 +1,13 @@
 package dev.hridaya.kubenexus.presentation.services.detail
 
-import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.model.K8sEventSummary
-import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
+import dev.hridaya.kubenexus.presentation.resources.detail.DetailState
 
 data class ServiceDetailUiState(
     val serviceName: String,
     val namespace: String,
-    val isLoading: Boolean = true,
-    val isRefreshing: Boolean = false,
-    val service: ServiceDetails? = null,
-    val errorMessage: String? = null,
-    val staleNotice: String? = null,
+    val detail: DetailState<ServiceDetails> = DetailState(),
     val showPortForwardDialog: Boolean = false,
-    /** Null until asked for and loaded. */
-    val pods: Result<List<Pod>>? = null,
-    /** Null while loading. */
-    val events: Result<List<K8sEventSummary>>? = null,
 )
 
 sealed interface ServiceDetailUiAction {

@@ -37,5 +37,4 @@ data class ServiceDetails(
     val ports: List<ServicePortDetail>,
     val labels: Map<String, String>,
     val annotations: Map<String, String>,
-    val events: List<K8sEventSummary>,
 )

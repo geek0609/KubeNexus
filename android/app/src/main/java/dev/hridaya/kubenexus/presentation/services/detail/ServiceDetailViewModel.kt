@@ -7,31 +7,21 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
-import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
-import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.repository.ResourceRepository
-import dev.hridaya.kubenexus.presentation.common.onReconnected
-import kotlinx.coroutines.Job
+import dev.hridaya.kubenexus.presentation.resources.detail.DetailLoaders
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/**
- * Detail screen for one Service: fetches its live describe details, and re-fetches
- * automatically when network connectivity is restored.
- */
+/** Detail screen for one Service, from where its ports can be forwarded. */
 @HiltViewModel(assistedFactory = ServiceDetailViewModel.Factory::class)
 class ServiceDetailViewModel @AssistedInject constructor(
-    @Assisted("serviceName") val serviceName: String,
-    @Assisted("namespace") val namespace: String,
-    private val activeCluster: ActiveCluster,
-    private val resourceRepository: ResourceRepository,
-    private val networkMonitor: NetworkMonitor,
-    private val dispatcherProvider: DispatcherProvider,
+    @Assisted("serviceName") serviceName: String,
+    @Assisted("namespace") namespace: String,
+    detailLoaders: DetailLoaders,
+    dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -50,94 +40,29 @@ class ServiceDetailViewModel @AssistedInject constructor(
     )
     val uiState: StateFlow<ServiceDetailUiState> = _uiState.asStateFlow()
 
-    private var loadJob: Job? = null
-    private var podsJob: Job? = null
-    private var eventsJob: Job? = null
+    private val service = detailLoaders.create(
+        scope = viewModelScope,
+        kind = ResourceKinds.Services,
+        namespace = namespace,
+        name = serviceName,
+        withEvents = true,
+    )
 
     init {
-        observeNetwork()
-        load()
-    }
-
-    private fun observeNetwork() {
-        viewModelScope.launch(dispatcherProvider.main) { networkMonitor.onReconnected(::load) }
+        viewModelScope.launch(dispatcherProvider.main) {
+            service.state.collect { detail -> _uiState.update { it.copy(detail = detail) } }
+        }
+        service.load()
     }
 
     fun onAction(action: ServiceDetailUiAction) {
         when (action) {
-            ServiceDetailUiAction.Refresh -> {
-                load()
-                if (podsJob != null) loadPods()
-            }
-
-            ServiceDetailUiAction.LoadPods -> if (_uiState.value.pods !is Result.Success) loadPods()
-            ServiceDetailUiAction.LoadEvents -> loadEvents()
+            ServiceDetailUiAction.Refresh -> service.load()
+            ServiceDetailUiAction.LoadPods -> service.loadPods()
+            ServiceDetailUiAction.LoadEvents -> service.loadEvents()
             is ServiceDetailUiAction.ShowPortForwardDialog -> _uiState.update {
                 it.copy(showPortForwardDialog = action.show)
             }
         }
-    }
-
-    private fun loadEvents() {
-        eventsJob?.cancel()
-        eventsJob = viewModelScope.launch(dispatcherProvider.main) {
-            val clusterId = activeCluster.id()
-            val result = resourceRepository.events(clusterId, ResourceKinds.Services.type, namespace, serviceName)
-            _uiState.update { it.copy(events = result) }
-        }
-    }
-
-    private fun loadPods() {
-        podsJob?.cancel()
-        podsJob = viewModelScope.launch(dispatcherProvider.main) {
-            val clusterId = activeCluster.id()
-            val result =
-                resourceRepository.relatedPods(clusterId, ResourceKinds.Services.type, namespace, serviceName)
-            _uiState.update { it.copy(pods = result) }
-        }
-    }
-
-    /** Pulls fresh describe details over the network. */
-    private fun load() {
-        loadEvents()
-        val isExplicitRefresh = _uiState.value.service != null
-        _uiState.update { state ->
-            state.copy(
-                isRefreshing = isExplicitRefresh,
-                isLoading = !isExplicitRefresh && state.isLoading,
-                errorMessage = null,
-            )
-        }
-        val dispatcher = dispatcherProvider.main
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch(dispatcher) {
-            val clusterId = activeCluster.id()
-
-            when (val result =
-                resourceRepository.describe(clusterId, ResourceKinds.Services, namespace, serviceName)) {
-                is Result.Success -> _uiState.update { state ->
-                    state.copy(
-                        isLoading = false,
-                        isRefreshing = false,
-                        service = result.data,
-                        errorMessage = null,
-                        staleNotice = null,
-                    )
-                }
-
-                is Result.Error -> _uiState.update { state ->
-                    state.copy(
-                        isLoading = false,
-                        isRefreshing = false,
-                        errorMessage = if (state.service == null) result.error.message else null,
-                        staleNotice = if (state.service == null) null else STALE_REFRESH_NOTICE,
-                    )
-                }
-            }
-        }
-    }
-
-    internal companion object {
-        const val STALE_REFRESH_NOTICE = "Couldn't refresh. Showing the last known state."
     }
 }

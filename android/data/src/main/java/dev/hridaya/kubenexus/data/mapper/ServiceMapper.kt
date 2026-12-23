@@ -1,7 +1,6 @@
 package dev.hridaya.kubenexus.data.mapper
 
 import dev.hridaya.kubenexus.core.common.time.K8sTime
-import dev.hridaya.kubenexus.data.source.remote.dto.EventDto
 import dev.hridaya.kubenexus.data.source.remote.dto.NAMED_PORT_UNRESOLVED
 import dev.hridaya.kubenexus.data.source.remote.dto.ServiceDto
 import dev.hridaya.kubenexus.data.source.remote.dto.ServicePortDto
@@ -13,12 +12,8 @@ import kotlinx.serialization.json.intOrNull
 
 private const val DEFAULT_NAMESPACE = "default"
 
-/**
- * Builds the describe-view of a Service. [events] comes from a separate
- * field-selected API call and is passed in rather than fetched here so a
- * failure fetching events cannot lose the primary payload.
- */
-fun ServiceDto.toServiceDetails(events: List<EventDto> = emptyList()): ServiceDetails {
+/** Builds the describe-view of a Service. */
+fun ServiceDto.toServiceDetails(): ServiceDetails {
     val namespace = metadata.namespace.ifBlank { DEFAULT_NAMESPACE }
     return ServiceDetails(
         name = metadata.name,
@@ -32,7 +27,6 @@ fun ServiceDto.toServiceDetails(events: List<EventDto> = emptyList()): ServiceDe
         ports = spec.ports.map { it.toDomain() },
         labels = metadata.labels,
         annotations = metadata.annotations,
-        events = events.map { it.toEventSummary() },
     )
 }
 

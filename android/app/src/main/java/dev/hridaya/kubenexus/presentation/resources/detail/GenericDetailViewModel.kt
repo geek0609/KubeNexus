@@ -8,35 +8,26 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
 import dev.hridaya.kubenexus.domain.model.resource.GenericObjectSummary
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKind
 import dev.hridaya.kubenexus.domain.model.resource.podIntermediates
 import dev.hridaya.kubenexus.domain.repository.ExploreRepository
-import dev.hridaya.kubenexus.domain.repository.ResourceRepository
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/**
- * The detail screen of any kind declared with `ResourceKinds.generic`.
- *
- * Nothing is cached or kept across process death: the describe result may hold a Secret's
- * values, so it lives only in this view model's state.
- */
+/** The detail screen of any kind declared with `ResourceKinds.generic`. */
 @HiltViewModel(assistedFactory = GenericDetailViewModel.Factory::class)
 class GenericDetailViewModel @AssistedInject constructor(
     @Assisted private val kind: ResourceKind<GenericObjectSummary, GenericObjectDetails>,
-    @Assisted("namespace") private val namespace: String,
-    @Assisted("name") private val name: String,
-    private val activeCluster: ActiveCluster,
-    private val resourceRepository: ResourceRepository,
+    @Assisted("namespace") namespace: String,
+    @Assisted("name") name: String,
+    detailLoaders: DetailLoaders,
     private val exploreRepository: ExploreRepository,
-    private val dispatcherProvider: DispatcherProvider,
+    dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -58,74 +49,28 @@ class GenericDetailViewModel @AssistedInject constructor(
         )
     val uiState: StateFlow<GenericDetailUiState> = _uiState.asStateFlow()
 
-    private var loadJob: Job? = null
-    private var eventsJob: Job? = null
-    private var podsJob: Job? = null
     private var schemaChecked = false
+
+    private val loader = detailLoaders.create(
+        scope = viewModelScope,
+        kind = kind,
+        namespace = namespace,
+        name = name,
+        withEvents = true,
+        onLoaded = ::chooseEditor,
+    )
+
+    init {
+        viewModelScope.launch(dispatcherProvider.main) {
+            loader.state.collect { detail -> _uiState.update { it.copy(detail = detail) } }
+        }
+    }
 
     fun onAction(action: GenericDetailUiAction) {
         when (action) {
-            GenericDetailUiAction.Refresh -> {
-                load()
-                loadEvents()
-                if (podsJob != null) loadPods()
-            }
-
-            GenericDetailUiAction.LoadEvents -> loadEvents()
-            GenericDetailUiAction.LoadPods -> if (_uiState.value.pods !is Result.Success) loadPods()
-        }
-    }
-
-    private fun loadEvents() {
-        eventsJob?.cancel()
-        eventsJob = viewModelScope.launch(dispatcherProvider.main) {
-            val result = resourceRepository.events(activeCluster.id(), kind.type, namespace, name)
-            _uiState.update { it.copy(events = result) }
-        }
-    }
-
-    private fun loadPods() {
-        podsJob?.cancel()
-        podsJob = viewModelScope.launch(dispatcherProvider.main) {
-            val result = resourceRepository.relatedPods(activeCluster.id(), kind.type, namespace, name)
-            _uiState.update { it.copy(pods = result) }
-        }
-    }
-
-    private fun load() {
-        _uiState.update {
-            it.copy(
-                isRefreshing = it.details != null,
-                isLoading = it.details == null,
-                errorMessage = null
-            )
-        }
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch(dispatcherProvider.main) {
-            val clusterId = activeCluster.id()
-            when (val result = resourceRepository.describe(clusterId, kind, namespace, name)) {
-                is Result.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isRefreshing = false,
-                            details = result.data,
-                            errorMessage = null,
-                            staleNotice = null,
-                        )
-                    }
-                    chooseEditor(clusterId, result.data.sensitive)
-                }
-
-                is Result.Error -> _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        isRefreshing = false,
-                        errorMessage = if (it.details == null) result.error.message else null,
-                        staleNotice = if (it.details != null) STALE_REFRESH_NOTICE else null,
-                    )
-                }
-            }
+            GenericDetailUiAction.Refresh -> loader.load()
+            GenericDetailUiAction.LoadEvents -> loader.loadEvents()
+            GenericDetailUiAction.LoadPods -> loader.loadPods()
         }
     }
 
@@ -133,23 +78,17 @@ class GenericDetailViewModel @AssistedInject constructor(
      * A kind whose schema has a `data` map is edited as entries; any other as JSON. Secrets are
      * only ever edited as entries, so one without a schema has no editor.
      */
-    private fun chooseEditor(clusterId: String?, sensitive: Boolean) {
+    private suspend fun chooseEditor(clusterId: String?, details: GenericObjectDetails) {
         if (schemaChecked) return
+        val result = exploreRepository.explainResource(clusterId, kind.type.kind, kind.type.apiVersion)
         schemaChecked = true
-        viewModelScope.launch(dispatcherProvider.main) {
-            val result = exploreRepository.explainResource(clusterId, kind.type.kind, kind.type.apiVersion)
-            val hasData = result is Result.Success &&
-                    result.data.fields.any { it.name == "data" && it.type.startsWith("object") }
-            val mode = when {
-                hasData -> EditMode.DataEntries
-                sensitive -> null
-                else -> EditMode.Manifest
-            }
-            _uiState.update { it.copy(editMode = mode) }
+        val hasData = result is Result.Success &&
+                result.data.fields.any { it.name == "data" && it.type.startsWith("object") }
+        val mode = when {
+            hasData -> EditMode.DataEntries
+            details.sensitive -> null
+            else -> EditMode.Manifest
         }
-    }
-
-    internal companion object {
-        const val STALE_REFRESH_NOTICE = "Couldn't refresh. Showing the last known state."
+        _uiState.update { it.copy(editMode = mode) }
     }
 }

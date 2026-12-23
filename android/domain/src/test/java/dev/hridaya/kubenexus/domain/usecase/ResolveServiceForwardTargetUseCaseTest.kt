@@ -52,7 +52,6 @@ class ResolveServiceForwardTargetUseCaseTest {
             ),
             labels = emptyMap(),
             annotations = emptyMap(),
-            events = emptyList(),
         )
 
         givenPods(
@@ -93,7 +92,6 @@ class ResolveServiceForwardTargetUseCaseTest {
         ports = listOf(port),
         labels = emptyMap(),
         annotations = emptyMap(),
-        events = emptyList(),
     )
 
     // targetPort: http with the pod exposing http on 8080 must forward to 8080, not to the
@@ -200,7 +198,6 @@ class ResolveServiceForwardTargetUseCaseTest {
             ports = emptyList(),
             labels = emptyMap(),
             annotations = emptyMap(),
-            events = emptyList(),
         )
 
         val result = useCase("c1", service, 80)

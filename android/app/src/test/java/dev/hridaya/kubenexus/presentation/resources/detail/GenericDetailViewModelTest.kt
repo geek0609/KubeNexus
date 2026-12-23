@@ -2,6 +2,7 @@ package dev.hridaya.kubenexus.presentation.resources.detail
 
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.model.ResourceExplain
 import dev.hridaya.kubenexus.domain.model.ResourceField
@@ -21,9 +22,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -60,8 +59,12 @@ class GenericDetailViewModelTest {
         kind = kind,
         namespace = "default",
         name = "db",
-        activeCluster = activeClusterOf(testDispatcher),
-        resourceRepository = resources,
+        detailLoaders = DetailLoaders(
+            activeCluster = activeClusterOf(testDispatcher),
+            resourceRepository = resources,
+            networkMonitor = FakeNetworkMonitor(),
+            dispatcherProvider = TestDispatcherProvider(testDispatcher),
+        ),
         exploreRepository = explore,
         dispatcherProvider = TestDispatcherProvider(testDispatcher),
     )
@@ -74,47 +77,11 @@ class GenericDetailViewModelTest {
         viewModel.onAction(GenericDetailUiAction.Refresh)
         advanceUntilIdle()
 
-        val state = viewModel.uiState.value
-        assertEquals(secret, state.details)
-        assertFalse(state.isLoading)
-        assertNull(state.errorMessage)
+        assertEquals(secret, viewModel.uiState.value.detail.details)
         val call = resources.describeCalls.single()
         assertEquals(ResourceKinds.Secrets, call.kind)
         assertEquals("default", call.namespace)
         assertEquals("db", call.name)
-    }
-
-    @Test
-    fun `shows the reason when the object cannot be read`() = runTest(testDispatcher) {
-        val forbidden = "secrets \"db\" is forbidden: User cannot get resource"
-        resources.givenDescribe(ResourceKinds.Secrets, Result.Error(AppError.Network(forbidden)))
-
-        val viewModel = createViewModel()
-        viewModel.onAction(GenericDetailUiAction.Refresh)
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertNull(state.details)
-        assertFalse(state.isLoading)
-        assertEquals(forbidden, state.errorMessage)
-    }
-
-    @Test
-    fun `a failed refresh keeps what was already shown`() = runTest(testDispatcher) {
-        resources.givenDescribe(ResourceKinds.Secrets, Result.Success(secret))
-        val viewModel = createViewModel()
-        viewModel.onAction(GenericDetailUiAction.Refresh)
-        advanceUntilIdle()
-
-        resources.givenDescribe(ResourceKinds.Secrets, Result.Error(AppError.Network("offline")))
-        viewModel.onAction(GenericDetailUiAction.Refresh)
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertEquals(secret, state.details)
-        assertNull(state.errorMessage)
-        assertTrue(state.staleNotice != null)
-        assertFalse(state.isRefreshing)
     }
 
     private fun explainWith(vararg fields: String) {

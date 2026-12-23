@@ -17,6 +17,7 @@ import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
 import dev.hridaya.kubenexus.presentation.logs.LogsUiAction
+import dev.hridaya.kubenexus.presentation.resources.detail.DetailLoaders
 import dev.hridaya.kubenexus.presentation.testing.FakePodRepository
 import dev.hridaya.kubenexus.presentation.testing.logReadersOf
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +35,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -79,7 +79,7 @@ class PodDetailViewModelTest {
             podName = "test-pod-1",
             namespace = "default",
             activeCluster = activeCluster,
-            resourceRepository = resources,
+            detailLoaders = DetailLoaders(activeCluster, resources, network, testDispatcherProvider),
             podRepository = fakePodRepository,
             deleteResource = DeleteResourceUseCase(resources),
             logReaders = logReadersOf(testDispatcher, activeCluster, fakePodRepository, network = network),
@@ -115,19 +115,14 @@ class PodDetailViewModelTest {
     }
 
     @Test
-    fun `initial load fetches pod describe details and selects default container`() =
+    fun `the first container of the pod is selected`() =
         vmTest {
             idleNow()
 
             val state = viewModel.uiState.value
-            assertFalse(state.isLoading)
-            assertNotNull(state.podDetails)
             assertEquals("test-pod-1", state.podDetails?.name)
             assertEquals("container-app", state.selectedContainer)
             assertTrue(state.isConnected)
-            assertEquals(1, state.podDetails?.containers?.size)
-            assertEquals(1, state.podDetails?.conditions?.size)
-            assertEquals(1, state.podDetails?.events?.size)
         }
 
     @Test
@@ -298,41 +293,6 @@ class PodDetailViewModelTest {
             assertFalse(state.isTerminalActive)
             assertTrue(state.terminalNotice.orEmpty().contains("Network disconnected"))
         }
-
-    @Test
-    fun `reconnection refetches pod describe`() =
-        vmTest {
-            idleNow()
-            network.isOnline.value = false
-            idleNow()
-
-            val describesBeforeReconnect = resources.describeCalls.size
-            network.isOnline.value = true
-            idleNow()
-            assertTrue(viewModel.uiState.value.isOnline)
-            assertNotNull(viewModel.uiState.value.podDetails)
-            assertTrue(
-                "reconnecting must refetch the describe",
-                resources.describeCalls.size > describesBeforeReconnect,
-            )
-        }
-
-    @Test
-    fun `refreshDescribe when describe fails sets error and resets flags`() = vmTest {
-        idleNow()
-
-        resources.givenDescribe(
-            ResourceKinds.Pods,
-            Result.Error(AppError.Network("Connection refused: cannot reach cluster"))
-        )
-        viewModel.onAction(PodDetailUiAction.RefreshDescribe)
-        idleNow()
-
-        val state = viewModel.uiState.value
-        assertFalse(state.isRefreshing)
-        assertFalse(state.isLoading)
-        assertEquals("Connection refused: cannot reach cluster", state.errorMessage)
-    }
 
     @Test
     fun `unhealthy cluster health check disables container attachability`() = vmTest {

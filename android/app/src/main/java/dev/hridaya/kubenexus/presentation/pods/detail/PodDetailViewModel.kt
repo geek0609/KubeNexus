@@ -13,11 +13,11 @@ import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.model.ContainerRef
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.repository.PodRepository
-import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
 import dev.hridaya.kubenexus.presentation.logs.LogReader
 import dev.hridaya.kubenexus.presentation.logs.LogSource
 import dev.hridaya.kubenexus.presentation.pods.components.terminal.GhosttyTerminalEngine
+import dev.hridaya.kubenexus.presentation.resources.detail.DetailLoaders
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -44,7 +44,7 @@ class PodDetailViewModel @AssistedInject constructor(
     @Assisted("podName") private val podName: String,
     @Assisted("namespace") private val namespace: String,
     private val activeCluster: ActiveCluster,
-    private val resourceRepository: ResourceRepository,
+    detailLoaders: DetailLoaders,
     private val podRepository: PodRepository,
     private val deleteResource: DeleteResourceUseCase,
     logReaders: LogReader.Factory,
@@ -74,13 +74,14 @@ class PodDetailViewModel @AssistedInject constructor(
     val effects = _effects.receiveAsFlow()
 
     private val activeClusterId get() = activeCluster.state.value.cluster?.id
-    private var describeJob: Job? = null
     private var metricsJob: Job? = null
+
+    private val pod = detailLoaders.create(viewModelScope, ResourceKinds.Pods, namespace, podName)
 
     /** The selected container's logs. */
     val logs = logReaders.create(viewModelScope) {
         // Logs opened from the list are asked for before the pod's containers are known.
-        val ready = _uiState.first { it.selectedContainer != null || !it.isLoading }
+        val ready = _uiState.first { it.selectedContainer != null || !it.detail.isLoading }
         Result.Success(listOf(LogSource(ContainerRef(namespace, podName, ready.selectedContainer))))
     }
 
@@ -96,9 +97,10 @@ class PodDetailViewModel @AssistedInject constructor(
 
     init {
         terminalEngine.initialize()
+        observePod()
         observeNetwork()
         observeClusterStatus()
-        fetchDescribe()
+        pod.load()
     }
 
     /**
@@ -164,12 +166,24 @@ class PodDetailViewModel @AssistedInject constructor(
         }
     }
 
+    private fun observePod() {
+        viewModelScope.launch(dispatcherProvider.main) {
+            pod.state.collect { detail ->
+                val firstContainer = detail.details?.run { containers + initContainers }?.firstOrNull()
+                _uiState.update {
+                    it.copy(
+                        detail = detail,
+                        selectedContainer = it.selectedContainer ?: firstContainer?.name,
+                    )
+                }
+            }
+        }
+    }
+
     private fun observeNetwork() {
         viewModelScope.launch(dispatcherProvider.main) {
             networkMonitor.isOnline.collect { online ->
-                val wasOffline = !_uiState.value.isOnline
                 _uiState.update { it.copy(isOnline = online) }
-                if (online && wasOffline) fetchDescribe()
                 if (!online && _uiState.value.isTerminalActive) {
                     terminal.stop(notice = "Network disconnected - terminal session closed")
                 }
@@ -192,7 +206,7 @@ class PodDetailViewModel @AssistedInject constructor(
                 _uiState.update { it.copy(metricsRange = action.range) }
             }
 
-            is PodDetailUiAction.RefreshDescribe -> fetchDescribe(isRefresh = true)
+            is PodDetailUiAction.RefreshDescribe -> pod.load()
 
             is PodDetailUiAction.SelectTab -> {
                 _uiState.update { it.copy(selectedTab = action.tab) }
@@ -230,52 +244,6 @@ class PodDetailViewModel @AssistedInject constructor(
 
             is PodDetailUiAction.ConfirmDeletePod -> {
                 deletePod()
-            }
-        }
-    }
-
-    private fun fetchDescribe(isRefresh: Boolean = false) {
-        _uiState.update {
-            if (isRefresh) {
-                it.copy(isRefreshing = true, errorMessage = null)
-            } else {
-                it.copy(
-                    isLoading = it.podDetails == null,
-                    isRefreshing = false,
-                    errorMessage = null,
-                )
-            }
-        }
-
-        describeJob?.cancel()
-        describeJob = viewModelScope.launch(dispatcherProvider.main) {
-            when (val result =
-                resourceRepository.describe(activeCluster.id(), ResourceKinds.Pods, namespace, podName)) {
-                is Result.Success -> {
-                    val details = result.data
-                    val defaultContainer = details.containers.firstOrNull()?.name
-                        ?: details.initContainers.firstOrNull()?.name
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isRefreshing = false,
-                            podDetails = details,
-                            selectedContainer = it.selectedContainer ?: defaultContainer,
-                        )
-                    }
-                }
-
-                is Result.Error -> {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isRefreshing = false,
-                            errorMessage = result.error.message,
-                            isLoadingMetrics = it.isLoadingMetrics && it.podDetails != null,
-                        )
-                    }
-                    _effects.send(PodDetailUiEffect.ShowMessage("Failed to describe pod: ${result.error.message}"))
-                }
             }
         }
     }

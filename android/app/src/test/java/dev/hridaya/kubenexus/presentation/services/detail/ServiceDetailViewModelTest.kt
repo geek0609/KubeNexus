@@ -6,13 +6,14 @@ import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.model.Cluster
-import dev.hridaya.kubenexus.domain.model.K8sEventSummary
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
+import dev.hridaya.kubenexus.presentation.resources.detail.DetailLoaders
+import dev.hridaya.kubenexus.presentation.resources.detail.DetailState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -24,7 +25,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -58,15 +58,6 @@ class ServiceDetailViewModelTest {
         ),
         labels = mapOf("app" to "web"),
         annotations = emptyMap(),
-        events = listOf(
-            K8sEventSummary(
-                type = "Normal",
-                reason = "Created",
-                message = "Service created",
-                count = 1,
-                lastTimestampMillis = 1000L,
-            ),
-        ),
     )
 
     @Before
@@ -98,65 +89,28 @@ class ServiceDetailViewModelTest {
         return ServiceDetailViewModel(
             serviceName = "web",
             namespace = "default",
-            activeCluster = activeClusterOf(testDispatcher, fakeClusterRepository),
-            resourceRepository = resources,
-            networkMonitor = FakeNetworkMonitor(),
+            detailLoaders = DetailLoaders(
+                activeCluster = activeClusterOf(testDispatcher, fakeClusterRepository),
+                resourceRepository = resources,
+                networkMonitor = FakeNetworkMonitor(),
+                dispatcherProvider = testDispatcherProvider,
+            ),
             dispatcherProvider = testDispatcherProvider,
         )
     }
 
     @Test
-    fun `loads live service details`() =
+    fun `shows the service with its events`() =
         runTest(testDispatcher) {
             resources.givenDescribe(ResourceKinds.Services, Result.Success(sampleDetails))
 
             val viewModel = createViewModel()
             advanceUntilIdle()
 
-            val state = viewModel.uiState.value
-            assertFalse(state.isLoading)
-            assertFalse(state.isRefreshing)
-            assertEquals(sampleDetails, state.service)
-            assertNull(state.errorMessage)
-
-            viewModel.viewModelScope.cancel()
-        }
-
-    @Test
-    fun `a service that cannot be read says why`() = runTest(testDispatcher) {
-        resources.givenDescribe(
-            ResourceKinds.Services,
-            Result.Error(AppError.Network("services \"web\" is forbidden")),
-        )
-
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-
-        assertEquals("services \"web\" is forbidden", viewModel.uiState.value.errorMessage)
-        viewModel.viewModelScope.cancel()
-    }
-
-    @Test
-    fun `refresh action reloads service details`() =
-        runTest(testDispatcher) {
-            resources.givenDescribe(ResourceKinds.Services, Result.Success(sampleDetails))
-
-            val viewModel = createViewModel()
-            advanceUntilIdle()
-
-            val requestsBeforeRefresh = resources.describeCalls.size
-            resources.givenDescribe(
-                ResourceKinds.Services,
-                Result.Success(sampleDetails.copy(type = "NodePort"))
+            assertEquals(
+                DetailState(sampleDetails, isLoading = false, events = resources.eventsResult),
+                viewModel.uiState.value.detail,
             )
-
-            viewModel.onAction(ServiceDetailUiAction.Refresh)
-            advanceUntilIdle()
-
-            // Refresh must fetch again and show what it fetched, not just keep the old state.
-            assertEquals(requestsBeforeRefresh + 1, resources.describeCalls.size)
-            assertEquals("NodePort", viewModel.uiState.value.service?.type)
-            assertFalse(viewModel.uiState.value.isRefreshing)
 
             viewModel.viewModelScope.cancel()
         }

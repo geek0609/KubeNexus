@@ -6,10 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -20,7 +17,6 @@ import dev.hridaya.kubenexus.domain.model.PodDetails
 import dev.hridaya.kubenexus.domain.model.PodStatus
 import dev.hridaya.kubenexus.presentation.common.components.ConditionRow
 import dev.hridaya.kubenexus.presentation.common.components.DeleteResourceButton
-import dev.hridaya.kubenexus.presentation.common.components.LoadingContent
 import dev.hridaya.kubenexus.presentation.common.components.MetadataEntriesCard
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedColumn
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
@@ -32,6 +28,7 @@ import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 @Composable
 fun DescribeTabContent(
+    details: PodDetails,
     uiState: PodDetailUiState,
     onAction: (PodDetailUiAction) -> Unit,
     onNavigateToLogs: (String) -> Unit,
@@ -39,135 +36,117 @@ fun DescribeTabContent(
     modifier: Modifier = Modifier,
     bottomInset: Dp = 0.dp,
 ) {
-    val details = uiState.podDetails
-    when {
-        details != null -> LazyColumn(
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 8.dp,
-                bottom = 16.dp + bottomInset,
-            ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = modifier.fillMaxSize(),
-        ) {
-            item(key = "status") {
+    LazyColumn(
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 8.dp,
+            bottom = 16.dp + bottomInset,
+        ),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = modifier.fillMaxSize(),
+    ) {
+        item(key = "status") {
+            Box(Modifier.itemMotion()) {
+                PodStatusCard(details = details)
+            }
+        }
+
+        if (uiState.isConnected) {
+            item(key = "metrics") {
                 Box(Modifier.itemMotion()) {
-                    PodStatusCard(details = details)
-                }
-            }
-
-            if (uiState.isConnected) {
-                item(key = "metrics") {
-                    Box(Modifier.itemMotion()) {
-                        PodMetricsSection(
-                            samples = uiState.metricsSamples,
-                            selectedRange = uiState.metricsRange,
-                            isLoading = uiState.isLoadingMetrics,
-                            onSelectRange = { onAction(PodDetailUiAction.SelectMetricsRange(it)) },
-                        )
-                    }
-                }
-            }
-
-            if (details.initContainers.isNotEmpty()) {
-                item(key = "init-containers") {
-                    ContainersSection(
-                        title = "Init Containers (${details.initContainers.size})",
-                        containers = details.initContainers,
-                        isInit = true,
-                        isConnected = uiState.isConnected,
-                        onNavigateToLogs = onNavigateToLogs,
-                        onNavigateToTerminal = onNavigateToTerminal,
-                        modifier = Modifier.itemMotion(),
+                    PodMetricsSection(
+                        samples = uiState.metricsSamples,
+                        selectedRange = uiState.metricsRange,
+                        isLoading = uiState.isLoadingMetrics,
+                        onSelectRange = { onAction(PodDetailUiAction.SelectMetricsRange(it)) },
                     )
                 }
             }
+        }
 
-            item(key = "containers") {
+        if (details.initContainers.isNotEmpty()) {
+            item(key = "init-containers") {
                 ContainersSection(
-                    title = "Containers (${details.containers.size})",
-                    containers = details.containers,
-                    isInit = false,
+                    title = "Init Containers (${details.initContainers.size})",
+                    containers = details.initContainers,
+                    isInit = true,
                     isConnected = uiState.isConnected,
                     onNavigateToLogs = onNavigateToLogs,
                     onNavigateToTerminal = onNavigateToTerminal,
                     modifier = Modifier.itemMotion(),
                 )
             }
+        }
 
-            if (details.conditions.isNotEmpty()) {
-                item(key = "conditions") {
-                    SegmentedListSection(title = "Conditions", modifier = Modifier.itemMotion()) {
-                        SegmentedColumn(items = details.conditions) {
-                            ConditionRow(it.type, it.status, it.reason, it.lastTransitionMillis)
-                        }
+        item(key = "containers") {
+            ContainersSection(
+                title = "Containers (${details.containers.size})",
+                containers = details.containers,
+                isInit = false,
+                isConnected = uiState.isConnected,
+                onNavigateToLogs = onNavigateToLogs,
+                onNavigateToTerminal = onNavigateToTerminal,
+                modifier = Modifier.itemMotion(),
+            )
+        }
+
+        if (details.conditions.isNotEmpty()) {
+            item(key = "conditions") {
+                SegmentedListSection(title = "Conditions", modifier = Modifier.itemMotion()) {
+                    SegmentedColumn(items = details.conditions) {
+                        ConditionRow(it.type, it.status, it.reason, it.lastTransitionMillis)
                     }
-                }
-            }
-
-            if (details.events.isNotEmpty()) {
-                item(key = "events") {
-                    SegmentedListSection(title = "Events", modifier = Modifier.itemMotion()) {
-                        details.events.forEachIndexed { index, event ->
-                            EventCard(event, shape = segmentedShape(index, details.events.size))
-                        }
-                    }
-                }
-            }
-
-            if (details.volumes.isNotEmpty()) {
-                item(key = "volumes") {
-                    SegmentedListSection(
-                        title = "Volumes (${details.volumes.size})",
-                        modifier = Modifier.itemMotion(),
-                    ) {
-                        VolumesCard(volumes = details.volumes)
-                    }
-                }
-            }
-
-            if (details.labels.isNotEmpty()) {
-                item(key = "labels") {
-                    SegmentedListSection(title = "Labels", modifier = Modifier.itemMotion()) {
-                        MetadataEntriesCard(details.labels)
-                    }
-                }
-            }
-
-            if (details.annotations.isNotEmpty()) {
-                item(key = "annotations") {
-                    SegmentedListSection(title = "Annotations", modifier = Modifier.itemMotion()) {
-                        MetadataEntriesCard(details.annotations)
-                    }
-                }
-            }
-
-            item(key = "delete") {
-                Box(Modifier.itemMotion()) {
-                    DeleteResourceButton(
-                        text = "Delete Pod",
-                        onClick = { onAction(PodDetailUiAction.ShowDeleteDialog(true)) },
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
                 }
             }
         }
 
-        uiState.isLoading -> Box(
-            modifier = modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-            contentAlignment = Alignment.Center,
-        ) {
-            LoadingContent(message = "Loading details")
+        if (details.events.isNotEmpty()) {
+            item(key = "events") {
+                SegmentedListSection(title = "Events", modifier = Modifier.itemMotion()) {
+                    details.events.forEachIndexed { index, event ->
+                        EventCard(event, shape = segmentedShape(index, details.events.size))
+                    }
+                }
+            }
         }
 
-        else -> DescribeErrorContent(
-            errorMessage = uiState.errorMessage,
-            onRetry = { onAction(PodDetailUiAction.RefreshDescribe) },
-            modifier = modifier,
-        )
+        if (details.volumes.isNotEmpty()) {
+            item(key = "volumes") {
+                SegmentedListSection(
+                    title = "Volumes (${details.volumes.size})",
+                    modifier = Modifier.itemMotion(),
+                ) {
+                    VolumesCard(volumes = details.volumes)
+                }
+            }
+        }
+
+        if (details.labels.isNotEmpty()) {
+            item(key = "labels") {
+                SegmentedListSection(title = "Labels", modifier = Modifier.itemMotion()) {
+                    MetadataEntriesCard(details.labels)
+                }
+            }
+        }
+
+        if (details.annotations.isNotEmpty()) {
+            item(key = "annotations") {
+                SegmentedListSection(title = "Annotations", modifier = Modifier.itemMotion()) {
+                    MetadataEntriesCard(details.annotations)
+                }
+            }
+        }
+
+        item(key = "delete") {
+            Box(Modifier.itemMotion()) {
+                DeleteResourceButton(
+                    text = "Delete Pod",
+                    onClick = { onAction(PodDetailUiAction.ShowDeleteDialog(true)) },
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
     }
 }
 
@@ -200,34 +179,31 @@ private fun ContainersSection(
 private fun DescribeTabContentPreview() {
     KubeNexusTheme {
         DescribeTabContent(
-            uiState = PodDetailUiState(
-                podName = "nginx",
+            details = PodDetails(
+                name = "nginx",
                 namespace = "default",
-                podDetails = PodDetails(
-                    name = "nginx",
-                    namespace = "default",
-                    status = PodStatus.RUNNING,
-                    node = "worker-1",
-                    ip = "10.244.1.4",
-                    hostIp = "192.168.1.10",
-                    startTime = "2026-08-19T10:00:00Z",
-                    labels = mapOf("app" to "nginx"),
-                    annotations = emptyMap(),
-                    containers = listOf(
-                        ContainerDetail(
-                            name = "nginx",
-                            image = "nginx:alpine",
-                            ready = true,
-                            restartCount = 0,
-                            state = "Running",
-                        )
-                    ),
-                    conditions = listOf(
-                        PodConditionDetail(type = "Ready", status = "True")
-                    ),
-                    events = emptyList(),
+                status = PodStatus.RUNNING,
+                node = "worker-1",
+                ip = "10.244.1.4",
+                hostIp = "192.168.1.10",
+                startTime = "2026-08-19T10:00:00Z",
+                labels = mapOf("app" to "nginx"),
+                annotations = emptyMap(),
+                containers = listOf(
+                    ContainerDetail(
+                        name = "nginx",
+                        image = "nginx:alpine",
+                        ready = true,
+                        restartCount = 0,
+                        state = "Running",
+                    )
                 ),
+                conditions = listOf(
+                    PodConditionDetail(type = "Ready", status = "True")
+                ),
+                events = emptyList(),
             ),
+            uiState = PodDetailUiState(podName = "nginx", namespace = "default"),
             onAction = {},
             onNavigateToLogs = {},
             onNavigateToTerminal = {},

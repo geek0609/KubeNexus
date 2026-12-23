@@ -1,12 +1,10 @@
 package dev.hridaya.kubenexus.data.mapper
 
-import dev.hridaya.kubenexus.data.source.remote.dto.EventDto
 import dev.hridaya.kubenexus.data.source.remote.dto.K8sJson
 import dev.hridaya.kubenexus.data.source.remote.dto.NAMED_PORT_UNRESOLVED
 import dev.hridaya.kubenexus.data.source.remote.dto.ServiceDto
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.Instant
 
@@ -81,21 +79,5 @@ class ServiceMapperTest {
             spec = service.spec.copy(externalIPs = listOf("198.51.100.4")),
         )
         assertEquals(listOf("198.51.100.4"), overlapping.toServiceDetails().externalIPs)
-    }
-
-    @Test
-    fun `blank event fields become null in detail events`() {
-        val details = K8sJson.decodeFromString<ServiceDto>(loadFixture("service-detail.json"))
-            .toServiceDetails(
-                events = listOf(
-                    EventDto(type = "", reason = "", message = "", count = 2),
-                ),
-            )
-
-        val single = details.events.single()
-        assertNull(single.type)
-        assertNull(single.reason)
-        assertNull(single.message)
-        assertEquals(2, single.count)
     }
 }

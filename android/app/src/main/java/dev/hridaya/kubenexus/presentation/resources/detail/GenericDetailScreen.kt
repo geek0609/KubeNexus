@@ -5,15 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -21,12 +18,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFlexibleTopAppBar
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,25 +31,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.resource.DataEntry
 import dev.hridaya.kubenexus.domain.model.resource.GenericObjectDetails
-import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
-import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
-import dev.hridaya.kubenexus.presentation.common.components.EventsAccordion
 import dev.hridaya.kubenexus.presentation.common.components.JsonFields
 import dev.hridaya.kubenexus.presentation.common.components.ObjectMetadataCard
-import dev.hridaya.kubenexus.presentation.common.components.PodsAccordion
-import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
-import dev.hridaya.kubenexus.presentation.common.components.collapsedAppBarScrollBehavior
-import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.ui.icons.AppIcons
-import dev.hridaya.kubenexus.ui.theme.appBarColors
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -90,108 +73,41 @@ fun GenericDetailScreen(
     modifier: Modifier = Modifier,
     onOpenPod: (Pod) -> Unit = {},
 ) {
-    val scrollBehavior = collapsedAppBarScrollBehavior(
-        TopAppBarDefaults.MediumFlexibleAppBarWithSubtitleExpandedHeight,
-    )
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            MediumFlexibleTopAppBar(
-                title = {
-                    Text(
-                        text = uiState.name,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                subtitle = { if (uiState.namespace.isNotBlank()) Text(text = uiState.namespace) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(
-                            imageVector = AppIcons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                },
-                actions = {
-                    if (uiState.editMode != null) {
-                        IconButton(onClick = onEdit, shapes = IconButtonDefaults.shapes()) {
-                            Icon(imageVector = AppIcons.Outlined.Edit, contentDescription = "Edit")
-                        }
-                    }
-                },
-                colors = appBarColors(),
-                scrollBehavior = scrollBehavior,
-            )
+    val detail = uiState.detail
+    DetailScaffold(
+        name = uiState.name,
+        namespace = uiState.namespace,
+        state = detail,
+        onRefresh = { onAction(GenericDetailUiAction.Refresh) },
+        onNavigateBack = onNavigateBack,
+        modifier = modifier,
+        actions = {
+            if (uiState.editMode != null) {
+                IconButton(onClick = onEdit, shapes = IconButtonDefaults.shapes()) {
+                    Icon(imageVector = AppIcons.Outlined.Edit, contentDescription = "Edit")
+                }
+            }
         },
-    ) { innerPadding ->
-        RefreshableBox(
-            isRefreshing = uiState.isRefreshing,
-            onRefresh = { onAction(GenericDetailUiAction.Refresh) },
-            appBarScrollConnection = scrollBehavior.nestedScrollConnection,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding.excludingBottom()),
-        ) {
-            val details = uiState.details
-            when {
-                uiState.isLoading -> CenteredBox { AppLoadingIndicator() }
-
-                details == null -> CenteredBox {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = uiState.errorMessage.orEmpty(),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        OutlinedButton(
-                            onClick = { onAction(GenericDetailUiAction.Refresh) },
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text("Retry")
-                        }
-                    }
-                }
-
-                else -> GenericDetailContent(
-                    details,
-                    uiState.staleNotice,
-                    innerPadding.calculateBottomPadding()
-                ) {
-                    EventsAccordion(
-                        events = uiState.events,
-                        onRetry = { onAction(GenericDetailUiAction.LoadEvents) },
-                    )
-                    if (uiState.offersPods) {
-                        PodsAccordion(
-                            pods = uiState.pods,
-                            onLoad = { onAction(GenericDetailUiAction.LoadPods) },
-                            onOpen = onOpenPod,
-                            onRetry = { onAction(GenericDetailUiAction.LoadPods) },
-                        )
-                    }
-                }
+    ) { details, bottomInset ->
+        GenericDetailContent(details, bottomInset) {
+            EventsAccordion(
+                events = detail.events,
+                onRetry = { onAction(GenericDetailUiAction.LoadEvents) },
+            )
+            if (uiState.offersPods) {
+                PodsAccordion(
+                    pods = detail.pods,
+                    onLoad = { onAction(GenericDetailUiAction.LoadPods) },
+                    onOpen = onOpenPod,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun CenteredBox(content: @Composable () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        contentAlignment = Alignment.Center,
-    ) { content() }
-}
-
-@Composable
 private fun GenericDetailContent(
     details: GenericObjectDetails,
-    staleNotice: String?,
     bottomInset: Dp,
     related: @Composable () -> Unit,
 ) {
@@ -203,13 +119,6 @@ private fun GenericDetailContent(
             .padding(bottom = 24.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        AnimatedPresence(staleNotice) {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
         related()
         details.type?.let { type ->
             Text(

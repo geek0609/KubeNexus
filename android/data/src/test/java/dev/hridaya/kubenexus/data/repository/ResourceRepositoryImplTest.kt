@@ -474,16 +474,12 @@ class ResourceRepositoryImplTest {
     @Test
     fun `describe decodes the object and attaches its events`() = runTest(testDispatcher) {
         givenCluster()
-        bridge.getResult = Result.Success(SERVICE_JSON)
+        bridge.getResult = Result.Success("""{"metadata":{"name":"nginx"}}""")
         bridge.eventsResult =
             Result.Success("""{"items":[{"type":"Warning","reason":"SyncFailed","message":"boom","count":2}]}""")
 
-        val details = (repository.describe(
-            CLUSTER,
-            ResourceKinds.Services,
-            "web",
-            "nginx"
-        ) as Result.Success).data
+        val details = repository.describe(CLUSTER, ResourceKinds.Deployments, "web", "nginx")
+            .getOrThrow()
 
         assertEquals("nginx", details.name)
         assertEquals("SyncFailed", details.events.single().reason)
@@ -504,17 +500,24 @@ class ResourceRepositoryImplTest {
     }
 
     @Test
+    fun `a service is described without its events, which its screen asks for`() =
+        runTest(testDispatcher) {
+            givenCluster()
+            bridge.getResult = Result.Success(SERVICE_JSON)
+
+            repository.describe(CLUSTER, ResourceKinds.Services, "web", "nginx").getOrThrow()
+
+            assertTrue(bridge.calls.none { it.operation == "events" })
+        }
+
+    @Test
     fun `describe survives events failing to load`() = runTest(testDispatcher) {
         givenCluster()
-        bridge.getResult = Result.Success(SERVICE_JSON)
+        bridge.getResult = Result.Success("""{"metadata":{"name":"nginx"}}""")
         bridge.eventsResult = Result.Error(AppError.Unknown("events are forbidden"))
 
-        val details = (repository.describe(
-            CLUSTER,
-            ResourceKinds.Services,
-            "web",
-            "nginx"
-        ) as Result.Success).data
+        val details = repository.describe(CLUSTER, ResourceKinds.Deployments, "web", "nginx")
+            .getOrThrow()
 
         assertTrue(details.events.isEmpty())
     }

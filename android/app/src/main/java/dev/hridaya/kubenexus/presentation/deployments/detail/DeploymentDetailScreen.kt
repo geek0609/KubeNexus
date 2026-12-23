@@ -4,46 +4,27 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFlexibleTopAppBar
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.domain.model.DeploymentDetails
 import dev.hridaya.kubenexus.domain.model.Pod
+import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.DeleteResourceButton
 import dev.hridaya.kubenexus.presentation.common.components.LargeActionButton
-import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
-import dev.hridaya.kubenexus.presentation.common.components.collapsedAppBarScrollBehavior
-import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.DeleteDeploymentDialog
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.DeploymentDetailsSection
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.DeploymentImagesCard
@@ -51,9 +32,10 @@ import dev.hridaya.kubenexus.presentation.deployments.detail.components.Deployme
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.DeploymentStatusCard
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.RestartDeploymentDialog
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.ScaleDeploymentDialog
+import dev.hridaya.kubenexus.presentation.resources.detail.DetailScaffold
+import dev.hridaya.kubenexus.presentation.resources.detail.DetailState
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
-import dev.hridaya.kubenexus.ui.theme.appBarColors
 
 @Composable
 fun DeploymentDetailRoute(
@@ -64,15 +46,13 @@ fun DeploymentDetailRoute(
     onNavigateToPodDetail: (podName: String, namespace: String) -> Unit = { _, _ -> },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val messenger = LocalAppMessenger.current
 
     LaunchedEffect(viewModel.effects) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 is DeploymentDetailUiEffect.NavigateBack -> onNavigateBack()
-                is DeploymentDetailUiEffect.ShowSnackbar -> {
-                    snackbarHostState.showSnackbar(effect.message)
-                }
+                is DeploymentDetailUiEffect.ShowSnackbar -> messenger.show(effect.message)
             }
         }
     }
@@ -83,7 +63,6 @@ fun DeploymentDetailRoute(
         onNavigateBack = onNavigateBack,
         onOpenLogs = onOpenLogs,
         onPodClick = { pod -> onNavigateToPodDetail(pod.name, pod.namespace) },
-        snackbarHostState = snackbarHostState,
         modifier = modifier,
     )
 }
@@ -96,191 +75,111 @@ fun DeploymentDetailScreen(
     modifier: Modifier = Modifier,
     onOpenLogs: () -> Unit = {},
     onPodClick: (Pod) -> Unit = {},
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    val scrollBehavior = collapsedAppBarScrollBehavior(
-        TopAppBarDefaults.MediumFlexibleAppBarWithSubtitleExpandedHeight,
-    )
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        topBar = {
-            MediumFlexibleTopAppBar(
-                title = {
-                    Text(
-                        text = uiState.deploymentName,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                subtitle = { Text(text = uiState.namespace) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(
-                            imageVector = AppIcons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                        )
-                    }
-                },
-                colors = appBarColors(),
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) { innerPadding ->
-        when {
-            uiState.isLoading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
+    DetailScaffold(
+        name = uiState.deploymentName,
+        namespace = uiState.namespace,
+        state = uiState.detail,
+        onRefresh = { onAction(DeploymentDetailUiAction.Refresh) },
+        onNavigateBack = onNavigateBack,
+        modifier = modifier,
+    ) { deployment, bottomInset ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp + bottomInset),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            AnimatedPresence(Unit.takeIf { uiState.isMutating }) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     AppLoadingIndicator()
                 }
             }
 
-            uiState.errorMessage != null && uiState.deployment == null -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            text = uiState.errorMessage.orEmpty(),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        OutlinedButton(
-                            onClick = { onAction(DeploymentDetailUiAction.Refresh) },
-                            modifier = Modifier
-                                .padding(horizontal = 16.dp),
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(text = "Retry", style = MaterialTheme.typography.labelLarge)
-                        }
-                    }
-                }
+            DeploymentStatusCard(
+                deployment = deployment,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            LargeActionButton(
+                text = "Logs",
+                onClick = onOpenLogs,
+                icon = AppIcons.Outlined.Description,
+                colors = ButtonDefaults.filledTonalButtonColors(),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LargeActionButton(
+                    text = "Scale",
+                    onClick = { onAction(DeploymentDetailUiAction.OpenScaleDialog) },
+                    icon = AppIcons.Outlined.Tune,
+                    enabled = !uiState.isMutating,
+                    colors = ButtonDefaults.filledTonalButtonColors(),
+                    modifier = Modifier.weight(1f),
+                )
+                LargeActionButton(
+                    text = "Restart",
+                    onClick = { onAction(DeploymentDetailUiAction.OpenRestartDialog) },
+                    icon = AppIcons.Outlined.RestartAlt,
+                    enabled = !uiState.isMutating,
+                    colors = ButtonDefaults.filledTonalButtonColors(),
+                    modifier = Modifier.weight(1f),
+                )
             }
 
-            else -> uiState.deployment?.let { deployment ->
-                RefreshableBox(
-                    isRefreshing = uiState.isRefreshing,
-                    onRefresh = { onAction(DeploymentDetailUiAction.Refresh) },
-                    appBarScrollConnection = scrollBehavior.nestedScrollConnection,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding.excludingBottom())
-                        .consumeWindowInsets(innerPadding),
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp)
-                            .padding(bottom = 24.dp + innerPadding.calculateBottomPadding()),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        AnimatedPresence(Unit.takeIf { uiState.isMutating }) {
-                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                AppLoadingIndicator()
-                            }
-                        }
+            DeploymentImagesCard(
+                images = deployment.images,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
-                        DeploymentStatusCard(
-                            deployment = deployment,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+            DeploymentPodsSection(
+                pods = uiState.associatedPods,
+                isLoading = uiState.isPodsLoading,
+                errorMessage = uiState.podsErrorMessage,
+                onPodClick = onPodClick,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
-                        LargeActionButton(
-                            text = "Logs",
-                            onClick = onOpenLogs,
-                            icon = AppIcons.Outlined.Description,
-                            colors = ButtonDefaults.filledTonalButtonColors(),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+            DeploymentDetailsSection(
+                details = deployment,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            LargeActionButton(
-                                text = "Scale",
-                                onClick = { onAction(DeploymentDetailUiAction.OpenScaleDialog) },
-                                icon = AppIcons.Outlined.Tune,
-                                enabled = !uiState.isMutating,
-                                colors = ButtonDefaults.filledTonalButtonColors(),
-                                modifier = Modifier.weight(1f),
-                            )
-                            LargeActionButton(
-                                text = "Restart",
-                                onClick = { onAction(DeploymentDetailUiAction.OpenRestartDialog) },
-                                icon = AppIcons.Outlined.RestartAlt,
-                                enabled = !uiState.isMutating,
-                                colors = ButtonDefaults.filledTonalButtonColors(),
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-
-                        DeploymentImagesCard(
-                            images = deployment.images,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-
-                        DeploymentPodsSection(
-                            pods = uiState.associatedPods,
-                            isLoading = uiState.isPodsLoading,
-                            errorMessage = uiState.podsErrorMessage,
-                            onPodClick = onPodClick,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-
-                        DeploymentDetailsSection(
-                            details = deployment,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-
-                        DeleteResourceButton(
-                            text = "Delete Deployment",
-                            onClick = { onAction(DeploymentDetailUiAction.OpenDeleteDialog) },
-                            enabled = !uiState.isMutating,
-                        )
-                    }
-                }
-            }
-        }
-
-        if (uiState.showScaleDialog) {
-            ScaleDeploymentDialog(
-                currentReplicas = uiState.scaleInput,
-                onReplicasChanged = { onAction(DeploymentDetailUiAction.ScaleInputChanged(it)) },
-                onConfirm = { onAction(DeploymentDetailUiAction.ConfirmScale) },
-                onDismiss = { onAction(DeploymentDetailUiAction.DismissScaleDialog) },
+            DeleteResourceButton(
+                text = "Delete Deployment",
+                onClick = { onAction(DeploymentDetailUiAction.OpenDeleteDialog) },
+                enabled = !uiState.isMutating,
             )
         }
+    }
 
-        if (uiState.showRestartDialog) {
-            RestartDeploymentDialog(
-                deploymentName = uiState.deploymentName,
-                onConfirm = { onAction(DeploymentDetailUiAction.ConfirmRestart) },
-                onDismiss = { onAction(DeploymentDetailUiAction.DismissRestartDialog) },
-            )
-        }
+    if (uiState.showScaleDialog) {
+        ScaleDeploymentDialog(
+            currentReplicas = uiState.scaleInput,
+            onReplicasChanged = { onAction(DeploymentDetailUiAction.ScaleInputChanged(it)) },
+            onConfirm = { onAction(DeploymentDetailUiAction.ConfirmScale) },
+            onDismiss = { onAction(DeploymentDetailUiAction.DismissScaleDialog) },
+        )
+    }
 
-        if (uiState.showDeleteDialog) {
-            DeleteDeploymentDialog(
-                deploymentName = uiState.deploymentName,
-                namespace = uiState.namespace,
-                onConfirm = { onAction(DeploymentDetailUiAction.ConfirmDelete) },
-                onDismiss = { onAction(DeploymentDetailUiAction.DismissDeleteDialog) },
-            )
-        }
+    if (uiState.showRestartDialog) {
+        RestartDeploymentDialog(
+            deploymentName = uiState.deploymentName,
+            onConfirm = { onAction(DeploymentDetailUiAction.ConfirmRestart) },
+            onDismiss = { onAction(DeploymentDetailUiAction.DismissRestartDialog) },
+        )
+    }
+
+    if (uiState.showDeleteDialog) {
+        DeleteDeploymentDialog(
+            deploymentName = uiState.deploymentName,
+            namespace = uiState.namespace,
+            onConfirm = { onAction(DeploymentDetailUiAction.ConfirmDelete) },
+            onDismiss = { onAction(DeploymentDetailUiAction.DismissDeleteDialog) },
+        )
     }
 }
 
@@ -292,23 +191,25 @@ private fun DeploymentDetailScreenPreview() {
             uiState = DeploymentDetailUiState(
                 deploymentName = "web-frontend",
                 namespace = "default",
-                isLoading = false,
-                deployment = DeploymentDetails(
-                    name = "web-frontend",
-                    namespace = "default",
-                    creationTimestampMillis = System.currentTimeMillis(),
-                    desiredReplicas = 3,
-                    readyReplicas = 2,
-                    availableReplicas = 2,
-                    updatedReplicas = 3,
-                    strategyType = "RollingUpdate",
-                    minReadySeconds = null,
-                    selectorMatchLabels = mapOf("app" to "web-frontend"),
-                    labels = mapOf("app" to "web-frontend"),
-                    annotations = emptyMap(),
-                    conditions = emptyList(),
-                    images = listOf("nginx:1.27", "registry.example.com/sidecar:v0.9"),
-                    events = emptyList(),
+                detail = DetailState(
+                    details = DeploymentDetails(
+                        name = "web-frontend",
+                        namespace = "default",
+                        creationTimestampMillis = System.currentTimeMillis(),
+                        desiredReplicas = 3,
+                        readyReplicas = 2,
+                        availableReplicas = 2,
+                        updatedReplicas = 3,
+                        strategyType = "RollingUpdate",
+                        minReadySeconds = null,
+                        selectorMatchLabels = mapOf("app" to "web-frontend"),
+                        labels = mapOf("app" to "web-frontend"),
+                        annotations = emptyMap(),
+                        conditions = emptyList(),
+                        images = listOf("nginx:1.27", "registry.example.com/sidecar:v0.9"),
+                        events = emptyList(),
+                    ),
+                    isLoading = false,
                 ),
             ),
             onAction = {},

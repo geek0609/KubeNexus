@@ -70,6 +70,10 @@ class FakeResourceRepository : ResourceRepository {
     val deleteCalls = mutableListOf<ObjectCall>()
     val createCalls = mutableListOf<CreateCall>()
     val patchCalls = mutableListOf<PatchCall>()
+    var eventsReads = 0
+        private set
+    var podsReads = 0
+        private set
 
     /** How many collectors currently observe [kind], whatever the scope. */
     fun observerCount(kind: ResourceKind<*, *>): Int = cacheOf(kind).subscriptionCount.value
@@ -201,7 +205,7 @@ class FakeResourceRepository : ResourceRepository {
         type: ResourceType,
         namespace: String,
         name: String,
-    ): Result<List<K8sEventSummary>> = eventsResult
+    ): Result<List<K8sEventSummary>> = eventsResult.also { eventsReads++ }
 
     override suspend fun namespaceEvents(
         clusterId: String?,
@@ -213,5 +217,5 @@ class FakeResourceRepository : ResourceRepository {
         type: ResourceType,
         namespace: String,
         name: String,
-    ): Result<List<Pod>> = podsResult
+    ): Result<List<Pod>> = podsResult.also { podsReads++ }
 }

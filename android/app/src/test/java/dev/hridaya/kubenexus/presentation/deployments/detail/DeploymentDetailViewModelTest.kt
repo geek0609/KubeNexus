@@ -18,6 +18,8 @@ import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.ListResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.RestartDeploymentUseCase
 import dev.hridaya.kubenexus.domain.usecase.ScaleDeploymentUseCase
+import dev.hridaya.kubenexus.presentation.resources.detail.DetailLoaders
+import dev.hridaya.kubenexus.presentation.resources.detail.DetailState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -31,7 +33,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -101,11 +102,17 @@ class DeploymentDetailViewModelTest {
     }
 
     private fun createViewModel(): DeploymentDetailViewModel {
+        val activeCluster = activeClusterOf(testDispatcher, fakeClusterRepository)
         return DeploymentDetailViewModel(
             deploymentName = "nginx",
             namespace = "default",
-            activeCluster = activeClusterOf(testDispatcher, fakeClusterRepository),
-            resourceRepository = resources,
+            activeCluster = activeCluster,
+            detailLoaders = DetailLoaders(
+                activeCluster = activeCluster,
+                resourceRepository = resources,
+                networkMonitor = FakeNetworkMonitor(),
+                dispatcherProvider = testDispatcherProvider,
+            ),
             listResources = ListResourcesUseCase(resources),
             deleteResource = DeleteResourceUseCase(resources),
             scaleDeploymentUseCase = ScaleDeploymentUseCase(fakeDeploymentRepository, resources),
@@ -113,7 +120,6 @@ class DeploymentDetailViewModelTest {
                 fakeDeploymentRepository,
                 resources
             ),
-            networkMonitor = FakeNetworkMonitor(),
             dispatcherProvider = testDispatcherProvider,
         )
     }
@@ -132,50 +138,12 @@ class DeploymentDetailViewModelTest {
             advanceUntilIdle()
 
             val state = viewModel.uiState.value
-            assertFalse(state.isLoading)
-            assertEquals(sampleDetails, state.deployment)
+            assertEquals(DetailState(sampleDetails, isLoading = false), state.detail)
             assertEquals(listOf(samplePod), state.associatedPods)
-            assertNull(state.errorMessage)
             assertEquals(listOf(ResourceKinds.Pods), resources.listCalls.map { it.kind })
 
             viewModel.viewModelScope.cancel()
         }
-
-    @Test
-    fun `a deployment that cannot be read says why`() = runTest(testDispatcher) {
-        givenDeployment(Result.Error(AppError.Network("deployments.apps \"nginx\" is forbidden")))
-
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertEquals("deployments.apps \"nginx\" is forbidden", state.errorMessage)
-        assertFalse(state.isLoading)
-
-        viewModel.viewModelScope.cancel()
-    }
-
-    @Test
-    fun `a failed refresh keeps the deployment and says so`() = runTest(testDispatcher) {
-        givenDeployment()
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-        val effects = mutableListOf<DeploymentDetailUiEffect>()
-        val job = launch { viewModel.effects.toList(effects) }
-
-        givenDeployment(Result.Error(AppError.Network("timeout")))
-        viewModel.onAction(DeploymentDetailUiAction.Refresh)
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertEquals(sampleDetails, state.deployment)
-        assertNull(state.errorMessage)
-        assertFalse(state.isRefreshing)
-        assertEquals(1, effects.size)
-
-        job.cancel()
-        viewModel.viewModelScope.cancel()
-    }
 
     @Test
     fun `confirming delete twice sends one request`() = runTest(testDispatcher) {
@@ -215,7 +183,7 @@ class DeploymentDetailViewModelTest {
         advanceUntilIdle()
 
         assertEquals(requestsBeforeScale + 1, resources.describeCalls.size)
-        assertEquals(5, viewModel.uiState.value.deployment?.desiredReplicas)
+        assertEquals(5, viewModel.uiState.value.detail.details?.desiredReplicas)
         assertEquals(
             FakeDeploymentRepository.Call("scale", "c1", "default", "nginx", 5),
             fakeDeploymentRepository.lastCall,
@@ -232,7 +200,7 @@ class DeploymentDetailViewModelTest {
     }
 
     @Test
-    fun `performScale surfaces error and emits snackbar when scale fails`() =
+    fun `performScale says why the scale failed`() =
         runTest(testDispatcher) {
             givenDeployment()
             fakeDeploymentRepository.result =
@@ -249,7 +217,7 @@ class DeploymentDetailViewModelTest {
             viewModel.onAction(DeploymentDetailUiAction.ConfirmScale)
             advanceUntilIdle()
 
-            assertEquals("RBAC denied scaling", viewModel.uiState.value.mutationErrorMessage)
+            assertFalse(viewModel.uiState.value.isMutating)
             assertTrue(effects.any {
                 it is DeploymentDetailUiEffect.ShowSnackbar && it.message.contains(
                     "RBAC denied"
@@ -344,28 +312,4 @@ class DeploymentDetailViewModelTest {
 
         viewModel.viewModelScope.cancel()
     }
-
-    @Test
-    fun `refresh action triggers reload`() = runTest(testDispatcher) {
-        givenDeployment()
-
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-
-        val requestsBeforeRefresh = resources.describeCalls.size
-        givenDeployment(Result.Success(sampleDetails.copy(readyReplicas = 1)))
-
-        viewModel.onAction(DeploymentDetailUiAction.Refresh)
-        advanceUntilIdle()
-
-        // Refresh must fetch again and show what it fetched, not just keep the old state.
-        assertEquals(requestsBeforeRefresh + 1, resources.describeCalls.size)
-        assertEquals(1, viewModel.uiState.value.deployment?.readyReplicas)
-        assertFalse(viewModel.uiState.value.isRefreshing)
-
-        viewModel.viewModelScope.cancel()
-    }
-
-
-    /** Only the rollout calls; everything else goes through [resources]. */
 }

@@ -45,6 +45,7 @@ import dev.hridaya.kubenexus.presentation.common.aboveSnackbar
 import dev.hridaya.kubenexus.presentation.common.components.NamespaceChipRow
 import dev.hridaya.kubenexus.presentation.common.components.NamespaceFilterButton
 import dev.hridaya.kubenexus.presentation.common.components.NamespaceFilterSheet
+import dev.hridaya.kubenexus.presentation.common.components.RefreshIssue
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.SearchField
 import dev.hridaya.kubenexus.presentation.common.components.collapsedAppBarScrollBehavior
@@ -64,7 +65,6 @@ import dev.hridaya.kubenexus.presentation.resources.list.components.ResourceList
 import dev.hridaya.kubenexus.presentation.resources.list.components.ResourceListLoading
 import dev.hridaya.kubenexus.presentation.resources.list.components.ResourceListNoMatch
 import dev.hridaya.kubenexus.presentation.resources.list.components.ResourceListSyncError
-import dev.hridaya.kubenexus.presentation.resources.list.components.ResourceListSyncIssue
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.appBarColors
@@ -294,7 +294,7 @@ fun ResourceListScreen(
                         uiState.banner?.let { issue ->
                             item(key = "sync-issue", contentType = "issue") {
                                 Box(Modifier.itemMotion()) {
-                                    ResourceListSyncIssue(
+                                    RefreshIssue(
                                         message = issue,
                                         onRetry = { onAction(ResourceListUiAction.Refresh) },
                                         modifier = Modifier.padding(bottom = 8.dp),

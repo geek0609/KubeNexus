@@ -2,6 +2,7 @@ package dev.hridaya.kubenexus.presentation.pods.detail
 
 import dev.hridaya.kubenexus.domain.model.PodDetails
 import dev.hridaya.kubenexus.domain.model.PodMetricSample
+import dev.hridaya.kubenexus.presentation.resources.detail.DetailState
 
 enum class PodDetailTab(val title: String) {
     DESCRIBE("Describe"),
@@ -34,14 +35,11 @@ enum class MetricsRange(val label: String, val durationMs: Long) {
 }
 
 data class PodDetailUiState(
-    val isLoading: Boolean = true,
-    val isRefreshing: Boolean = false,
     val podName: String = "",
     val namespace: String = "",
-    val podDetails: PodDetails? = null,
+    val detail: DetailState<PodDetails> = DetailState(),
     val selectedTab: PodDetailTab = PodDetailTab.DESCRIBE,
     val selectedContainer: String? = null,
-    val errorMessage: String? = null,
     val isTerminalActive: Boolean = false,
     /** Latest terminal status notice, e.g. "Session closed"; also shown in the terminal. */
     val terminalNotice: String? = null,
@@ -55,6 +53,8 @@ data class PodDetailUiState(
     val metricsRange: MetricsRange = MetricsRange.MINUTES_5,
     val isLoadingMetrics: Boolean = true,
 ) {
+    val podDetails: PodDetails? get() = detail.details
+
     val isContainerAttachable: Boolean
         get() {
             if (!isConnected) return false

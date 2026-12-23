@@ -37,7 +37,6 @@ import dev.hridaya.kubenexus.domain.model.PodDetails
 import dev.hridaya.kubenexus.domain.model.PodStatus
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.components.DetailTopBar
-import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.logs.LogReader
 import dev.hridaya.kubenexus.presentation.logs.LogReaderEffects
@@ -46,6 +45,8 @@ import dev.hridaya.kubenexus.presentation.pods.components.terminal.GhosttyTermin
 import dev.hridaya.kubenexus.presentation.pods.detail.components.DeletePodConfirmDialog
 import dev.hridaya.kubenexus.presentation.pods.detail.components.DescribeTabContent
 import dev.hridaya.kubenexus.presentation.pods.detail.components.LogsTabContent
+import dev.hridaya.kubenexus.presentation.resources.detail.DetailContent
+import dev.hridaya.kubenexus.presentation.resources.detail.DetailState
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import kotlin.math.floor
@@ -172,12 +173,12 @@ fun PodDetailScreen(
             ) { page ->
                 when (PodDetailTab.entries[page]) {
                     PodDetailTab.DESCRIBE -> {
-                        RefreshableBox(
-                            isRefreshing = uiState.isRefreshing,
+                        DetailContent(
+                            state = uiState.detail,
                             onRefresh = { onAction(PodDetailUiAction.RefreshDescribe) },
-                            modifier = Modifier.fillMaxSize(),
-                        ) {
+                        ) { details ->
                             DescribeTabContent(
+                                details = details,
                                 uiState = uiState,
                                 onAction = onAction,
                                 onNavigateToLogs = { containerName ->
@@ -240,32 +241,34 @@ private fun PodDetailScreenPreview() {
             uiState = PodDetailUiState(
                 podName = "nginx-deployment-78f56c879d-gqw87",
                 namespace = "default",
-                podDetails = PodDetails(
-                    name = "nginx-deployment-78f56c879d-gqw87",
-                    namespace = "default",
-                    status = PodStatus.RUNNING,
-                    node = "worker-node-1",
-                    ip = "10.244.1.42",
-                    hostIp = "192.168.1.15",
-                    startTime = "2026-08-18T14:32:00Z",
-                    labels = mapOf("app" to "nginx", "env" to "production"),
-                    annotations = mapOf("deployment.kubernetes.io/revision" to "1"),
-                    containers = listOf(
-                        ContainerDetail(
-                            name = "nginx",
-                            image = "nginx:1.25-alpine",
-                            ready = true,
-                            restartCount = 0,
-                            state = "Running",
-                        )
+                detail = DetailState(
+                    details = PodDetails(
+                        name = "nginx-deployment-78f56c879d-gqw87",
+                        namespace = "default",
+                        status = PodStatus.RUNNING,
+                        node = "worker-node-1",
+                        ip = "10.244.1.42",
+                        hostIp = "192.168.1.15",
+                        startTime = "2026-08-18T14:32:00Z",
+                        labels = mapOf("app" to "nginx", "env" to "production"),
+                        annotations = mapOf("deployment.kubernetes.io/revision" to "1"),
+                        containers = listOf(
+                            ContainerDetail(
+                                name = "nginx",
+                                image = "nginx:1.25-alpine",
+                                ready = true,
+                                restartCount = 0,
+                                state = "Running",
+                            )
+                        ),
+                        conditions = listOf(
+                            PodConditionDetail(type = "Ready", status = "True"),
+                            PodConditionDetail(type = "ContainersReady", status = "True"),
+                        ),
+                        events = emptyList(),
                     ),
-                    conditions = listOf(
-                        PodConditionDetail(type = "Ready", status = "True"),
-                        PodConditionDetail(type = "ContainersReady", status = "True"),
-                    ),
-                    events = emptyList(),
+                    isLoading = false,
                 ),
-                isLoading = false,
             ),
             onAction = {},
             onNavigateBack = {},

@@ -2,14 +2,12 @@ package dev.hridaya.kubenexus.presentation.deployments.detail
 
 import dev.hridaya.kubenexus.domain.model.DeploymentDetails
 import dev.hridaya.kubenexus.domain.model.Pod
+import dev.hridaya.kubenexus.presentation.resources.detail.DetailState
 
 data class DeploymentDetailUiState(
     val deploymentName: String,
     val namespace: String,
-    val isLoading: Boolean = true,
-    val isRefreshing: Boolean = false,
-    val deployment: DeploymentDetails? = null,
-    val errorMessage: String? = null,
+    val detail: DetailState<DeploymentDetails> = DetailState(),
     val associatedPods: List<Pod> = emptyList(),
     val isPodsLoading: Boolean = false,
     val podsErrorMessage: String? = null,
@@ -18,7 +16,6 @@ data class DeploymentDetailUiState(
     val showRestartDialog: Boolean = false,
     val showDeleteDialog: Boolean = false,
     val isMutating: Boolean = false,
-    val mutationErrorMessage: String? = null,
 )
 
 sealed interface DeploymentDetailUiAction {
@@ -33,7 +30,6 @@ sealed interface DeploymentDetailUiAction {
     data object OpenDeleteDialog : DeploymentDetailUiAction
     data object DismissDeleteDialog : DeploymentDetailUiAction
     data object ConfirmDelete : DeploymentDetailUiAction
-    data object DismissMutationError : DeploymentDetailUiAction
 }
 
 sealed interface DeploymentDetailUiEffect {

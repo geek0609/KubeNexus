@@ -7,18 +7,15 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
-import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
 import dev.hridaya.kubenexus.domain.usecase.ListResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.RestartDeploymentUseCase
 import dev.hridaya.kubenexus.domain.usecase.ScaleDeploymentUseCase
-import dev.hridaya.kubenexus.presentation.common.onReconnected
-import kotlinx.coroutines.Job
+import dev.hridaya.kubenexus.presentation.resources.detail.DetailLoaders
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,23 +25,18 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/**
- * Detail screen for one Deployment: fetches its live summary, describe details and
- * associated pods over the network.
- * Supports scaling, rolling restart, and deletion.
- */
+/** Detail screen for one Deployment and its pods, from where it is scaled, restarted or deleted. */
 @HiltViewModel(assistedFactory = DeploymentDetailViewModel.Factory::class)
 class DeploymentDetailViewModel @AssistedInject constructor(
     @Assisted("deploymentName") val deploymentName: String,
     @Assisted("namespace") val namespace: String,
     private val activeCluster: ActiveCluster,
-    private val resourceRepository: ResourceRepository,
+    detailLoaders: DetailLoaders,
     private val listResources: ListResourcesUseCase,
     private val deleteResource: DeleteResourceUseCase,
     private val scaleDeploymentUseCase: ScaleDeploymentUseCase,
     private val restartDeploymentUseCase: RestartDeploymentUseCase,
-    private val networkMonitor: NetworkMonitor,
-    private val dispatcherProvider: DispatcherProvider,
+    dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -63,25 +55,28 @@ class DeploymentDetailViewModel @AssistedInject constructor(
     )
     val uiState: StateFlow<DeploymentDetailUiState> = _uiState.asStateFlow()
 
-    private var loadJob: Job? = null
+    private val deployment = detailLoaders.create(
+        scope = viewModelScope,
+        kind = ResourceKinds.Deployments,
+        namespace = namespace,
+        name = deploymentName,
+    ) { clusterId, details -> loadPodsForSelector(clusterId, details.selectorMatchLabels) }
 
     private val _effects = Channel<DeploymentDetailUiEffect>(Channel.BUFFERED)
     val effects: Flow<DeploymentDetailUiEffect> = _effects.receiveAsFlow()
 
     init {
-        observeNetwork()
-        load()
-    }
-
-    private fun observeNetwork() {
-        viewModelScope.launch(dispatcherProvider.main) { networkMonitor.onReconnected(::load) }
+        viewModelScope.launch(dispatcherProvider.main) {
+            deployment.state.collect { detail -> _uiState.update { it.copy(detail = detail) } }
+        }
+        deployment.load()
     }
 
     fun onAction(action: DeploymentDetailUiAction) {
         when (action) {
-            DeploymentDetailUiAction.Refresh -> load()
+            DeploymentDetailUiAction.Refresh -> deployment.load()
             DeploymentDetailUiAction.OpenScaleDialog -> {
-                val currentDesired = _uiState.value.deployment?.desiredReplicas ?: 1
+                val currentDesired = _uiState.value.detail.details?.desiredReplicas ?: 1
                 _uiState.update { it.copy(showScaleDialog = true, scaleInput = currentDesired) }
             }
 
@@ -112,39 +107,6 @@ class DeploymentDetailViewModel @AssistedInject constructor(
             }
 
             DeploymentDetailUiAction.ConfirmDelete -> performDelete()
-            DeploymentDetailUiAction.DismissMutationError -> {
-                _uiState.update { it.copy(mutationErrorMessage = null) }
-            }
-        }
-    }
-
-    private fun load() {
-        _uiState.update {
-            it.copy(
-                isRefreshing = it.deployment != null,
-                isLoading = it.deployment == null,
-                errorMessage = null,
-            )
-        }
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch(dispatcherProvider.main) {
-            val clusterId = activeCluster.id()
-            when (val result =
-                resourceRepository.describe(clusterId, ResourceKinds.Deployments, namespace, deploymentName)) {
-                is Result.Success -> {
-                    _uiState.update { it.copy(isLoading = false, deployment = result.data) }
-                    loadPodsForSelector(clusterId, result.data.selectorMatchLabels)
-                }
-
-                is Result.Error -> if (_uiState.value.deployment == null) {
-                    _uiState.update {
-                        it.copy(isLoading = false, errorMessage = result.error.message)
-                    }
-                } else {
-                    _effects.send(DeploymentDetailUiEffect.ShowSnackbar(STALE_REFRESH_MESSAGE))
-                }
-            }
-            _uiState.update { it.copy(isRefreshing = false) }
         }
     }
 
@@ -179,7 +141,7 @@ class DeploymentDetailViewModel @AssistedInject constructor(
         mutate(
             closeDialog = { it.copy(showScaleDialog = false) },
             successMessage = "Scaled \"$deploymentName\" to $targetReplicas replicas",
-            afterSuccess = ::load,
+            afterSuccess = deployment::load,
         ) { clusterId ->
             scaleDeploymentUseCase(clusterId, namespace, deploymentName, targetReplicas)
         }
@@ -189,7 +151,7 @@ class DeploymentDetailViewModel @AssistedInject constructor(
         mutate(
             closeDialog = { it.copy(showRestartDialog = false) },
             successMessage = "Restarting \"$deploymentName\"",
-            afterSuccess = ::load,
+            afterSuccess = deployment::load,
         ) { clusterId ->
             restartDeploymentUseCase(clusterId, namespace, deploymentName)
         }
@@ -205,10 +167,7 @@ class DeploymentDetailViewModel @AssistedInject constructor(
         }
     }
 
-    /**
-     * Runs one change to the deployment against the active cluster. A failure is shown on the
-     * screen and as a snackbar; a success is announced, then [afterSuccess] runs.
-     */
+    /** Runs one change to the deployment, says how it went and, on success, runs [afterSuccess]. */
     private fun mutate(
         closeDialog: (DeploymentDetailUiState) -> DeploymentDetailUiState,
         successMessage: String,
@@ -216,26 +175,19 @@ class DeploymentDetailViewModel @AssistedInject constructor(
         call: suspend (clusterId: String?) -> Result<*>,
     ) {
         if (_uiState.value.isMutating) return
-        _uiState.update { closeDialog(it).copy(isMutating = true, mutationErrorMessage = null) }
+        _uiState.update { closeDialog(it).copy(isMutating = true) }
         viewModelScope.launch {
-            val clusterId = activeCluster.id()
-            when (val result = call(clusterId)) {
+            val result = call(activeCluster.id())
+            _uiState.update { it.copy(isMutating = false) }
+            when (result) {
                 is Result.Success -> {
-                    _uiState.update { it.copy(isMutating = false) }
                     _effects.send(DeploymentDetailUiEffect.ShowSnackbar(successMessage))
                     afterSuccess()
                 }
 
-                is Result.Error -> {
-                    val message = result.error.message
-                    _uiState.update { it.copy(isMutating = false, mutationErrorMessage = message) }
-                    _effects.send(DeploymentDetailUiEffect.ShowSnackbar(message))
-                }
+                is Result.Error ->
+                    _effects.send(DeploymentDetailUiEffect.ShowSnackbar(result.error.message))
             }
         }
-    }
-
-    private companion object {
-        const val STALE_REFRESH_MESSAGE = "Couldn't refresh. Showing the last known state."
     }
 }
