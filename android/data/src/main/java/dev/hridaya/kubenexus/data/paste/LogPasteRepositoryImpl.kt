@@ -3,11 +3,11 @@ package dev.hridaya.kubenexus.data.paste
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.data.source.local.readablePreferences
 import dev.hridaya.kubenexus.domain.model.LogPasteProvider
 import dev.hridaya.kubenexus.domain.model.LogPasteSettings
 import dev.hridaya.kubenexus.domain.model.PasteApi
@@ -48,8 +48,7 @@ class LogPasteRepositoryImpl @Inject constructor(
     private val dispatcherProvider: DispatcherProvider,
 ) : LogPasteRepository {
 
-    override val settings: Flow<LogPasteSettings> = dataStore.data
-        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+    override val settings: Flow<LogPasteSettings> = dataStore.readablePreferences
         .map { preferences ->
             LogPasteSettings.of(
                 providers = preferences[KEY_PROVIDERS].orEmpty().split(SEPARATOR)

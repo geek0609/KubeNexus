@@ -13,10 +13,7 @@ import kotlinx.coroutines.flow.Flow
  */
 interface PodRepository {
 
-    /**
-     * Usage for a single pod. Preferred over [getPodMetrics] when polling one
-     * pod, since it does not transfer usage for the whole namespace.
-     */
+    /** Usage for a single pod. */
     suspend fun getSinglePodMetrics(
         clusterId: String?,
         namespace: String,

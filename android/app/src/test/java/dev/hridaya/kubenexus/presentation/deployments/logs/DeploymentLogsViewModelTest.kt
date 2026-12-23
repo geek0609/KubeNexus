@@ -8,7 +8,6 @@ import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
-import dev.hridaya.kubenexus.domain.usecase.ListResourcesUseCase
 import dev.hridaya.kubenexus.presentation.logs.LogsUiState
 import dev.hridaya.kubenexus.presentation.testing.FakePodRepository
 import dev.hridaya.kubenexus.presentation.testing.logReadersOf
@@ -127,7 +126,6 @@ class DeploymentLogsViewModelTest {
                 activeCluster = activeCluster,
                 logReaders = logReadersOf(dispatcher, activeCluster, pods),
                 resourceRepository = resources,
-                listResources = ListResourcesUseCase(resources),
             )
             advanceTimeBy(1_000)
             shown = viewModel.logs.state.value

@@ -63,14 +63,14 @@ interface ResourceRepository {
     fun observeLastSynced(clusterId: String?, kind: ResourceKind<*, *>): Flow<Long?>
 
     /**
-     * Lists live objects once, without watching them, optionally filtered by a
-     * Kubernetes [labelSelector] such as "app=web,tier=frontend".
+     * Lists live objects once, without watching them. [matchLabels] narrows the list the way a
+     * Deployment or Service selects its pods.
      */
     suspend fun <S : KubeObjectSummary> list(
         clusterId: String?,
         kind: ResourceKind<S, *>,
         scope: NamespaceScope,
-        labelSelector: String = "",
+        matchLabels: Map<String, String> = emptyMap(),
     ): Result<List<S>>
 
     /**

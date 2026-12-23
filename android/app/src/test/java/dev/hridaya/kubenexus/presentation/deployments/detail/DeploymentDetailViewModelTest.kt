@@ -15,7 +15,6 @@ import dev.hridaya.kubenexus.domain.testing.FakeDeploymentRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.ListResourcesUseCase
 import dev.hridaya.kubenexus.domain.usecase.RestartDeploymentUseCase
 import dev.hridaya.kubenexus.domain.usecase.ScaleDeploymentUseCase
 import dev.hridaya.kubenexus.presentation.resources.detail.DetailLoaders
@@ -70,7 +69,8 @@ class DeploymentDetailViewModelTest {
         name = "nginx-78f56c879d-gqw87",
         namespace = "default",
         status = PodStatus.RUNNING,
-        readyContainers = "1/1",
+        readyContainers = 1,
+        totalContainers = 1,
         restarts = 0,
         creationTimestampMillis = 1000L,
     )
@@ -113,7 +113,7 @@ class DeploymentDetailViewModelTest {
                 networkMonitor = FakeNetworkMonitor(),
                 dispatcherProvider = testDispatcherProvider,
             ),
-            listResources = ListResourcesUseCase(resources),
+            resourceRepository = resources,
             deleteResource = DeleteResourceUseCase(resources),
             scaleDeploymentUseCase = ScaleDeploymentUseCase(fakeDeploymentRepository, resources),
             restartDeploymentUseCase = RestartDeploymentUseCase(

@@ -15,7 +15,6 @@ import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.resource.NamespaceScope
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
-import dev.hridaya.kubenexus.domain.usecase.ListResourcesUseCase
 import dev.hridaya.kubenexus.presentation.logs.LogReader
 import dev.hridaya.kubenexus.presentation.logs.LogSource
 
@@ -27,7 +26,6 @@ class DeploymentLogsViewModel @AssistedInject constructor(
     activeCluster: ActiveCluster,
     logReaders: LogReader.Factory,
     private val resourceRepository: ResourceRepository,
-    private val listResources: ListResourcesUseCase,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -53,7 +51,7 @@ class DeploymentLogsViewModel @AssistedInject constructor(
             .flatMap { details ->
                 // An empty selector would list every pod in the namespace.
                 if (details.selectorMatchLabels.isEmpty()) return Result.Success(emptyList())
-                listResources(
+                resourceRepository.list(
                     clusterId = clusterId,
                     kind = ResourceKinds.Pods,
                     scope = NamespaceScope.Only(namespace),

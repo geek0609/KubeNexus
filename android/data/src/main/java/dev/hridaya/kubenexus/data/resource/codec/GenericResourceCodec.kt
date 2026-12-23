@@ -2,6 +2,7 @@ package dev.hridaya.kubenexus.data.resource.codec
 
 import dev.hridaya.kubenexus.core.common.time.K8sTime
 import dev.hridaya.kubenexus.data.resource.JsonResourceCodec
+import dev.hridaya.kubenexus.data.resource.ManifestEditing
 import dev.hridaya.kubenexus.data.source.remote.dto.EventDto
 import dev.hridaya.kubenexus.data.source.remote.dto.K8sJson
 import dev.hridaya.kubenexus.data.source.remote.dto.KubeObjectDto
@@ -50,8 +51,7 @@ class GenericResourceCodec(
 
     override fun toSummary(dto: GenericObjectDto): GenericObjectSummary {
         val metadata = dto.metadata
-        val namespace =
-            if (kind.type.namespaced) metadata.namespace.ifBlank { DEFAULT_NAMESPACE } else ""
+        val namespace = namespaceOf(dto)
         return GenericObjectSummary(
             id = "${namespace}_${metadata.name}",
             name = metadata.name,
@@ -75,7 +75,7 @@ class GenericResourceCodec(
             creationTimestampMillis = K8sTime.parseTimestampMillis(metadata.creationTimestamp),
             labels = metadata.labels,
             // The whole manifest of a `kubectl apply`, including a Secret's values.
-            annotations = metadata.annotations - LAST_APPLIED_ANNOTATION,
+            annotations = metadata.annotations - ManifestEditing.LAST_APPLIED,
             type = (root[TYPE] as? JsonPrimitive)?.contentOrNull,
             entries = (text + binary).sortedBy { it.key },
             sensitive = secret,
@@ -141,13 +141,11 @@ class GenericResourceCodec(
         }
 
     private companion object {
-        const val DEFAULT_NAMESPACE = "default"
         const val METADATA = "metadata"
         const val DATA = "data"
         const val BINARY_DATA = "binaryData"
         const val TYPE = "type"
         val NON_FIELD_KEYS = setOf("apiVersion", "kind", METADATA, DATA, BINARY_DATA, TYPE)
         val PRETTY_JSON = Json { prettyPrint = true }
-        const val LAST_APPLIED_ANNOTATION = "kubectl.kubernetes.io/last-applied-configuration"
     }
 }

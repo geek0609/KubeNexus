@@ -18,16 +18,12 @@ import dev.hridaya.kubenexus.domain.model.PodEventDetail
 import dev.hridaya.kubenexus.domain.model.PodStatus
 
 private const val CRASH_LOOP_BACK_OFF = "CrashLoopBackOff"
-private const val DEFAULT_NAMESPACE = "default"
 
 /**
  * Derives the displayed status from phase plus container state.
  *
  * The Kubernetes phase alone can never yield [PodStatus.CRASH_LOOP], because
- * CrashLoopBackOff is a container waiting reason rather than a pod phase. The old
- * mapper matched on the phase string only, which left that enum case
- * permanently unreachable. Container statuses are now consulted, so a
- * crash-looping pod is reported as one.
+ * CrashLoopBackOff is a container waiting reason rather than a pod phase.
  */
 private fun derivePodStatus(dto: PodDto): PodStatus {
     val allStatuses = dto.status.containerStatuses + dto.status.initContainerStatuses
@@ -46,32 +42,21 @@ private fun derivePodStatus(dto: PodDto): PodStatus {
     }
 }
 
-/** Counts ready containers against the number declared in the spec. */
-private fun readyContainers(dto: PodDto): String {
-    val total = dto.spec.containers.size
-    val ready = dto.status.containerStatuses.count { it.ready }
-    return "$ready/$total"
-}
-
 /** Sums restarts across containers, matching kubectl's RESTARTS column. */
 private fun totalRestarts(dto: PodDto): Int =
     dto.status.containerStatuses.sumOf { it.restartCount }
 
-private fun PodDto.resolvedNamespace(): String =
-    metadata.namespace.ifBlank { DEFAULT_NAMESPACE }
-
 fun PodDto.toDomain(): Pod = Pod(
-    id = "${resolvedNamespace()}_${metadata.name}",
+    id = "${metadata.namespaceOrDefault}_${metadata.name}",
     name = metadata.name,
-    namespace = resolvedNamespace(),
+    namespace = metadata.namespaceOrDefault,
     status = derivePodStatus(this),
-    readyContainers = readyContainers(this),
+    readyContainers = status.containerStatuses.count { it.ready },
+    totalContainers = spec.containers.size,
     restarts = totalRestarts(this),
     creationTimestampMillis = K8sTime.parseTimestampMillis(metadata.creationTimestamp),
     ip = status.podIP?.ifBlank { null },
     node = spec.nodeName?.ifBlank { null },
-    // The flattened Gomobile struct had no image field, so the pod list could
-    // never show one. The full spec is available now.
     image = spec.containers.firstOrNull()?.image?.ifBlank { null },
     namedContainerPorts = spec.containers
         .flatMap { it.ports }
@@ -85,7 +70,7 @@ fun PodDto.toDetails(
     nowMillis: Long = System.currentTimeMillis(),
 ): PodDetails = PodDetails(
     name = metadata.name,
-    namespace = resolvedNamespace(),
+    namespace = metadata.namespaceOrDefault,
     status = derivePodStatus(this),
     node = spec.nodeName?.ifBlank { null },
     ip = status.podIP?.ifBlank { null },
@@ -96,11 +81,8 @@ fun PodDto.toDetails(
     initContainers = spec.initContainers.map { it.toDomain(status.initContainerStatuses) },
     conditions = status.conditions.map { it.toDomain() },
     events = events.map { it.toDomain(nowMillis) },
-    // Was a JSON string field parsed with org.json; now a real Map.
     labels = metadata.labels,
-    // Was always empty because annotations never crossed the bridge at all.
     annotations = metadata.annotations,
-    // Was a comma-separated string requiring a CSV split on this side.
     volumes = spec.volumes.map { it.name },
 )
 
@@ -115,7 +97,6 @@ private fun ContainerDto.toDomain(statuses: List<ContainerStatusDto>): Container
     )
 }
 
-/** Mirrors the Go formatContainerState this replaces. */
 private fun formatContainerState(state: ContainerStateDto?): String = when {
     state == null -> "Unknown"
     state.running != null -> "Running"
@@ -143,13 +124,9 @@ fun EventDto.toDomain(nowMillis: Long = System.currentTimeMillis()): PodEventDet
     )
 }
 
-fun NamespaceDto.toDomain(nowMillis: Long = System.currentTimeMillis()): Namespace = Namespace(
+fun NamespaceDto.toDomain(): Namespace = Namespace(
     name = metadata.name,
     status = status.phase.ifBlank { "Active" },
-    age = K8sTime.formatAge(
-        K8sTime.parseTimestampMillis(metadata.creationTimestamp),
-        nowMillis,
-    ),
 )
 
 fun Namespace.toEntity(clusterId: String): NamespaceEntity = NamespaceEntity(

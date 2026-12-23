@@ -10,11 +10,9 @@ import dev.hridaya.kubenexus.domain.model.ServiceSummary
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
-private const val DEFAULT_NAMESPACE = "default"
-
 /** Builds the describe-view of a Service. */
 fun ServiceDto.toServiceDetails(): ServiceDetails {
-    val namespace = metadata.namespace.ifBlank { DEFAULT_NAMESPACE }
+    val namespace = metadata.namespaceOrDefault
     return ServiceDetails(
         name = metadata.name,
         namespace = namespace,
@@ -64,7 +62,7 @@ private fun JsonPrimitive?.toTargetPortInt(): Int =
 
 /** Lean list-row projection of a described Service. */
 fun ServiceDto.toServiceSummary(): ServiceSummary {
-    val namespace = metadata.namespace.ifBlank { DEFAULT_NAMESPACE }
+    val namespace = metadata.namespaceOrDefault
     return ServiceSummary(
         id = "${namespace}_${metadata.name}",
         name = metadata.name,

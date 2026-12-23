@@ -87,8 +87,6 @@ fun ResourceListRoute(
             viewModel.onAction(ResourceListUiAction.MessageShown)
         }
     }
-    // Runs each time the list is shown, including on the way back from a detail
-    // or create screen, so it reflects what was just changed there.
     ResourceListScreen(
         presentation = presentation,
         uiState = uiState,

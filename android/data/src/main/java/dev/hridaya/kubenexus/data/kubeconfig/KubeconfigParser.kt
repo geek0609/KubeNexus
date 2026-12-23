@@ -1,5 +1,6 @@
 package dev.hridaya.kubenexus.data.kubeconfig
 
+import dev.hridaya.kubenexus.core.common.util.K8sNames
 import dev.hridaya.kubenexus.domain.model.Cluster
 import org.snakeyaml.engine.v2.api.Load
 import org.snakeyaml.engine.v2.api.LoadSettings
@@ -68,7 +69,7 @@ object KubeconfigParser {
             serverUrl = serverUrl,
             contextName = currentContext,
             userName = context.string("user"),
-            namespace = context.string("namespace").ifBlank { "default" },
+            namespace = context.string("namespace").ifBlank { K8sNames.DEFAULT_NAMESPACE },
             rawKubeconfig = trimmed,
             certificateAuthorityData = cluster.string("certificate-authority-data")
                 .ifBlank { null },

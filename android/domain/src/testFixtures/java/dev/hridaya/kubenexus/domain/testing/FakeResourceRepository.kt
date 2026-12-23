@@ -30,7 +30,7 @@ class FakeResourceRepository : ResourceRepository {
         val clusterId: String?,
         val kind: ResourceKind<*, *>,
         val scope: NamespaceScope,
-        val labelSelector: String
+        val matchLabels: Map<String, String>
     )
 
     data class ObjectCall(
@@ -120,9 +120,9 @@ class FakeResourceRepository : ResourceRepository {
         clusterId: String?,
         kind: ResourceKind<S, *>,
         scope: NamespaceScope,
-        labelSelector: String,
+        matchLabels: Map<String, String>,
     ): Result<List<S>> {
-        listCalls += ListCall(clusterId, kind, scope, labelSelector)
+        listCalls += ListCall(clusterId, kind, scope, matchLabels)
         return (listResults[kind] ?: Result.Success(emptyList())) as Result<List<S>>
     }
 

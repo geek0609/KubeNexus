@@ -24,7 +24,10 @@ internal object ManifestEditing {
     private const val METADATA = "metadata"
     private const val ANNOTATIONS = "annotations"
     private const val RESOURCE_VERSION = "resourceVersion"
-    private const val LAST_APPLIED = "kubectl.kubernetes.io/last-applied-configuration"
+
+    /** Where `kubectl apply` keeps its copy of the whole manifest. */
+    const val LAST_APPLIED = "kubectl.kubernetes.io/last-applied-configuration"
+
     private val SERVER_FIELDS =
         setOf(
             "uid",

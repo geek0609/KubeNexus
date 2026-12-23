@@ -63,7 +63,9 @@ class PodMapperTest {
     @Test
     fun `counts ready containers against the spec rather than the status list`() {
         // Two containers declared, one of them ready.
-        assertEquals("1/2", podList().items[0].toDomain().readyContainers)
+        val pod = podList().items[0].toDomain()
+        assertEquals(1, pod.readyContainers)
+        assertEquals(2, pod.totalContainers)
     }
 
     @Test

@@ -60,7 +60,8 @@ class ResolveServiceForwardTargetUseCaseTest {
                 name = "web-pod-abc",
                 namespace = "default",
                 status = PodStatus.RUNNING,
-                readyContainers = "1/1",
+                readyContainers = 1,
+                totalContainers = 1,
             ),
         )
 
@@ -74,7 +75,7 @@ class ResolveServiceForwardTargetUseCaseTest {
                 "c1",
                 ResourceKinds.Pods,
                 NamespaceScope.Only("default"),
-                "app=web"
+                mapOf("app" to "web"),
             ),
             fakeResourceRepository.listCalls.single(),
         )
@@ -167,14 +168,14 @@ class ResolveServiceForwardTargetUseCaseTest {
                 name = "done",
                 namespace = "default",
                 status = PodStatus.COMPLETED,
-                readyContainers = "0/1"
+                totalContainers = 1,
             ),
             Pod(
                 id = "2",
                 name = "pending",
                 namespace = "default",
                 status = PodStatus.PENDING,
-                readyContainers = "0/1"
+                totalContainers = 1,
             ),
         )
 

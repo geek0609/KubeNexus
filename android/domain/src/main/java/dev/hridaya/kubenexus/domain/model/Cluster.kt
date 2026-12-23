@@ -1,12 +1,14 @@
 package dev.hridaya.kubenexus.domain.model
 
+import dev.hridaya.kubenexus.core.common.util.K8sNames
+
 data class Cluster(
     val id: String,
     val name: String,
     val serverUrl: String,
     val contextName: String,
     val userName: String = "",
-    val namespace: String = "default",
+    val namespace: String = K8sNames.DEFAULT_NAMESPACE,
     val isActive: Boolean = false,
     /**
      * The stored credentials exist but can no longer be decrypted on this device, e.g. the

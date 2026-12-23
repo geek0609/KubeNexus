@@ -46,10 +46,6 @@ abstract class JsonResourceCodec<ListDto : KubeObjectDto, Summary : KubeObjectSu
         K8sJson.decodeFromString(K8sListDto.serializer(listSerializer), listJson).items
 
     /** Namespaced objects missing a namespace live in "default", as on the API server. */
-    private fun namespaceOf(dto: ListDto): String =
-        if (kind.type.namespaced) dto.metadata.namespace.ifBlank { DEFAULT_NAMESPACE } else ""
-
-    private companion object {
-        const val DEFAULT_NAMESPACE = "default"
-    }
+    protected fun namespaceOf(dto: ListDto): String =
+        if (kind.type.namespaced) dto.metadata.namespaceOrDefault else ""
 }

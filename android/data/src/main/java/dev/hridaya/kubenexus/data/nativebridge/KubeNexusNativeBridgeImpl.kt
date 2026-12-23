@@ -43,10 +43,8 @@ import javax.inject.Singleton
  * Mobile runtime and kubenexus.aar native client library.
  *
  * Resource access goes through the Go core's generic `listJSON` / `getJSON` /
- * `deleteResource` methods and is decoded here with kotlinx.serialization. That
- * replaces the previous per-resource flattened structs, whose indexed
- * `len()`/`get(i)` traversal cost two JNI crossings and one Go proxy handle per
- * element; a JSON payload costs one crossing regardless of size.
+ * `deleteResource` methods and is decoded here with kotlinx.serialization: a
+ * JSON payload costs one JNI crossing regardless of size.
  */
 @Singleton
 class KubeNexusNativeBridgeImpl @Inject constructor(
@@ -82,11 +80,6 @@ class KubeNexusNativeBridgeImpl @Inject constructor(
 
     /**
      * Cached Go clients keyed by a digest of the kubeconfig.
-     *
-     * Every bridge method used to call `Client.newClient(rawKubeconfig)`, which
-     * re-parsed the kubeconfig, rebuilt the TLS configuration and created a fresh
-     * connection pool on every single list, describe and delete. That cost far
-     * more than the shape of the binding ever did.
      *
      * The key is a digest rather than the kubeconfig itself so cluster
      * credentials are not retained as map keys. A rotated kubeconfig hashes
@@ -264,8 +257,7 @@ class KubeNexusNativeBridgeImpl @Inject constructor(
         nativeCatching("Failed to list namespaces from native client") {
             // Namespaces are cluster scoped, so the namespace argument is empty.
             val json = clientFor(rawKubeconfig).listJSON(namespacesResource, "", ListOptions())
-            val now = System.currentTimeMillis()
-            K8sJson.decodeFromString<NamespaceListDto>(json).items.map { it.toDomain(now) }
+            K8sJson.decodeFromString<NamespaceListDto>(json).items.map { it.toDomain() }
         }
 
     override fun createNamespace(rawKubeconfig: String, name: String): Result<Unit> {
@@ -298,8 +290,6 @@ class KubeNexusNativeBridgeImpl @Inject constructor(
         podName: String,
     ): Result<PodMetricSample?> =
         nativeCatching("Failed to fetch metrics for pod '$podName' from native client") {
-            // A named resource returns a single PodMetrics object rather than a
-            // PodMetricsList, so this decodes a different shape to topPods.
             val json = clientFor(rawKubeconfig).topPodJSON(namespace, podName)
             K8sJson.decodeFromString<PodMetricsDto>(json).toSample()
         }

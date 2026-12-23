@@ -4,6 +4,7 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.common.result.map
 import dev.hridaya.kubenexus.core.common.result.onSuccess
+import dev.hridaya.kubenexus.core.common.util.K8sNames
 import dev.hridaya.kubenexus.data.mapper.toDomainName
 import dev.hridaya.kubenexus.data.mapper.toEntity
 import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridge
@@ -49,6 +50,6 @@ class NamespaceRepositoryImpl @Inject constructor(
 
     private companion object {
         /** Offered until the first sync, since every cluster has them. */
-        val DEFAULT_NAMESPACES = listOf("default", "kube-system")
+        val DEFAULT_NAMESPACES = listOf(K8sNames.DEFAULT_NAMESPACE, "kube-system")
     }
 }

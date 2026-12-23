@@ -9,8 +9,6 @@ import dev.hridaya.kubenexus.domain.model.DeploymentDetails
 import dev.hridaya.kubenexus.domain.model.DeploymentSummary
 import dev.hridaya.kubenexus.domain.model.K8sEventSummary
 
-private const val DEFAULT_NAMESPACE = "default"
-
 /**
  * Maps an event to the workload-detail event shape. Kubernetes populates
  * whichever of lastTimestamp/eventTime/firstTimestamp the emitting component
@@ -29,7 +27,7 @@ fun EventDto.toEventSummary(): K8sEventSummary = K8sEventSummary(
 
 /** Lean list-row projection of a Deployment. */
 fun DeploymentDto.toDeploymentSummary(): DeploymentSummary {
-    val namespace = metadata.namespace.ifBlank { DEFAULT_NAMESPACE }
+    val namespace = metadata.namespaceOrDefault
     return DeploymentSummary(
         id = "${namespace}_${metadata.name}",
         name = metadata.name,
@@ -48,7 +46,7 @@ fun DeploymentDto.toDeploymentSummary(): DeploymentSummary {
  * failure fetching events cannot lose the primary payload.
  */
 fun DeploymentDto.toDeploymentDetails(events: List<EventDto> = emptyList()): DeploymentDetails {
-    val namespace = metadata.namespace.ifBlank { DEFAULT_NAMESPACE }
+    val namespace = metadata.namespaceOrDefault
     return DeploymentDetails(
         name = metadata.name,
         namespace = namespace,

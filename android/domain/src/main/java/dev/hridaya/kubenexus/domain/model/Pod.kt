@@ -1,6 +1,5 @@
 package dev.hridaya.kubenexus.domain.model
 
-import dev.hridaya.kubenexus.core.common.time.K8sTime
 import dev.hridaya.kubenexus.domain.model.resource.KubeObjectSummary
 
 enum class PodStatus(val title: String) {
@@ -17,16 +16,9 @@ data class Pod(
     override val name: String,
     override val namespace: String,
     val status: PodStatus = PodStatus.RUNNING,
-    val readyContainers: String = "1/1",
+    val readyContainers: Int = 0,
+    val totalContainers: Int = 0,
     val restarts: Int = 0,
-    /**
-     * Pod creation time in epoch milliseconds.
-     *
-     * This replaces the previously stored, pre-formatted `age` string. That string
-     * was rendered in Go at sync time and then cached, so it drifted out of date
-     * until the next refresh. Holding the timestamp keeps a single source of truth
-     * and lets [age] be derived instead.
-     */
     override val creationTimestampMillis: Long? = null,
     val ip: String? = null,
     val node: String? = null,
@@ -39,7 +31,6 @@ data class Pod(
     /** The pod's regular containers. Only populated from live API responses. */
     val containerNames: List<String> = emptyList(),
 ) : KubeObjectSummary {
-    /** Human readable age in kubectl's format, derived from [creationTimestampMillis]. */
-    val age: String
-        get() = K8sTime.formatAge(creationTimestampMillis)
+    val allContainersReady: Boolean
+        get() = totalContainers > 0 && readyContainers == totalContainers
 }

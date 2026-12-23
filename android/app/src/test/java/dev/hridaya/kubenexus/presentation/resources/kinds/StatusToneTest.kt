@@ -34,19 +34,20 @@ class StatusToneTest {
 
     @Test
     fun `a pod warns while it crashes or is not fully ready`() {
-        assertEquals(StatusTone.Healthy, tone(PodStatus.RUNNING, "2/2"))
-        assertEquals(StatusTone.Warning, tone(PodStatus.RUNNING, "1/2"))
-        assertEquals(StatusTone.Warning, tone(PodStatus.CRASH_LOOP, "0/1"))
-        assertEquals(StatusTone.Failed, tone(PodStatus.FAILED, "0/1"))
+        assertEquals(StatusTone.Healthy, tone(PodStatus.RUNNING, ready = 2, total = 2))
+        assertEquals(StatusTone.Warning, tone(PodStatus.RUNNING, ready = 1, total = 2))
+        assertEquals(StatusTone.Warning, tone(PodStatus.CRASH_LOOP, ready = 0, total = 1))
+        assertEquals(StatusTone.Failed, tone(PodStatus.FAILED, ready = 0, total = 1))
     }
 
-    private fun tone(status: PodStatus, ready: String) = PodsPresentation.row(
+    private fun tone(status: PodStatus, ready: Int, total: Int) = PodsPresentation.row(
         Pod(
             id = "id",
             name = "web",
             namespace = "default",
             status = status,
-            readyContainers = ready
+            readyContainers = ready,
+            totalContainers = total,
         ),
     ).status
 }

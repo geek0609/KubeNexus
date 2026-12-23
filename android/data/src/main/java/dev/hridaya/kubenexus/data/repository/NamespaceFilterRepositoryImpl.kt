@@ -4,20 +4,18 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
+import dev.hridaya.kubenexus.data.source.local.readablePreferences
 import dev.hridaya.kubenexus.domain.model.NamespaceFilter
 import dev.hridaya.kubenexus.domain.repository.NamespaceFilterRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
-import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -32,10 +30,7 @@ class NamespaceFilterRepositoryImpl @Inject constructor(
 
     override fun observe(clusterId: String?): Flow<NamespaceFilter> {
         val id = clusterId.orEmpty()
-        val preferences = dataStore.data.catch { exception ->
-            if (exception is IOException) emit(emptyPreferences()) else throw exception
-        }
-        return combine(preferences, selections) { stored, selected ->
+        return combine(dataStore.readablePreferences, selections) { stored, selected ->
             NamespaceFilter(
                 selected = selected[id].orEmpty(),
                 pinned = stored[pinnedKey(id)].orEmpty(),

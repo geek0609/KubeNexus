@@ -2,7 +2,6 @@ package dev.hridaya.kubenexus.domain.usecase
 
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.PodStatus
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
 import dev.hridaya.kubenexus.domain.model.ServiceForwardTarget
@@ -34,12 +33,11 @@ class ResolveServiceForwardTargetUseCase @Inject constructor(
             )
         }
 
-        val labelSelector = service.selector.entries.joinToString(",") { "${it.key}=${it.value}" }
         val podsResult = resourceRepository.list(
             clusterId = clusterId,
             kind = ResourceKinds.Pods,
             scope = NamespaceScope.Only(service.namespace),
-            labelSelector = labelSelector,
+            matchLabels = service.selector,
         )
 
         val pods = when (podsResult) {
@@ -58,7 +56,7 @@ class ResolveServiceForwardTargetUseCase @Inject constructor(
         } else {
             running
         }
-        val targetPod = candidates.firstOrNull { it.isFullyReady() } ?: candidates.firstOrNull()
+        val targetPod = candidates.firstOrNull { it.allContainersReady } ?: candidates.firstOrNull()
         ?: return Result.Error(
             AppError.NotFound(
                 when {
@@ -83,8 +81,4 @@ class ResolveServiceForwardTargetUseCase @Inject constructor(
             ),
         )
     }
-}
-
-private fun Pod.isFullyReady(): Boolean = readyContainers.split("/").let { parts ->
-    parts.size == 2 && parts[0] == parts[1] && parts[0] != "0"
 }

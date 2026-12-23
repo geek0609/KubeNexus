@@ -1,5 +1,6 @@
 package dev.hridaya.kubenexus.data.source.remote.dto
 
+import dev.hridaya.kubenexus.core.common.util.K8sNames
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -7,11 +8,8 @@ import kotlinx.serialization.Serializable
  * Typed views over the verbatim Kubernetes JSON returned by the Go core's
  * generic resource methods (`listJSON`, `getJSON`).
  *
- * These replace the flattened Gomobile structs that used to live in the Go
- * package. Gomobile cannot bind maps, slices of structs or nested objects, which
- * forced workarounds such as a `labelsJSON` string and a `volumesCSV` string.
- * Declaring the shape here instead restores real `Map` and `List` types, real
- * nullability, and `data class` semantics, while keeping identical autocomplete.
+ * JSON crosses the bridge because Gomobile cannot bind maps, slices of structs or
+ * nested objects.
  *
  * Every property carries a default so that a field the cluster omits, or a field
  * added by a newer Kubernetes version, cannot fail decoding. Unknown keys are
@@ -49,7 +47,9 @@ data class ObjectMetaDto(
     val labels: Map<String, String> = emptyMap(),
     val annotations: Map<String, String> = emptyMap(),
     val ownerReferences: List<OwnerReferenceDto> = emptyList(),
-)
+) {
+    val namespaceOrDefault: String get() = namespace.ifBlank { K8sNames.DEFAULT_NAMESPACE }
+}
 
 @Serializable
 data class OwnerReferenceDto(val uid: String = "")

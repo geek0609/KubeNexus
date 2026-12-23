@@ -1,11 +1,6 @@
 package dev.hridaya.kubenexus.domain.model.resource
 
-/**
- * Which namespaces a list covers.
- *
- * Replaces the "All Namespaces" / blank / "all" string conventions that every
- * repository used to re-check on its own.
- */
+/** Which namespaces a list covers. */
 sealed interface NamespaceScope {
 
     /** Every namespace, or the whole cluster for cluster-scoped resources. */

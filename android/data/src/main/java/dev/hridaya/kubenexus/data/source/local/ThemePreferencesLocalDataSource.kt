@@ -4,16 +4,13 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -33,14 +30,7 @@ class DataStoreThemePreferencesDataSource @Inject constructor(
 ) : ThemePreferencesLocalDataSource {
 
     override fun getThemeModeStream(): Flow<ThemeMode> {
-        return dataStore.data
-            .catch { exception ->
-                if (exception is IOException) {
-                    emit(emptyPreferences())
-                } else {
-                    throw exception
-                }
-            }
+        return dataStore.readablePreferences
             .map { preferences ->
                 val modeName = preferences[KEY_THEME_MODE] ?: ThemeMode.SYSTEM.name
                 runCatching { ThemeMode.valueOf(modeName) }.getOrDefault(ThemeMode.SYSTEM)
@@ -49,14 +39,7 @@ class DataStoreThemePreferencesDataSource @Inject constructor(
     }
 
     override fun getAmoledDarkStream(): Flow<Boolean> {
-        return dataStore.data
-            .catch { exception ->
-                if (exception is IOException) {
-                    emit(emptyPreferences())
-                } else {
-                    throw exception
-                }
-            }
+        return dataStore.readablePreferences
             .map { preferences ->
                 preferences[KEY_AMOLED_DARK] ?: false
             }
@@ -64,14 +47,7 @@ class DataStoreThemePreferencesDataSource @Inject constructor(
     }
 
     override fun getDynamicColorStream(): Flow<Boolean> {
-        return dataStore.data
-            .catch { exception ->
-                if (exception is IOException) {
-                    emit(emptyPreferences())
-                } else {
-                    throw exception
-                }
-            }
+        return dataStore.readablePreferences
             .map { preferences ->
                 preferences[KEY_DYNAMIC_COLOR] ?: false
             }

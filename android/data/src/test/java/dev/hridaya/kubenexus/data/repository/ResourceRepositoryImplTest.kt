@@ -456,7 +456,7 @@ class ResourceRepositoryImplTest {
     // region list, describe and delete
 
     @Test
-    fun `list passes the label selector`() = runTest(testDispatcher) {
+    fun `list asks only for objects with all the labels`() = runTest(testDispatcher) {
         givenCluster()
         bridge.listResult = Result.Success(SERVICES_JSON)
 
@@ -464,11 +464,11 @@ class ResourceRepositoryImplTest {
             CLUSTER,
             ResourceKinds.Services,
             NamespaceScope.Only("web"),
-            "app=nginx"
+            matchLabels = mapOf("app" to "nginx", "tier" to "frontend"),
         )
 
         assertEquals(listOf("nginx", "api"), (result as Result.Success).data.map { it.name })
-        assertEquals("app=nginx", bridge.calls.single().labelSelector)
+        assertEquals("app=nginx,tier=frontend", bridge.calls.single().labelSelector)
     }
 
     @Test

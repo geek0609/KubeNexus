@@ -140,8 +140,7 @@ func (g *GroupVersionResource) validate() (schema.GroupVersionResource, error) {
 }
 
 // ListJSON lists any resource and returns the verbatim Kubernetes list object as
-// JSON. This single generic entry point replaces the per-resource flattened
-// wrappers: every field the API server returns reaches Kotlin, including labels,
+// JSON, so every field the API server returns reaches Kotlin, including labels,
 // annotations and nested lists that Gomobile cannot express as native types.
 //
 // namespace may be empty to list across all namespaces, or for cluster-scoped
@@ -438,8 +437,7 @@ func (c *Client) RestartDeployment(namespace, name string) error {
 	return err
 }
 
-// EventsForJSON lists events referring to a specific object. This replaces the
-// hand-rolled field selector that used to live inside the pod describe path.
+// EventsForJSON lists events referring to a specific object.
 func (c *Client) EventsForJSON(namespace, involvedKind, involvedName string) (string, error) {
 	if strings.TrimSpace(involvedKind) == "" || strings.TrimSpace(involvedName) == "" {
 		return "", fmt.Errorf("involvedKind and involvedName are required")

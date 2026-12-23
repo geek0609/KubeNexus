@@ -87,7 +87,8 @@ class ServicePortForwardViewModelTest {
                         name = "web-pod-1",
                         namespace = "default",
                         status = PodStatus.RUNNING,
-                        readyContainers = "1/1",
+                        readyContainers = 1,
+                        totalContainers = 1,
                     ),
                 )
             )

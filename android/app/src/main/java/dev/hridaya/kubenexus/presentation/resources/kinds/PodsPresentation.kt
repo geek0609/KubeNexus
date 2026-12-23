@@ -20,8 +20,7 @@ object PodsPresentation : ResourcePresentation<Pod> {
     override val searchHint = "Search"
 
     override fun row(item: Pod): ResourceRow {
-        val (ready, total) = item.readyContainers.split('/').let { it.first() to it.last() }
-        val tone = item.status.tone(allReady = ready == total)
+        val tone = item.status.tone(allReady = item.allContainersReady)
         return ResourceRow(
             id = item.id,
             name = item.name,
@@ -29,7 +28,7 @@ object PodsPresentation : ResourcePresentation<Pod> {
             status = tone,
             statusLabel = if (item.status == PodStatus.RUNNING && tone == StatusTone.Warning) "Running, not ready" else item.status.title,
             details = listOfNotNull(
-                RowDetail("${item.readyContainers} ready • ${item.restarts} restarts"),
+                RowDetail("${item.readyContainers}/${item.totalContainers} ready • ${item.restarts} restarts"),
                 item.ip?.let { RowDetail(it, label = "IP:", monospace = true) },
             ),
             createdAtMillis = item.creationTimestampMillis,

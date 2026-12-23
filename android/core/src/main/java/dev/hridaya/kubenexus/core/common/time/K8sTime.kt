@@ -4,14 +4,7 @@ import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 
-/**
- * Timestamp helpers for Kubernetes RFC 3339 values.
- *
- * Age used to be formatted in Go and shipped across the bridge as a finished
- * string, which meant the value written into the Room cache froze at sync time
- * and drifted until the next refresh. Now that the raw `creationTimestamp`
- * crosses the boundary, age is derived at read time instead.
- */
+/** Timestamp helpers for Kubernetes RFC 3339 values. */
 object K8sTime {
 
     private const val MILLIS_PER_MINUTE = 60_000L
@@ -42,10 +35,7 @@ object K8sTime {
         }
     }
 
-    /**
-     * Formats an age the way kubectl does, matching the Go implementation this
-     * replaces: "5m", "3h20m", "2d7h".
-     */
+    /** Formats an age the way kubectl does: "5m", "3h20m", "2d7h". */
     fun formatAge(creationMillis: Long?, nowMillis: Long = System.currentTimeMillis()): String {
         if (creationMillis == null) return UNKNOWN_AGE
 

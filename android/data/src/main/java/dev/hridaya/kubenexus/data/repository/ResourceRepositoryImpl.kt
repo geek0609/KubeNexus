@@ -177,11 +177,11 @@ class ResourceRepositoryImpl @Inject constructor(
         clusterId: String?,
         kind: ResourceKind<S, *>,
         scope: NamespaceScope,
-        labelSelector: String,
+        matchLabels: Map<String, String>,
     ): Result<List<S>> =
         clusterCalls.run(clusterId, "Failed to list ${kind.type.plural}") { cluster ->
             val namespace = scope.namespaceFor(kind.type).orEmpty()
-            nativeBridge.listResources(cluster.kubeconfig, kind.type, namespace, labelSelector)
+            nativeBridge.listResources(cluster.kubeconfig, kind.type, namespace, labelSelector(matchLabels))
                 .map { listJson -> codecs.codecFor(kind).decodeSummaries(listJson) }
         }
 
@@ -250,9 +250,9 @@ class ResourceRepositoryImpl @Inject constructor(
         val selector = (spec?.get("selector") as? JsonObject).orEmpty()
         // An empty selector would match every pod, while such a Service selects none.
         if (selector.isEmpty()) return Result.Success(emptyList())
-        val labels =
-            selector.entries.joinToString(",") { (key, value) -> "$key=${value.jsonPrimitive.content}" }
-        return nativeBridge.listResources(kubeconfig, ResourceKinds.Pods.type, namespace, labels)
+        val labels = selector.mapValues { it.value.jsonPrimitive.content }
+        return nativeBridge
+            .listResources(kubeconfig, ResourceKinds.Pods.type, namespace, labelSelector(labels))
             .map { codecs.codecFor(ResourceKinds.Pods).decodeSummaries(it) }
     }
 
@@ -412,6 +412,10 @@ class ResourceRepositoryImpl @Inject constructor(
                 emptyList()
             }
         }
+
+    /** As the API server takes it: "app=web,tier=frontend". */
+    private fun labelSelector(labels: Map<String, String>): String =
+        labels.entries.joinToString(",") { (key, value) -> "$key=$value" }
 
     /** The namespace to list, or null for every namespace (always so for cluster-scoped types). */
     private fun NamespaceScope.namespaceFor(type: ResourceType): String? = when {
