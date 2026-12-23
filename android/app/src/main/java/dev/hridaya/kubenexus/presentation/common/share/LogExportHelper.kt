@@ -82,6 +82,18 @@ object LogExportHelper {
         }
     }
 
+    /** Copies the link of an upload and offers to share it. */
+    fun shareLink(context: Context, messenger: AppMessenger, url: String, subject: String) {
+        copyToClipboard(context, url, "Pastebin URL", sensitive = false)
+        messenger.show("Uploaded. Link copied: $url", long = true)
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, subject)
+            putExtra(Intent.EXTRA_TEXT, url)
+        }
+        context.startActivity(Intent.createChooser(shareIntent, "Share Log Link"))
+    }
+
     /**
      * Reduces [filename] to a flat, safe name inside the exports directory, so a pod or
      * container name can never introduce a path separator or a hidden or empty name.

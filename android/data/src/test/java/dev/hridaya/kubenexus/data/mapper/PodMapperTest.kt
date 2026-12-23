@@ -247,7 +247,7 @@ class PodMapperTest {
     }
 
     @Test
-    fun `collects named container ports for resolving service targetPorts`() {
+    fun `collects container names and their named ports`() {
         val pod = K8sJson.decodeFromString<PodDto>(
             """
             {"metadata": {"name": "web-1", "namespace": "default"},
@@ -261,5 +261,6 @@ class PodMapperTest {
         )
 
         assertEquals(mapOf("http" to 8080, "metrics" to 9090), pod.toDomain().namedContainerPorts)
+        assertEquals(listOf("app", "sidecar"), pod.toDomain().containerNames)
     }
 }

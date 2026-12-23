@@ -60,6 +60,7 @@ fun DeploymentDetailRoute(
     viewModel: DeploymentDetailViewModel,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenLogs: () -> Unit = {},
     onNavigateToPodDetail: (podName: String, namespace: String) -> Unit = { _, _ -> },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -80,6 +81,7 @@ fun DeploymentDetailRoute(
         uiState = uiState,
         onAction = viewModel::onAction,
         onNavigateBack = onNavigateBack,
+        onOpenLogs = onOpenLogs,
         onPodClick = { pod -> onNavigateToPodDetail(pod.name, pod.namespace) },
         snackbarHostState = snackbarHostState,
         modifier = modifier,
@@ -92,6 +94,7 @@ fun DeploymentDetailScreen(
     onAction: (DeploymentDetailUiAction) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenLogs: () -> Unit = {},
     onPodClick: (Pod) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
@@ -196,6 +199,14 @@ fun DeploymentDetailScreen(
                         DeploymentStatusCard(
                             deployment = deployment,
                             details = uiState.details,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+
+                        LargeActionButton(
+                            text = "Logs",
+                            onClick = onOpenLogs,
+                            icon = AppIcons.Outlined.Description,
+                            colors = ButtonDefaults.filledTonalButtonColors(),
                             modifier = Modifier.fillMaxWidth(),
                         )
 

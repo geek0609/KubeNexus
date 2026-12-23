@@ -1,6 +1,5 @@
 package dev.hridaya.kubenexus.presentation.pods.detail
 
-import android.content.Intent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -69,24 +68,12 @@ fun PodDetailRoute(
 
                 is PodDetailUiEffect.NavigateBack -> onNavigateBack()
 
-                is PodDetailUiEffect.LogsUploaded -> {
-                    LogExportHelper.copyToClipboard(
-                        context,
-                        effect.url,
-                        "Pastebin URL",
-                        sensitive = false
-                    )
-                    messenger.show(
-                        "Uploaded. Link copied: ${effect.url}",
-                        long = true
-                    )
-                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_SUBJECT, uiState.podName)
-                        putExtra(Intent.EXTRA_TEXT, effect.url)
-                    }
-                    context.startActivity(Intent.createChooser(shareIntent, "Share Log Link"))
-                }
+                is PodDetailUiEffect.LogsUploaded -> LogExportHelper.shareLink(
+                    context,
+                    messenger,
+                    effect.url,
+                    subject = uiState.podName,
+                )
             }
         }
     }

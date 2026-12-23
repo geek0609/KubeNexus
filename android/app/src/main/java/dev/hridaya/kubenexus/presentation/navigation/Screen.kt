@@ -24,7 +24,7 @@ sealed interface Screen : NavKey {
         val typeKey: String,
         val namespace: String,
         val name: String,
-        /** Open a pod on its logs. */
+        /** Open the logs of a pod or a deployment. */
         val openLogs: Boolean = false,
     ) : Screen
 

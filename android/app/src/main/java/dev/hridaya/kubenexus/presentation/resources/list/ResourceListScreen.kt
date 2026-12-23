@@ -328,7 +328,7 @@ fun ResourceListScreen(
                                             )
                                         },
                                     )
-                                    if (isPod) {
+                                    if (isPod || isDeployment) {
                                         DropdownMenuItem(
                                             text = { Text("Logs") },
                                             onClick = {
@@ -336,8 +336,6 @@ fun ResourceListScreen(
                                                 onOpenLogs(row)
                                             },
                                         )
-                                    }
-                                    if (isPod || isDeployment) {
                                         DropdownMenuItem(
                                             text = {
                                                 Text(

@@ -36,6 +36,8 @@ data class Pod(
      * resolve a Service's named targetPort. Only populated from live API responses.
      */
     val namedContainerPorts: Map<String, Int> = emptyMap(),
+    /** The pod's regular containers. Only populated from live API responses. */
+    val containerNames: List<String> = emptyList(),
 ) : KubeObjectSummary {
     /** Human readable age in kubectl's format, derived from [creationTimestampMillis]. */
     val age: String

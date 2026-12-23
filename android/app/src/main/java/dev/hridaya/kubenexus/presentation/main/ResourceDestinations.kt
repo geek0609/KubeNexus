@@ -14,6 +14,8 @@ import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.deployments.detail.DeploymentDetailRoute
 import dev.hridaya.kubenexus.presentation.deployments.detail.DeploymentDetailViewModel
+import dev.hridaya.kubenexus.presentation.deployments.logs.DeploymentLogsRoute
+import dev.hridaya.kubenexus.presentation.deployments.logs.DeploymentLogsViewModel
 import dev.hridaya.kubenexus.presentation.home.HomeViewModel
 import dev.hridaya.kubenexus.presentation.navigation.Screen
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailRoute
@@ -131,7 +133,18 @@ internal fun ResourceDetailDestination(
             )
         }
 
-        DEPLOYMENTS -> {
+        DEPLOYMENTS -> if (screen.openLogs) {
+            val viewModel: DeploymentLogsViewModel = hiltViewModel(
+                creationCallback = { factory: DeploymentLogsViewModel.Factory ->
+                    factory.create(deploymentName = screen.name, namespace = screen.namespace)
+                },
+            )
+            DeploymentLogsRoute(
+                viewModel = viewModel,
+                onNavigateBack = onNavigateBack,
+                modifier = modifier,
+            )
+        } else {
             val viewModel: DeploymentDetailViewModel = hiltViewModel(
                 creationCallback = { factory: DeploymentDetailViewModel.Factory ->
                     factory.create(deploymentName = screen.name, namespace = screen.namespace)
@@ -140,6 +153,7 @@ internal fun ResourceDetailDestination(
             DeploymentDetailRoute(
                 viewModel = viewModel,
                 onNavigateBack = onNavigateBack,
+                onOpenLogs = { onOpen(screen.copy(openLogs = true)) },
                 onNavigateToPodDetail = { podName, podNamespace ->
                     onOpen(Screen.ResourceDetail(PODS, podNamespace, podName))
                 },

@@ -38,6 +38,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+internal const val LOG_BATCH_WINDOW_MS = 100L
+
 private const val METRICS_POLL_INTERVAL_MS = 5_000L
 
 /**
@@ -549,8 +551,6 @@ class PodDetailViewModel @AssistedInject constructor(
     }
 
     companion object {
-        private const val LOG_BATCH_WINDOW_MS = 100L
-
         /** Upper bound for the log view, so a long stream cannot grow without limit. */
         const val MAX_LOG_LINES = 5_000
     }
@@ -568,7 +568,7 @@ private fun PodDetailUiState.appendingLogs(lines: List<String>): PodDetailUiStat
 }
 
 /** Appends [lines], dropping the oldest lines beyond [PodDetailViewModel.MAX_LOG_LINES]. */
-private fun List<String>.appendCapped(lines: List<String>): List<String> {
+internal fun List<String>.appendCapped(lines: List<String>): List<String> {
     val overflow = size + lines.size - PodDetailViewModel.MAX_LOG_LINES
     return when {
         overflow <= 0 -> this + lines

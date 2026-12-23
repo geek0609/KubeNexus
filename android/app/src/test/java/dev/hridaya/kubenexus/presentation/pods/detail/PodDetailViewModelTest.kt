@@ -655,7 +655,7 @@ private fun podDetails(podName: String, namespace: String) = PodDetails(
     ),
 )
 
-private class FakeLogPasteRepository : LogPasteRepository {
+internal class FakeLogPasteRepository : LogPasteRepository {
     override val settings = flowOf(LogPasteSettings.DEFAULT)
     override suspend fun save(settings: LogPasteSettings) = Unit
     override suspend fun detect(host: String): Result<LogPasteProvider> = error("Not used")
