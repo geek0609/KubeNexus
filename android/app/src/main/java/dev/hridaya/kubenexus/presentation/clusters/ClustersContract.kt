@@ -3,6 +3,7 @@ package dev.hridaya.kubenexus.presentation.clusters
 import dev.hridaya.kubenexus.domain.clusters.Cluster
 import dev.hridaya.kubenexus.domain.clusters.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.clusters.ClusterInfo
+import dev.hridaya.kubenexus.domain.headlamp.HeadlampService
 
 enum class ClusterTestStatus {
     IDLE,
@@ -28,6 +29,8 @@ data class ClustersUiState(
     val connectionStatus: ClusterConnectionStatus = ClusterConnectionStatus.OFFLINE,
     /** Live usage of the active cluster; empty when it cannot be read. */
     val usage: List<UsageStat> = emptyList(),
+    /** Headlamp installs on the active cluster; empty when they cannot be looked up. */
+    val headlampServices: List<HeadlampService> = emptyList(),
     val testStatuses: Map<String, ClusterTestStatus> = emptyMap(),
     val renaming: Cluster? = null,
     val deleting: Cluster? = null,

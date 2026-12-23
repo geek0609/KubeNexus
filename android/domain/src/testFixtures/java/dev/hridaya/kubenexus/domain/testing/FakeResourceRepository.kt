@@ -10,6 +10,7 @@ import dev.hridaya.kubenexus.domain.resources.Pod
 import dev.hridaya.kubenexus.domain.resources.ResourceKind
 import dev.hridaya.kubenexus.domain.resources.ResourceRepository
 import dev.hridaya.kubenexus.domain.resources.ResourceType
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -60,6 +61,7 @@ class FakeResourceRepository : ResourceRepository {
 
     /** Answers each sync; replace it to delay or vary the answer per call. */
     var onSync: suspend (SyncCall) -> Result<Unit> = { syncResult }
+    var listDelayMs = 0L
     var deleteResult: Result<Unit> = Result.Success(Unit)
     var createResult: Result<Unit> = Result.Success(Unit)
     var patchResult: Result<Unit> = Result.Success(Unit)
@@ -123,7 +125,9 @@ class FakeResourceRepository : ResourceRepository {
         matchLabels: Map<String, String>,
     ): Result<List<S>> {
         listCalls += ListCall(clusterId, kind, scope, matchLabels)
-        return (listResults[kind] ?: Result.Success(emptyList())) as Result<List<S>>
+        val result = listResults[kind] ?: Result.Success(emptyList())
+        delay(listDelayMs)
+        return result as Result<List<S>>
     }
 
     @Suppress("UNCHECKED_CAST")

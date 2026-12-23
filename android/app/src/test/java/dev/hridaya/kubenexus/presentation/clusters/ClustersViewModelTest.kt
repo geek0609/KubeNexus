@@ -13,6 +13,11 @@ import dev.hridaya.kubenexus.domain.clusters.DeleteClusterUseCase
 import dev.hridaya.kubenexus.domain.clusters.GetClusterInfoUseCase
 import dev.hridaya.kubenexus.domain.clusters.GetClustersUseCase
 import dev.hridaya.kubenexus.domain.clusters.UpdateClusterNameUseCase
+import dev.hridaya.kubenexus.domain.headlamp.FindHeadlampServicesUseCase
+import dev.hridaya.kubenexus.domain.headlamp.HeadlampService
+import dev.hridaya.kubenexus.domain.resources.ResourceKinds
+import dev.hridaya.kubenexus.domain.resources.ServicePortDetail
+import dev.hridaya.kubenexus.domain.resources.ServiceSummary
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
@@ -55,6 +60,7 @@ class ClustersViewModelTest {
             activeCluster = activeCluster,
             getClusters = GetClustersUseCase(clusters),
             getClusterInfo = GetClusterInfoUseCase(clusters),
+            findHeadlampServices = FindHeadlampServicesUseCase(resources),
             updateClusterName = UpdateClusterNameUseCase(clusters),
             deleteCluster = DeleteClusterUseCase(clusters),
             clearCachedClusterData = ClearCachedDataUseCase(clusters),
@@ -231,5 +237,76 @@ class ClustersViewModelTest {
         advanceUntilIdle()
 
         assertEquals(emptyList<String>(), shownUsage())
+    }
+
+    private val headlampOnA = HeadlampService("a", "kube-system", "headlamp", 80)
+
+    private fun givenHeadlamp(installed: Boolean = true) {
+        val port = ServicePortDetail(80, -1, null, "TCP", "http", targetPortName = "http")
+        val service = ServiceSummary(
+            "1", "headlamp", "kube-system", "ClusterIP", "10.96.0.1", listOf(port), 1000L,
+        )
+        resources.givenList(
+            ResourceKinds.Services,
+            Result.Success(if (installed) listOf(service) else emptyList()),
+        )
+    }
+
+    @Test
+    fun `Headlamp is looked up when the app opens and again on refresh`() =
+        runTest(testDispatcher) {
+            resources.onSync = { delay(100); Result.Success(Unit) }
+            useClusters(activeId = "a")
+            advanceUntilIdle()
+            assertEquals(emptyList<HeadlampService>(), state.headlampServices)
+
+            givenHeadlamp()
+            launch { activeCluster.refresh() }
+            advanceUntilIdle()
+            assertEquals(listOf(headlampOnA), state.headlampServices)
+        }
+
+    @Test
+    fun `a failed Headlamp lookup hides it without an error`() = runTest(testDispatcher) {
+        resources.givenList(
+            ResourceKinds.Services,
+            Result.Error(AppError.Forbidden("services is forbidden")),
+        )
+        useClusters(activeId = "a")
+        advanceUntilIdle()
+
+        assertEquals(emptyList<HeadlampService>(), state.headlampServices)
+        assertNull(state.error)
+        assertEquals(ClusterConnectionStatus.CONNECTED, state.connectionStatus)
+    }
+
+    @Test
+    fun `Headlamp of the previous cluster never shows on the next one`() =
+        runTest(testDispatcher) {
+            givenHeadlamp()
+            useClusters(activeId = "a")
+            advanceUntilIdle()
+            assertEquals(listOf(headlampOnA), state.headlampServices)
+
+            givenHeadlamp(installed = false)
+            resources.listDelayMs = 1_000L
+            clusters.setActiveCluster("b")
+            runCurrent()
+            assertEquals("b", state.activeCluster?.id)
+            assertEquals(emptyList<HeadlampService>(), state.headlampServices)
+        }
+
+    @Test
+    fun `a slow Headlamp lookup is dropped when the cluster changes`() = runTest(testDispatcher) {
+        givenHeadlamp()
+        resources.listDelayMs = 1_000L
+        useClusters(activeId = "a")
+        runCurrent()
+
+        givenHeadlamp(installed = false)
+        clusters.setActiveCluster("b")
+        advanceUntilIdle()
+
+        assertEquals(emptyList<HeadlampService>(), state.headlampServices)
     }
 }

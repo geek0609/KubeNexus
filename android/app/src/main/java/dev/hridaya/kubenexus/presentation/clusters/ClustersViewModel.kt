@@ -17,8 +17,10 @@ import dev.hridaya.kubenexus.domain.clusters.DeleteClusterUseCase
 import dev.hridaya.kubenexus.domain.clusters.GetClusterInfoUseCase
 import dev.hridaya.kubenexus.domain.clusters.GetClustersUseCase
 import dev.hridaya.kubenexus.domain.clusters.UpdateClusterNameUseCase
+import dev.hridaya.kubenexus.domain.headlamp.FindHeadlampServicesUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +45,7 @@ class ClustersViewModel @Inject constructor(
     private val activeCluster: ActiveCluster,
     private val getClusters: GetClustersUseCase,
     private val getClusterInfo: GetClusterInfoUseCase,
+    private val findHeadlampServices: FindHeadlampServicesUseCase,
     private val updateClusterName: UpdateClusterNameUseCase,
     private val deleteCluster: DeleteClusterUseCase,
     private val clearCachedClusterData: ClearCachedDataUseCase,
@@ -67,7 +70,7 @@ class ClustersViewModel @Inject constructor(
 
     init {
         observeClusters()
-        observeUsage()
+        observeConnection()
     }
 
     private fun observeClusters() {
@@ -82,12 +85,14 @@ class ClustersViewModel @Inject constructor(
                 _uiState.update { it.copy(isLoading = false) }
             }.collect { (clusters, active) ->
                 _uiState.update {
+                    val sameCluster = it.activeCluster?.id == active.cluster?.id
                     it.copy(
                         isLoading = false,
                         clusters = clusters,
                         activeCluster = active.cluster,
                         connectionStatus = active.status,
-                        usage = if (it.activeCluster?.id == active.cluster?.id) it.usage else emptyList(),
+                        usage = if (sameCluster) it.usage else emptyList(),
+                        headlampServices = if (sameCluster) it.headlampServices else emptyList(),
                     )
                 }
             }
@@ -95,19 +100,26 @@ class ClustersViewModel @Inject constructor(
     }
 
     /**
-     * Reads the active cluster's usage each time it becomes connected: when the app opens, after
-     * every refresh and when it comes back. The last numbers stay up while it is only refreshing.
+     * Reads the active cluster's usage and looks for Headlamp each time it becomes connected: when
+     * the app opens, after every refresh and when it comes back. The last results stay up while it
+     * is only refreshing.
      */
-    private fun observeUsage() {
+    private fun observeConnection() {
         viewModelScope.launch(dispatcherProvider.main) {
             _uiState
                 .map { it.activeCluster?.id to it.connectionStatus }
                 .distinctUntilChanged()
                 .collectLatest { (clusterId, status) ->
                     when (status) {
-                        ClusterConnectionStatus.CONNECTED -> if (clusterId != null) loadUsage(clusterId)
+                        ClusterConnectionStatus.CONNECTED -> if (clusterId != null) coroutineScope {
+                            launch { loadUsage(clusterId) }
+                            launch { loadHeadlampServices(clusterId) }
+                        }
+
                         ClusterConnectionStatus.CONNECTING -> Unit
-                        else -> _uiState.update { it.copy(usage = emptyList()) }
+                        else -> _uiState.update {
+                            it.copy(usage = emptyList(), headlampServices = emptyList())
+                        }
                     }
                 }
         }
@@ -118,6 +130,13 @@ class ClustersViewModel @Inject constructor(
         _uiState.update {
             // What was read from one cluster must not show once another is active.
             if (it.activeCluster?.id == clusterId) it.copy(usage = info?.usageStats().orEmpty()) else it
+        }
+    }
+
+    private suspend fun loadHeadlampServices(clusterId: String) {
+        val services = findHeadlampServices(clusterId)
+        _uiState.update {
+            if (it.activeCluster?.id == clusterId) it.copy(headlampServices = services) else it
         }
     }
 
