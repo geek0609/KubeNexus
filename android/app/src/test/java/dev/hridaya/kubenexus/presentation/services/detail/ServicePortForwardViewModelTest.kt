@@ -13,7 +13,6 @@ import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObservePortForwardSessionsUseCase
 import dev.hridaya.kubenexus.domain.usecase.ResolveServiceForwardTargetUseCase
 import dev.hridaya.kubenexus.domain.usecase.StartServicePortForwardUseCase
-import dev.hridaya.kubenexus.domain.usecase.StopPortForwardUseCase
 import dev.hridaya.kubenexus.presentation.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.presentation.testing.FakePortForwardRepository
 import dev.hridaya.kubenexus.presentation.testing.FakeResourceRepository
@@ -30,6 +29,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -59,6 +59,7 @@ class ServicePortForwardViewModelTest {
             externalScope = TestScope(testDispatcher),
             dispatcherProvider = testDispatcherProvider,
             keepAlive = NoOpPortForwardKeepAlive,
+            undoWindow = { 10_000 },
         )
         fakeClusterRepository = FakeClusterRepository()
 
@@ -68,7 +69,6 @@ class ServicePortForwardViewModelTest {
             namespace = "default",
             observePortForwardSessions = ObservePortForwardSessionsUseCase(sessions),
             startServicePortForward = StartServicePortForwardUseCase(sessions),
-            stopPortForward = StopPortForwardUseCase(sessions),
             resolveServiceForwardTargetUseCase = ResolveServiceForwardTargetUseCase(resources),
             getActiveClusterUseCase = GetActiveClusterUseCase(
                 fakeClusterRepository,
@@ -128,8 +128,8 @@ class ServicePortForwardViewModelTest {
 
         val state = viewModel.uiState.value
         assertFalse(state.isStarting)
-        assertEquals(1, state.activeForwards.size)
-        val forward = state.activeForwards.first()
+        assertEquals(1, state.forwards.size)
+        val forward = state.forwards.first()
         assertEquals("web-pod-1", forward.podName)
         assertEquals(3000, forward.localPort)
         assertEquals(80, forward.remotePort)
@@ -150,8 +150,28 @@ class ServicePortForwardViewModelTest {
             runCurrent()
 
             val state = viewModel.uiState.value
-            assertEquals(emptyList<Any>(), state.activeForwards)
+            assertEquals(emptyList<Any>(), state.forwards)
             assertEquals(setOf(2080), state.takenLocalPorts)
         }
 
+    @Test
+    fun `a stopped forward stays listed for Undo but frees its local port`() =
+        runTest(testDispatcher) {
+            sessionManager.startServiceForward(
+                rawKubeconfig = "fake-kubeconfig",
+                namespace = "default",
+                serviceName = "web-svc",
+                localPort = 3000,
+                servicePort = 80,
+                targetPodName = "web-pod-1",
+                targetPodPort = 8080,
+                clusterId = "c-1",
+            )
+            sessionManager.stop("pf-1")
+            runCurrent()
+
+            val state = viewModel.uiState.value
+            assertTrue(state.forwards.single().isStopped)
+            assertEquals(emptySet<Int>(), state.takenLocalPorts)
+        }
 }

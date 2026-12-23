@@ -59,17 +59,15 @@ class PortForwardViewModel @AssistedInject constructor(
                 sessions to clusterId
             }.collect { (sessions, clusterId) ->
                 val allSessions = sessions.filter { it.clusterId == clusterId }
-                val podForwards = allSessions
-                    .filter {
-                        it.namespace == namespace &&
-                                (it.targetName == podName || it.podName == podName) &&
-                                it.kind == PortForwardTargetKind.Pod &&
-                                it.isActive
-                    }
-                    .map { it.toActivePortForward() }
+                val podForwards = allSessions.filter {
+                    it.namespace == namespace &&
+                            (it.targetName == podName || it.podName == podName) &&
+                            it.kind == PortForwardTargetKind.Pod &&
+                            it.isActive
+                }
                 val takenLocalPorts = sessions.takenLocalPorts()
                 _uiState.update {
-                    it.copy(activeForwards = podForwards, takenLocalPorts = takenLocalPorts)
+                    it.copy(forwards = podForwards, takenLocalPorts = takenLocalPorts)
                 }
             }
         }

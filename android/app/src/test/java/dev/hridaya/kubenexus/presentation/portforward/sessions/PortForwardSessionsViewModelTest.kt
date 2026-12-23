@@ -3,7 +3,9 @@ package dev.hridaya.kubenexus.presentation.portforward.sessions
 import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.data.portforward.PortForwardSessionManager
 import dev.hridaya.kubenexus.data.portforward.PortForwardSessionRepositoryImpl
+import dev.hridaya.kubenexus.domain.usecase.DismissPortForwardUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObservePortForwardSessionsUseCase
+import dev.hridaya.kubenexus.domain.usecase.RestartPortForwardUseCase
 import dev.hridaya.kubenexus.domain.usecase.StopPortForwardUseCase
 import dev.hridaya.kubenexus.presentation.testing.FakePortForwardRepository
 import dev.hridaya.kubenexus.presentation.testing.NoOpPortForwardKeepAlive
@@ -12,12 +14,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -46,11 +50,15 @@ class PortForwardSessionsViewModelTest {
             externalScope = TestScope(testDispatcher),
             dispatcherProvider = testDispatcherProvider,
             keepAlive = NoOpPortForwardKeepAlive,
+            undoWindow = { 10_000 },
         )
         val sessions = PortForwardSessionRepositoryImpl(sessionManager) { "fake-kubeconfig" }
         viewModel = PortForwardSessionsViewModel(
             ObservePortForwardSessionsUseCase(sessions),
-            StopPortForwardUseCase(sessions)
+            StopPortForwardUseCase(sessions),
+            RestartPortForwardUseCase(sessions),
+            DismissPortForwardUseCase(sessions),
+            TestScope(testDispatcher),
         )
     }
 
@@ -60,7 +68,7 @@ class PortForwardSessionsViewModelTest {
     }
 
     @Test
-    fun `observes sessions and updates visible sessions and active count`() =
+    fun `observes sessions and updates active count`() =
         runTest(testDispatcher) {
             sessionManager.startPodForward("cfg", "default", "pod-1", 8080, 80)
             sessionManager.startServiceForward("cfg", "default", "svc-1", 9090, 80, "pod-1", 8080)
@@ -68,24 +76,34 @@ class PortForwardSessionsViewModelTest {
 
             val state = viewModel.uiState.value
             assertEquals(2, state.activeCount)
-            assertEquals(2, state.visibleSessions.size)
+            assertEquals(2, state.sessions.size)
             assertTrue(state.canStopAll)
         }
 
     @Test
-    fun `dismissStopped removes stopped row from visible state`() = runTest(testDispatcher) {
+    fun `the last tunnel stays reachable until its stop can no longer be undone`() =
+        runTest(testDispatcher) {
+            sessionManager.startPodForward("cfg", "default", "pod-1", 8080, 80, "cluster-a")
+            viewModel.onAction(PortForwardSessionsUiAction.Stop("pf-1"))
+            runCurrent()
+            assertEquals(0, viewModel.uiState.value.badgeCount)
+
+            viewModel.onAction(PortForwardSessionsUiAction.Restart("pf-1"))
+            runCurrent()
+            assertEquals(1, viewModel.uiState.value.badgeCount)
+
+            viewModel.onAction(PortForwardSessionsUiAction.Stop("pf-2"))
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.badgeCount)
+        }
+
+    @Test
+    fun `dismiss removes a stopped row at once`() = runTest(testDispatcher) {
         sessionManager.startPodForward("cfg", "default", "pod-1", 8080, 80)
-        runCurrent()
         sessionManager.stop("pf-1")
+        viewModel.onAction(PortForwardSessionsUiAction.Dismiss("pf-1"))
         runCurrent()
 
-        viewModel.onAction(PortForwardSessionsUiAction.ToggleIncludeStopped)
-        runCurrent()
-        assertEquals(1, viewModel.uiState.value.visibleSessions.size)
-
-        viewModel.onAction(PortForwardSessionsUiAction.DismissStopped("pf-1"))
-        runCurrent()
-        assertEquals(0, viewModel.uiState.value.visibleSessions.size)
+        assertTrue(viewModel.uiState.value.sessions.isEmpty())
     }
-
 }

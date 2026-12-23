@@ -3,7 +3,6 @@ package dev.hridaya.kubenexus.presentation.portforward.sessions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -81,11 +79,11 @@ internal fun PortForwardSessionsSheetContent(
             .fillMaxWidth()
             .navigationBarsPadding(),
     ) {
-        SheetHeader(uiState = uiState, onAction = onAction)
+        SheetHeader(activeCount = uiState.activeCount)
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        val rows = uiState.visibleSessions
+        val rows = uiState.sessions
         if (rows.isEmpty()) {
             EmptySessionsView(
                 modifier = Modifier
@@ -101,7 +99,7 @@ internal fun PortForwardSessionsSheetContent(
             ) {
                 itemsIndexed(
                     items = rows,
-                    key = { _, session -> session.handleId },
+                    key = { _, session -> session.localPort },
                     contentType = { _, _ -> "session" },
                 ) { index, session ->
                     PortForwardSessionRow(
@@ -137,52 +135,23 @@ internal fun PortForwardSessionsSheetContent(
 }
 
 @Composable
-private fun SheetHeader(
-    uiState: PortForwardSessionsUiState,
-    onAction: (PortForwardSessionsUiAction) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "Port forwards",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            val activeLabel = when (uiState.activeCount) {
+private fun SheetHeader(activeCount: Int, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(
+            text = "Port forwards",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = when (activeCount) {
                 0 -> "Nothing forwarded"
-                1 -> "1 tunnel open \u00b7 tap a row to copy its address"
-                else -> "${uiState.activeCount} tunnels open \u00b7 tap a row to copy its address"
-            }
-            Text(
-                text = activeLabel,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        if (uiState.hasStoppedRows) {
-            FilterChip(
-                selected = uiState.includeStopped,
-                onClick = { onAction(PortForwardSessionsUiAction.ToggleIncludeStopped) },
-                label = { Text(text = "Show stopped") },
-                leadingIcon = if (uiState.includeStopped) {
-                    {
-                        Icon(
-                            imageVector = AppIcons.Outlined.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                } else {
-                    null
-                },
-            )
-        }
+                1 -> "1 tunnel open"
+                else -> "$activeCount tunnels open"
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

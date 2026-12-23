@@ -59,7 +59,7 @@ fun HomeRoute(
     onOpenResources: (ResourcePresentation<*>) -> Unit,
     onCreateResource: (ResourcePresentation<*>) -> Unit,
     modifier: Modifier = Modifier,
-    activePortForwardCount: Int = 0,
+    activePortForwardCount: Int? = null,
     onOpenPortForwardSessions: () -> Unit = {},
 ) {
     val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
@@ -181,7 +181,7 @@ fun ResourcesRoute(
     onOpenResources: (ResourcePresentation<*>) -> Unit,
     onCreateResource: (ResourcePresentation<*>) -> Unit,
     modifier: Modifier = Modifier,
-    activePortForwardCount: Int = 0,
+    activePortForwardCount: Int? = null,
     onOpenPortForwardSessions: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -221,7 +221,7 @@ fun HomeScreen(
     onCreateResource: (ResourcePresentation<*>) -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    activePortForwardCount: Int = 0,
+    activePortForwardCount: Int? = null,
     onOpenPortForwardSessions: () -> Unit = {},
     content: @Composable (LazyListState) -> Unit,
 ) {
@@ -241,15 +241,17 @@ fun HomeScreen(
                 title = { Text(text = title) },
                 subtitle = subtitle?.let { { Text(text = it) } },
                 actions = {
-                    if (activePortForwardCount > 0) {
+                    if (activePortForwardCount != null) {
                         IconButton(
                             onClick = onOpenPortForwardSessions,
                             shapes = IconButtonDefaults.shapes()
                         ) {
                             BadgedBox(
                                 badge = {
-                                    Badge {
-                                        Text(text = "$activePortForwardCount")
+                                    if (activePortForwardCount > 0) {
+                                        Badge {
+                                            Text(text = "$activePortForwardCount")
+                                        }
                                     }
                                 },
                             ) {

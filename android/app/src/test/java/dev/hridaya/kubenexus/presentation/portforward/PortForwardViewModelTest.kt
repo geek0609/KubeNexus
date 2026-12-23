@@ -42,6 +42,7 @@ class PortForwardViewModelTest {
             externalScope = TestScope(testDispatcher),
             dispatcherProvider = dispatchers,
             keepAlive = NoOpPortForwardKeepAlive,
+            undoWindow = { 10_000 },
         )
         val sessions = PortForwardSessionRepositoryImpl(manager) { "fake-kubeconfig" }
         viewModel = PortForwardViewModel(
@@ -71,7 +72,7 @@ class PortForwardViewModelTest {
         val state = viewModel.uiState.value
         assertFalse(state.isStarting)
         assertEquals(listOf("fake-kubeconfig"), tunnels.startedWith)
-        assertEquals(8080, state.activeForwards.single().localPort)
+        assertEquals(8080, state.forwards.single().localPort)
     }
 
     @Test
@@ -84,7 +85,7 @@ class PortForwardViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf("pf-1"), tunnels.stopped)
-        assertTrue(viewModel.uiState.value.activeForwards.isEmpty())
+        assertTrue(viewModel.uiState.value.forwards.isEmpty())
     }
 
 }

@@ -15,10 +15,8 @@ import dev.hridaya.kubenexus.domain.usecase.GetActiveClusterUseCase
 import dev.hridaya.kubenexus.domain.usecase.ObservePortForwardSessionsUseCase
 import dev.hridaya.kubenexus.domain.usecase.ResolveServiceForwardTargetUseCase
 import dev.hridaya.kubenexus.domain.usecase.StartServicePortForwardUseCase
-import dev.hridaya.kubenexus.domain.usecase.StopPortForwardUseCase
 import dev.hridaya.kubenexus.presentation.common.NO_ACTIVE_CLUSTER_MESSAGE
 import dev.hridaya.kubenexus.presentation.portforward.takenLocalPorts
-import dev.hridaya.kubenexus.presentation.portforward.toActivePortForward
 import dev.hridaya.kubenexus.presentation.portforward.PortForwardUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +32,6 @@ class ServicePortForwardViewModel @AssistedInject constructor(
     @Assisted("namespace") private val namespace: String,
     observePortForwardSessions: ObservePortForwardSessionsUseCase,
     private val startServicePortForward: StartServicePortForwardUseCase,
-    private val stopPortForward: StopPortForwardUseCase,
     private val resolveServiceForwardTargetUseCase: ResolveServiceForwardTargetUseCase,
     private val getActiveClusterUseCase: GetActiveClusterUseCase,
     @param:ApplicationScope private val externalScope: CoroutineScope,
@@ -65,17 +62,14 @@ class ServicePortForwardViewModel @AssistedInject constructor(
                 sessions to clusterId
             }.collect { (sessions, clusterId) ->
                 val allSessions = sessions.filter { it.clusterId == clusterId }
-                val serviceForwards = allSessions
-                    .filter {
-                        it.namespace == namespace &&
-                                it.targetName == serviceName &&
-                                it.kind == PortForwardTargetKind.Service &&
-                                it.isActive
-                    }
-                    .map { it.toActivePortForward() }
+                val serviceForwards = allSessions.filter {
+                    it.namespace == namespace &&
+                            it.targetName == serviceName &&
+                            it.kind == PortForwardTargetKind.Service
+                }
                 val takenLocalPorts = sessions.takenLocalPorts()
                 _uiState.update {
-                    it.copy(activeForwards = serviceForwards, takenLocalPorts = takenLocalPorts)
+                    it.copy(forwards = serviceForwards, takenLocalPorts = takenLocalPorts)
                 }
             }
         }
@@ -117,12 +111,6 @@ class ServicePortForwardViewModel @AssistedInject constructor(
                     it.copy(isStarting = false, error = targetResult.error.message)
                 }
             }
-        }
-    }
-
-    fun stop(handleId: String) {
-        externalScope.launch(dispatcherProvider.io) {
-            stopPortForward(handleId)
         }
     }
 

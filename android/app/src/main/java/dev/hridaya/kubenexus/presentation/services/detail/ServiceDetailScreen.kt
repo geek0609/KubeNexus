@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hridaya.kubenexus.core.common.result.Result
+import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.model.K8sEventSummary
 import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
@@ -47,9 +48,10 @@ import dev.hridaya.kubenexus.presentation.common.components.PodsAccordion
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.common.rememberNotificationPermissionRequest
-import dev.hridaya.kubenexus.presentation.portforward.ActivePortForward
 import dev.hridaya.kubenexus.presentation.portforward.ForwardedPortsSection
 import dev.hridaya.kubenexus.presentation.portforward.PortForwardUiState
+import dev.hridaya.kubenexus.presentation.portforward.sessions.PortForwardSessionsUiAction
+import dev.hridaya.kubenexus.presentation.portforward.sessions.PortForwardSessionsViewModel
 import dev.hridaya.kubenexus.presentation.services.detail.components.ServiceExternalIpsCard
 import dev.hridaya.kubenexus.presentation.services.detail.components.ServiceOverviewCard
 import dev.hridaya.kubenexus.presentation.services.detail.components.ServicePortForwardDialog
@@ -78,6 +80,7 @@ fun ServiceDetailRoute(
         },
     )
     val portForwardUiState by servicePortForwardViewModel.uiState.collectAsStateWithLifecycle()
+    val portForwardSessionsViewModel: PortForwardSessionsViewModel = hiltViewModel()
     val requestNotificationPermission = rememberNotificationPermissionRequest()
 
     ServiceDetailScreen(
@@ -91,7 +94,7 @@ fun ServiceDetailRoute(
                 servicePortForwardViewModel.start(service, localPort, servicePort)
             }
         },
-        onPortForwardStop = servicePortForwardViewModel::stop,
+        onPortForwardAction = portForwardSessionsViewModel::onAction,
         onPortForwardDismissError = servicePortForwardViewModel::dismissError,
         onOpenPod = onOpenPod,
         modifier = modifier,
@@ -106,7 +109,7 @@ fun ServiceDetailScreen(
     modifier: Modifier = Modifier,
     portForwardUiState: PortForwardUiState = PortForwardUiState(),
     onPortForwardStart: (localPort: Int, servicePort: Int) -> Unit = { _, _ -> },
-    onPortForwardStop: (handleId: String) -> Unit = {},
+    onPortForwardAction: (PortForwardSessionsUiAction) -> Unit = {},
     onPortForwardDismissError: () -> Unit = {},
     onOpenPod: (Pod) -> Unit = {},
 ) {
@@ -197,8 +200,8 @@ fun ServiceDetailScreen(
                         ServiceDetailContent(
                             service = service,
                             staleNotice = uiState.staleNotice,
-                            forwards = portForwardUiState.activeForwards,
-                            onPortForwardStop = onPortForwardStop,
+                            forwards = portForwardUiState.forwards,
+                            onPortForwardAction = onPortForwardAction,
                             onPortForwardClick = {
                                 onAction(
                                     ServiceDetailUiAction.ShowPortForwardDialog(
@@ -245,8 +248,8 @@ private fun ServiceDetailContent(
     onPortForwardClick: () -> Unit,
     bottomInset: Dp,
     modifier: Modifier = Modifier,
-    forwards: List<ActivePortForward> = emptyList(),
-    onPortForwardStop: (handleId: String) -> Unit = {},
+    forwards: List<ActivePortForwardSession> = emptyList(),
+    onPortForwardAction: (PortForwardSessionsUiAction) -> Unit = {},
     staleNotice: String? = null,
     events: @Composable () -> Unit,
     pods: @Composable () -> Unit,
@@ -293,7 +296,7 @@ private fun ServiceDetailContent(
         AnimatedPresence(forwards.takeIf { it.isNotEmpty() }) { active ->
             ForwardedPortsSection(
                 forwards = active,
-                onStopClick = onPortForwardStop,
+                onAction = onPortForwardAction,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

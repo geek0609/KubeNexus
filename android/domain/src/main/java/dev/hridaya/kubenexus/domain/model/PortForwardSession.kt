@@ -18,8 +18,9 @@ enum class PortForwardSessionStatus {
     ERROR,
 
     /**
-     * The tunnel was torn down (user stop or remote close). Rows linger in
-     * this state until the user dismisses them.
+     * The tunnel is closed. After a user stop the row lingers only long enough to
+     * undo it; one that died, or could not be restarted, keeps the reason in
+     * [ActivePortForwardSession.message] and stays until dismissed.
      */
     STOPPED,
 }
@@ -39,6 +40,8 @@ data class ActivePortForwardSession(
     val remotePort: Int,
     val status: PortForwardSessionStatus = PortForwardSessionStatus.STARTING,
     val message: String? = null,
+    /** Port dialed on the pod; a service's [remotePort] can map to a different one. */
+    val podPort: Int = remotePort,
 ) {
     val isStopped: Boolean get() = status == PortForwardSessionStatus.STOPPED
     val isActive: Boolean get() = !isStopped

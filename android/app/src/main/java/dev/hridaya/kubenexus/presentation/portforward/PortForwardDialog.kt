@@ -202,18 +202,7 @@ private fun PortForwardDialogPreview() {
                     ),
                 ),
             ),
-            uiState = PortForwardUiState(
-                activeForwards = listOf(
-                    ActivePortForward(
-                        handleId = "pf-a1",
-                        namespace = "default",
-                        podName = "nginx-deployment-78f56c879d-gqw87",
-                        localPort = 2080,
-                        remotePort = 80,
-                        status = PortForwardStatus.READY,
-                    ),
-                ),
-            ),
+            uiState = PortForwardUiState(),
             onAction = {},
             onDismiss = {},
         )

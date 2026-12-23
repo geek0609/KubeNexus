@@ -50,7 +50,7 @@ internal fun MainTopLevelScaffold(
     currentDestination: Destination,
     onSelectDestination: (Destination) -> Unit,
     onOpen: (Screen) -> Unit,
-    activeForwardCount: Int,
+    activeForwardCount: Int?,
     onOpenPortForwardSessions: () -> Unit,
     tabStateHolder: SaveableStateHolder,
     modifier: Modifier = Modifier,

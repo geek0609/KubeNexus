@@ -11,9 +11,11 @@ import dev.hridaya.kubenexus.data.nativebridge.KubeNexusNativeBridgeImpl
 import dev.hridaya.kubenexus.data.network.ConnectivityNetworkMonitor
 import dev.hridaya.kubenexus.data.paste.LogPasteRepositoryImpl
 import dev.hridaya.kubenexus.data.portforward.AndroidPortForwardKeepAlive
+import dev.hridaya.kubenexus.data.portforward.AndroidUndoWindow
 import dev.hridaya.kubenexus.data.portforward.PortForwardKeepAlive
 import dev.hridaya.kubenexus.data.portforward.PortForwardRepository
 import dev.hridaya.kubenexus.data.portforward.PortForwardSessionRepositoryImpl
+import dev.hridaya.kubenexus.data.portforward.UndoWindow
 import dev.hridaya.kubenexus.data.repository.ClusterCallRunner
 import dev.hridaya.kubenexus.data.repository.ClusterRepositoryImpl
 import dev.hridaya.kubenexus.data.repository.DeploymentRepositoryImpl
@@ -153,6 +155,11 @@ abstract class RepositoryModule {
     abstract fun bindPortForwardKeepAlive(
         impl: AndroidPortForwardKeepAlive
     ): PortForwardKeepAlive
+
+    @Binds
+    abstract fun bindUndoWindow(
+        impl: AndroidUndoWindow
+    ): UndoWindow
 
     @Binds
     @Singleton

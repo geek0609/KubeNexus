@@ -57,6 +57,13 @@ class PortForwardSessionRepositoryImpl @Inject constructor(
 
     override suspend fun stop(handleId: String): Result<Unit> = sessionManager.stop(handleId)
 
+    override suspend fun restart(handleId: String) {
+        val clusterId = sessions.value.find { it.handleId == handleId }?.clusterId
+        sessionManager.restart(handleId, clusterId?.let { kubeconfigs.kubeconfigOf(it) })
+    }
+
+    override fun dismiss(handleId: String) = sessionManager.dismiss(handleId)
+
     private fun noCluster(): Result<String> =
         Result.Error(AppError.Validation("No active Kubernetes cluster configured."))
 }

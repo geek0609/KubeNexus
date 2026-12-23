@@ -32,10 +32,8 @@ import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.ServiceDetails
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
-import dev.hridaya.kubenexus.presentation.portforward.ActivePortForward
 import dev.hridaya.kubenexus.presentation.portforward.CloseWhenStarted
 import dev.hridaya.kubenexus.presentation.portforward.LocalPortField
-import dev.hridaya.kubenexus.presentation.portforward.PortForwardStatus
 import dev.hridaya.kubenexus.presentation.portforward.PortForwardUiState
 import dev.hridaya.kubenexus.presentation.portforward.defaultLocalPort
 import dev.hridaya.kubenexus.presentation.portforward.validateLocalPort
@@ -223,18 +221,7 @@ private fun ServicePortForwardDialogPreview() {
                 annotations = emptyMap(),
                 events = emptyList(),
             ),
-            uiState = PortForwardUiState(
-                activeForwards = listOf(
-                    ActivePortForward(
-                        handleId = "pf-s1",
-                        namespace = "default",
-                        podName = "web-frontend-7d9f-x1",
-                        localPort = 2080,
-                        remotePort = 80,
-                        status = PortForwardStatus.READY,
-                    ),
-                ),
-            ),
+            uiState = PortForwardUiState(),
             onStart = { _, _ -> },
             onDismissError = {},
             onDismiss = {},

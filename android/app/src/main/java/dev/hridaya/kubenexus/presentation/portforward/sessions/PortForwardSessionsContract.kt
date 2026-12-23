@@ -3,23 +3,17 @@ package dev.hridaya.kubenexus.presentation.portforward.sessions
 import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
 
 /**
- * State of the global port-forward sessions sheet. [sessions] mirrors the
- * manager flow verbatim (minus locally dismissed rows); presentation-side
- * filtering lives in derived properties so recomposition stays cheap.
+ * State of the global port-forward sessions sheet. [sessions] mirrors the manager flow
+ * verbatim, including stopped tunnels that can still be undone or retried.
  */
 data class PortForwardSessionsUiState(
     val sessions: List<ActivePortForwardSession> = emptyList(),
-    val includeStopped: Boolean = false,
 ) {
-    /** Rows rendered in the sheet honoring the include-stopped toggle. */
-    val visibleSessions: List<ActivePortForwardSession>
-        get() = if (includeStopped) sessions else sessions.filter { it.isActive }
-
-    /** Non-stopped rows; drives the top-bar badge count. */
+    /** Tunnels that are not stopped. */
     val activeCount: Int get() = sessions.count { it.isActive }
 
-    /** Whether any dismissed-candidate row exists; hides the toggle otherwise. */
-    val hasStoppedRows: Boolean get() = sessions.any { it.isStopped }
+    /** Drives the top-bar button: null hides it, zero shows it without a number. */
+    val badgeCount: Int? get() = activeCount.takeIf { sessions.isNotEmpty() }
 
     /** "Stop all" is offered only when more than one live row exists. */
     val canStopAll: Boolean get() = activeCount > 1
@@ -28,9 +22,10 @@ data class PortForwardSessionsUiState(
 sealed interface PortForwardSessionsUiAction {
     data class Stop(val handleId: String) : PortForwardSessionsUiAction
 
-    data class DismissStopped(val handleId: String) : PortForwardSessionsUiAction
+    /** Undoes a stop, or retries a tunnel that failed. */
+    data class Restart(val handleId: String) : PortForwardSessionsUiAction
+
+    data class Dismiss(val handleId: String) : PortForwardSessionsUiAction
 
     data object StopAllActive : PortForwardSessionsUiAction
-
-    data object ToggleIncludeStopped : PortForwardSessionsUiAction
 }

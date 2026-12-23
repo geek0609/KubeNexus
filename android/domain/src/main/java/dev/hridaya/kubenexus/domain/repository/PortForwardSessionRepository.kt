@@ -28,4 +28,10 @@ interface PortForwardSessionRepository {
     ): Result<String>
 
     suspend fun stop(handleId: String): Result<Unit>
+
+    /** Reopens a stopped forward on the same port and target; a failure shows on its session. */
+    suspend fun restart(handleId: String)
+
+    /** Forgets a stopped forward. */
+    fun dismiss(handleId: String)
 }

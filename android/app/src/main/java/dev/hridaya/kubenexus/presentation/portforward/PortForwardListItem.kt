@@ -3,51 +3,46 @@ package dev.hridaya.kubenexus.presentation.portforward
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
-import dev.hridaya.kubenexus.presentation.common.components.StatusDot
+import androidx.compose.ui.unit.dp
+import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
+import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
+import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.segmentedListItemColors
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 
-/** How a tunnel row reads, whichever model it came from. */
-internal enum class ForwardRowState { Starting, Ready, Error, Stopped }
-
 /**
- * One tunnel as a segmented list row: status dot, the local address (tap to copy), where it
- * goes, and an open-in-browser shortcut while it is up. [trailing] holds the row's own
- * control, such as Stop.
+ * One tunnel as a segmented list row: a status icon, the local address (tap to copy) and
+ * where it goes. A stopped row offers [onRestart].
  */
 @Composable
 internal fun PortForwardListItem(
-    localPort: Int,
-    target: String,
-    state: ForwardRowState,
-    message: String?,
-    index: Int,
-    count: Int,
+    session: ActivePortForwardSession,
+    onRestart: () -> Unit,
+    shapes: ListItemShapes,
     modifier: Modifier = Modifier,
     overline: String? = null,
-    shapes: ListItemShapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-    trailing: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val uriHandler = LocalUriHandler.current
-    val address = "127.0.0.1:$localPort"
-    val isError = state == ForwardRowState.Error
+    val address = "127.0.0.1:${session.localPort}"
+    val target = "${session.podName?.takeIf { it.isNotBlank() } ?: session.targetName}:${session.remotePort}"
+    val failure = session.message
 
     SegmentedListItem(
         onClick = {
@@ -56,54 +51,58 @@ internal fun PortForwardListItem(
         },
         shapes = shapes,
         colors = segmentedListItemColors(),
-        modifier = modifier,
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
         leadingContent = {
-            StatusDot(
-                color = when (state) {
-                    ForwardRowState.Starting -> MaterialTheme.colorScheme.tertiary
-                    ForwardRowState.Ready -> MaterialTheme.colorScheme.primary
-                    ForwardRowState.Error -> MaterialTheme.colorScheme.error
-                    ForwardRowState.Stopped -> MaterialTheme.colorScheme.outline
-                },
-                pulsing = state == ForwardRowState.Starting || isError,
-            )
+            when {
+                failure != null -> Icon(
+                    imageVector = AppIcons.Outlined.ErrorOutline,
+                    contentDescription = "Failed",
+                    tint = MaterialTheme.colorScheme.error,
+                )
+
+                session.status == PortForwardSessionStatus.STARTING ->
+                    AppLoadingIndicator(modifier = Modifier.size(24.dp))
+
+                session.isStopped ->
+                    Icon(AppIcons.Outlined.PowerSettingsNew, contentDescription = null)
+
+                else -> Icon(
+                    imageVector = AppIcons.Outlined.SettingsEthernet,
+                    contentDescription = "Open",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
         },
         overlineContent = overline?.let {
             { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         },
         supportingContent = {
             Text(
-                text = when (state) {
-                    ForwardRowState.Starting -> "$target · Connecting"
-                    ForwardRowState.Ready -> target
-                    ForwardRowState.Error -> message ?: "$target · Failed"
-                    ForwardRowState.Stopped -> "$target · Stopped"
+                text = failure ?: when (session.status) {
+                    PortForwardSessionStatus.STARTING -> "Connecting · $target"
+                    PortForwardSessionStatus.READY -> target
+                    PortForwardSessionStatus.ERROR -> "Failed · $target"
+                    PortForwardSessionStatus.STOPPED -> "Stopped · $target"
                 },
-                color = if (isError) {
+                color = if (failure != null) {
                     MaterialTheme.colorScheme.error
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
                 // Pod names are one long word, so cut their middle and keep the port.
-                maxLines = if (isError) 2 else 1,
-                overflow = if (isError) TextOverflow.Ellipsis else TextOverflow.MiddleEllipsis,
+                maxLines = if (failure != null) 2 else 1,
+                overflow = if (failure != null) TextOverflow.Ellipsis else TextOverflow.MiddleEllipsis,
             )
         },
-        trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (state == ForwardRowState.Ready) {
-                    IconButton(
-                        onClick = { uriHandler.openUri("http://$address") },
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            imageVector = AppIcons.AutoMirrored.Outlined.OpenInNew,
-                            contentDescription = "Open $address in browser",
-                        )
-                    }
+        trailingContent = if (session.isStopped) {
+            {
+                TextButton(onClick = onRestart, shapes = ButtonDefaults.shapes()) {
+                    Text(if (failure == null) "Undo" else "Retry")
                 }
-                trailing()
             }
+        } else {
+            null
         },
     ) {
         Text(
@@ -112,13 +111,5 @@ internal fun PortForwardListItem(
             style = MaterialTheme.typography.bodyLargeEmphasized,
             maxLines = 1,
         )
-    }
-}
-
-/** Stop control for a live tunnel row. */
-@Composable
-internal fun StopForwardButton(localPort: Int, onClick: () -> Unit) {
-    IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
-        Icon(AppIcons.Outlined.Stop, contentDescription = "Stop forwarding port $localPort")
     }
 }

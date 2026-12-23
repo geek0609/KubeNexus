@@ -200,7 +200,7 @@ fun MainScreen(
                             currentDestination = currentDestination,
                             onSelectDestination = { currentDestination = it },
                             onOpen = openScreen,
-                            activeForwardCount = portForwardSessionsState.activeCount,
+                            activeForwardCount = portForwardSessionsState.badgeCount,
                             onOpenPortForwardSessions = { showPortForwardSessions = true },
                             tabStateHolder = tabStateHolder,
                             modifier = Modifier.fillMaxSize(),

@@ -25,16 +25,21 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
-internal enum class RevealValue { Closed, Open, Full }
+/** Start and End name the side of the row the actions show on. */
+internal enum class RevealValue { Closed, StartOpen, StartFull, EndOpen, EndFull }
+
+private val RevealValue.isFull get() = this == RevealValue.StartFull || this == RevealValue.EndFull
 
 private val ActionWidth = 48.dp
 private val MinActionWidth = 6.dp
 
 /**
- * A row that slides aside to reveal [actions], [actionCount] of them, the primary one last.
- * A full swipe runs [onFullSwipe], then the row closes again in case it stays listed.
+ * A row that slides either way to reveal [actions], [actionCount] of them, the primary one
+ * last. The primary one sits at the outer edge on both sides. A full swipe runs
+ * [onFullSwipe], then the row closes again because it may stay listed.
  */
 @Composable
 internal fun SwipeToReveal(
@@ -48,21 +53,20 @@ internal fun SwipeToReveal(
     val currentOnFullSwipe by rememberUpdatedState(onFullSwipe)
     LaunchedEffect(state) {
         snapshotFlow { state.settledValue }.collect {
-            if (it == RevealValue.Full) {
+            if (it.isFull) {
                 currentOnFullSwipe()
                 state.animateTo(RevealValue.Closed)
             }
         }
     }
-    val revealed by remember(state) { derivedStateOf { state.offset < 0f } }
+    val revealed by remember(state) { derivedStateOf { abs(state.offset) > 0f } }
     val settle = AnchoredDraggableDefaults.flingBehavior(state)
     val fling = remember(state, settle) {
         object : FlingBehavior {
-            // From closed, only distance reaches the primary action; a quick flick must not.
             override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
-                val pastOpen = state.offset < state.anchors.positionOf(RevealValue.Open)
-                val flick = initialVelocity < 0f && state.settledValue == RevealValue.Closed && pastOpen
-                return with(settle) { performFling(if (flick) 0f else initialVelocity) }
+                val open = state.anchors.positionOf(RevealValue.StartOpen)
+                val velocity = settleVelocity(state.offset, open, initialVelocity, state.settledValue)
+                return with(settle) { performFling(velocity) }
             }
         }
     }
@@ -72,7 +76,7 @@ internal fun SwipeToReveal(
             state = state,
             orientation = Orientation.Horizontal,
             // A grab while the row closes again would leave it stuck fully swiped.
-            enabled = state.settledValue != RevealValue.Full,
+            enabled = !state.settledValue.isFull,
             flingBehavior = fling,
         ),
     ) {
@@ -84,7 +88,8 @@ internal fun SwipeToReveal(
             val gap = ListItemDefaults.SegmentedGap.roundToPx()
             val action = ActionWidth.roundToPx()
             val open = actionCount * (action + gap)
-            val width = if (state.offset.isNaN()) 0 else -state.offset.roundToInt()
+            val width = if (state.offset.isNaN()) 0 else abs(state.offset.roundToInt())
+            val atStart = state.offset > 0f
             val others = if (width <= open) {
                 width / actionCount - gap
             } else {
@@ -99,22 +104,48 @@ internal fun SwipeToReveal(
                 state.updateAnchors(
                     DraggableAnchors {
                         RevealValue.Closed at 0f
-                        RevealValue.Open at -open.toFloat()
-                        RevealValue.Full at -full.toFloat()
+                        RevealValue.StartOpen at open.toFloat()
+                        RevealValue.StartFull at full.toFloat()
+                        RevealValue.EndOpen at -open.toFloat()
+                        RevealValue.EndFull at -full.toFloat()
                     },
+                    // By default a change of anchors while the row closes retargets the nearest
+                    // one, which would leave a fully swiped row stuck there.
+                    newTarget = state.targetValue,
                 )
-                var x = full - width
-                placeables.forEach {
-                    x += gap
-                    it.placeRelative(x, 0)
-                    x += it.width
+                var fromEdge = 0
+                placeables.asReversed().forEach {
+                    it.placeRelative(if (atStart) fromEdge else full - fromEdge - it.width, 0)
+                    fromEdge += it.width + gap
                 }
             }
         }
         Box(
             Modifier
                 .offset { IntOffset(if (state.offset.isNaN()) 0 else state.offset.roundToInt(), 0) }
-                .graphicsLayer { alpha = 1f - (state.progress(RevealValue.Open, RevealValue.Full) * 2f - 1f).coerceIn(0f, 1f) },
+                .graphicsLayer {
+                    val progress = if (state.offset > 0f) {
+                        state.progress(RevealValue.StartOpen, RevealValue.StartFull)
+                    } else {
+                        state.progress(RevealValue.EndOpen, RevealValue.EndFull)
+                    }
+                    alpha = 1f - (progress * 2f - 1f).coerceIn(0f, 1f)
+                },
         ) { content(revealed) }
     }
+}
+
+/**
+ * The velocity to settle a released row with. Unless it rested open on that same side, only
+ * distance may carry it past its open position ([open] from closed) to the primary action, so
+ * an outward flick there counts as none.
+ */
+internal fun settleVelocity(
+    offset: Float,
+    open: Float,
+    velocity: Float,
+    settled: RevealValue,
+): Float {
+    val restedOpen = settled == if (offset > 0f) RevealValue.StartOpen else RevealValue.EndOpen
+    return if (abs(offset) > open && velocity * offset > 0f && !restedOpen) 0f else velocity
 }

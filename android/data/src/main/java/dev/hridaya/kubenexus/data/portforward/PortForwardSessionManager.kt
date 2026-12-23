@@ -10,6 +10,7 @@ import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
 import dev.hridaya.kubenexus.domain.model.PortForwardTargetKind
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +37,7 @@ class PortForwardSessionManager @Inject constructor(
     @param:ApplicationScope private val externalScope: CoroutineScope,
     private val dispatcherProvider: DispatcherProvider,
     private val keepAlive: PortForwardKeepAlive,
+    private val undoWindow: UndoWindow,
 ) {
     private val _sessions = MutableStateFlow<List<ActivePortForwardSession>>(emptyList())
     val sessions: StateFlow<List<ActivePortForwardSession>> = _sessions.asStateFlow()
@@ -87,16 +89,18 @@ class PortForwardSessionManager @Inject constructor(
 
         override fun onPortForwardError(handleId: String, message: String) {
             updateSession(handleId, recordIfUnknown = true) {
-                it.copy(
-                    status = PortForwardSessionStatus.ERROR,
-                    message = message,
-                )
+                // A connection cut by a stop can report its error after the stop itself.
+                if (it.isActive) {
+                    it.copy(status = PortForwardSessionStatus.ERROR, message = message)
+                } else {
+                    it
+                }
             }
         }
 
         override fun onPortForwardStopped(handleId: String, reason: String) {
             updateSession(handleId, recordIfUnknown = true) {
-                it.copy(status = PortForwardSessionStatus.STOPPED)
+                if (it.isActive) it.stopped(it.message ?: "The connection was closed") else it
             }
         }
     }
@@ -153,6 +157,7 @@ class PortForwardSessionManager @Inject constructor(
             podName = targetPodName,
             localPort = localPort,
             remotePort = servicePort,
+            podPort = targetPodPort,
             status = PortForwardSessionStatus.READY,
         )
     }
@@ -198,18 +203,65 @@ class PortForwardSessionManager @Inject constructor(
         }
     }
 
+    /** Closes a tunnel. Its session stays listed for [undoWindow], so [restart] can undo it. */
     suspend fun stop(handleId: String): Result<Unit> {
+        // Before the native call, whose own stop event would otherwise read as a failure.
+        updateSession(handleId) { it.stopped() }
         val result = withContext(dispatcherProvider.io) { repository.stop(handleId) }
-        updateSession(handleId) { it.copy(status = PortForwardSessionStatus.STOPPED) }
+        forgetAfterUndoWindow(handleId)
         return result
     }
 
-    fun stopAll() {
+    /**
+     * Reopens a stopped tunnel on the same local port and target, reusing its place in the
+     * list. If that fails the session is stopped again, with the reason in its message.
+     */
+    suspend fun restart(handleId: String, rawKubeconfig: String?) {
+        val session = synchronized(lock) {
+            val stopped = _sessions.value.find { it.handleId == handleId && it.isStopped } ?: return
+            updateSession(handleId) {
+                it.copy(status = PortForwardSessionStatus.STARTING, message = null)
+            }
+            stopped
+        }
+        if (rawKubeconfig == null) {
+            updateSession(handleId) { it.stopped("Its cluster is no longer available") }
+            return
+        }
+        var stoppedMeanwhile = false
+        val result = startForward(
+            rawKubeconfig = rawKubeconfig,
+            namespace = session.namespace,
+            podName = session.podName ?: session.targetName,
+            localPort = session.localPort,
+            remotePort = session.podPort,
+        ) { newHandleId ->
+            stoppedMeanwhile = _sessions.value.none { it.handleId == handleId && it.isActive }
+            session.copy(
+                handleId = newHandleId,
+                status = PortForwardSessionStatus.READY,
+                message = null,
+            )
+        }
+        when (result) {
+            is Result.Success -> if (stoppedMeanwhile) stop(result.data)
+            is Result.Error -> updateSession(handleId) {
+                if (it.isActive) it.stopped(result.error.message) else it
+            }
+        }
+    }
+
+    /** Drops a stopped session from the list. */
+    fun dismiss(handleId: String) = removeSession { it.handleId == handleId && it.isStopped }
+
+    /** Closes every tunnel. Give a [message] when it was not the user's doing. */
+    fun stopAll(message: String? = null) {
         val activeHandles = _sessions.value.filter { it.isActive }.map { it.handleId }
         // Mark them stopped right away, so the foreground service can stop without waiting
         // for each native teardown.
         activeHandles.forEach { handleId ->
-            updateSession(handleId) { it.copy(status = PortForwardSessionStatus.STOPPED) }
+            updateSession(handleId) { it.stopped(message) }
+            forgetAfterUndoWindow(handleId)
         }
         externalScope.launch(dispatcherProvider.io) {
             activeHandles.forEach { handleId ->
@@ -218,13 +270,27 @@ class PortForwardSessionManager @Inject constructor(
         }
     }
 
+    private fun ActivePortForwardSession.stopped(message: String? = null) =
+        copy(status = PortForwardSessionStatus.STOPPED, message = message)
+
+    /** A session with a message failed rather than being stopped by the user, so it is kept. */
+    private fun forgetAfterUndoWindow(handleId: String) {
+        externalScope.launch {
+            delay(undoWindow.millis())
+            removeSession { it.handleId == handleId && it.isStopped && it.message == null }
+        }
+    }
+
+    private fun removeSession(predicate: (ActivePortForwardSession) -> Boolean) {
+        synchronized(lock) { _sessions.update { list -> list.filterNot(predicate) } }
+    }
+
+    /** Lists a new session, in place of any stopped one that held the same local port. */
     private fun addSession(session: ActivePortForwardSession) {
         synchronized(lock) {
             val recorded = earlyUpdates.remove(session.handleId)?.invoke(session) ?: session
             _sessions.update { list ->
-                val index = list.indexOfFirst { it.handleId == recorded.handleId }
-                    .takeIf { it >= 0 }
-                    ?: list.indexOfFirst { it.localPort == recorded.localPort && it.isActive }
+                val index = list.indexOfFirst { it.localPort == recorded.localPort }
                 if (index < 0) {
                     list + recorded
                 } else {

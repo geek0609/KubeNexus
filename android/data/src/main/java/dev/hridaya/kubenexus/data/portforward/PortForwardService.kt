@@ -85,7 +85,7 @@ class PortForwardService : Service() {
 
     override fun onTimeout(startId: Int, fgsType: Int) {
         Log.w(TAG, "Port forwarding reached Android's daily limit for background data sync")
-        sessionManager.stopAll()
+        sessionManager.stopAll("Closed by Android's daily limit for background work")
         notificationManager.showTimeLimitReached()
         stop()
     }
