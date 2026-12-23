@@ -109,7 +109,7 @@ fun ServiceDetailScreen(
                 MediumExtendedFloatingActionButton(
                     onClick = { onAction(ServiceDetailUiAction.ShowPortForwardDialog(true)) },
                     modifier = Modifier.aboveSnackbar(),
-                    icon = { Icon(AppIcons.Outlined.SwapHoriz, contentDescription = null) },
+                    icon = { Icon(AppIcons.Outlined.SwapHoriz, contentDescription = "Port Forward") },
                     text = { Text("Port Forward") },
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,

@@ -85,7 +85,7 @@ fun ManageClustersScreen(
                         visible = fabVisible,
                         alignment = Alignment.BottomEnd,
                     ),
-                icon = { Icon(imageVector = AppIcons.Outlined.Add, contentDescription = null) },
+                icon = { Icon(imageVector = AppIcons.Outlined.Add, contentDescription = "Add Cluster") },
                 text = { Text("Add Cluster") },
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
