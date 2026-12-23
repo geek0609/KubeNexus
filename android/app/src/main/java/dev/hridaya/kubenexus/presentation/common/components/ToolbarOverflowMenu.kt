@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.pods.components
+package dev.hridaya.kubenexus.presentation.common.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.DropdownMenuGroup

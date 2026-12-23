@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.pods.detail.components
+package dev.hridaya.kubenexus.presentation.common.components
 
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -12,13 +12,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
-/**
- * Detail screen app bar: back navigation and pod title.
- */
+/** A detail screen's app bar when its content does not scroll under it. */
 @Composable
-fun PodDetailTopBar(
-    podName: String,
-    namespace: String,
+fun DetailTopBar(
+    title: String,
+    subtitle: String,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -26,12 +24,12 @@ fun PodDetailTopBar(
         modifier = modifier,
         title = {
             Text(
-                text = podName,
+                text = title,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        subtitle = { Text(text = namespace) },
+        subtitle = { Text(text = subtitle) },
         navigationIcon = {
             IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
                 Icon(
@@ -45,11 +43,11 @@ fun PodDetailTopBar(
 
 @Preview(showBackground = true)
 @Composable
-private fun PodDetailTopBarPreview() {
+private fun DetailTopBarPreview() {
     KubeNexusTheme {
-        PodDetailTopBar(
-            podName = "nginx-deployment-78f56c879d-gqw87",
-            namespace = "default",
+        DetailTopBar(
+            title = "nginx-deployment-78f56c879d-gqw87",
+            subtitle = "default",
             onNavigateBack = {},
         )
     }

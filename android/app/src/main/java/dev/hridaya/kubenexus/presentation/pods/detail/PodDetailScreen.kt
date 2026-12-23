@@ -25,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -37,15 +36,16 @@ import dev.hridaya.kubenexus.domain.model.PodConditionDetail
 import dev.hridaya.kubenexus.domain.model.PodDetails
 import dev.hridaya.kubenexus.domain.model.PodStatus
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
+import dev.hridaya.kubenexus.presentation.common.components.DetailTopBar
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
-import dev.hridaya.kubenexus.presentation.common.share.LogExportHelper
+import dev.hridaya.kubenexus.presentation.logs.LogReader
+import dev.hridaya.kubenexus.presentation.logs.LogReaderEffects
 import dev.hridaya.kubenexus.presentation.pods.components.terminal.GhosttyTerminalEngine
 import dev.hridaya.kubenexus.presentation.pods.components.terminal.GhosttyTerminalView
 import dev.hridaya.kubenexus.presentation.pods.detail.components.DeletePodConfirmDialog
 import dev.hridaya.kubenexus.presentation.pods.detail.components.DescribeTabContent
 import dev.hridaya.kubenexus.presentation.pods.detail.components.LogsTabContent
-import dev.hridaya.kubenexus.presentation.pods.detail.components.PodDetailTopBar
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import kotlin.math.floor
@@ -58,7 +58,6 @@ fun PodDetailRoute(
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val messenger = LocalAppMessenger.current
 
     LaunchedEffect(viewModel.effects) {
@@ -67,13 +66,6 @@ fun PodDetailRoute(
                 is PodDetailUiEffect.ShowMessage -> messenger.show(effect.message)
 
                 is PodDetailUiEffect.NavigateBack -> onNavigateBack()
-
-                is PodDetailUiEffect.LogsUploaded -> LogExportHelper.shareLink(
-                    context,
-                    messenger,
-                    effect.url,
-                    subject = uiState.podName,
-                )
             }
         }
     }
@@ -81,16 +73,14 @@ fun PodDetailRoute(
     // Tied to visibility, because the ViewModel outlives the UI.
     LifecycleStartEffect(viewModel) {
         viewModel.startMetricsPolling()
-        viewModel.resumeLogStream()
-        onStopOrDispose {
-            viewModel.stopMetricsPolling()
-            viewModel.pauseLogStream()
-        }
+        onStopOrDispose { viewModel.stopMetricsPolling() }
     }
+    LogReaderEffects(viewModel.logs, title = uiState.podName)
 
     PodDetailScreen(
         uiState = uiState,
         engine = viewModel.terminalEngine,
+        logs = viewModel.logs,
         onAction = viewModel::onAction,
         onNavigateBack = onNavigateBack,
         modifier = modifier,
@@ -104,13 +94,14 @@ fun PodDetailScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     engine: GhosttyTerminalEngine? = null,
+    logs: LogReader? = null,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            PodDetailTopBar(
-                podName = uiState.podName,
-                namespace = uiState.namespace,
+            DetailTopBar(
+                title = uiState.podName,
+                subtitle = uiState.namespace,
                 onNavigateBack = onNavigateBack,
             )
         },
@@ -203,11 +194,14 @@ fun PodDetailScreen(
                     }
 
                     PodDetailTab.LOGS -> {
-                        LogsTabContent(
-                            uiState = uiState,
-                            onAction = onAction,
-                            modifier = Modifier.padding(bottom = bottomInset),
-                        )
+                        if (logs != null) {
+                            LogsTabContent(
+                                uiState = uiState,
+                                logs = logs,
+                                onAction = onAction,
+                                modifier = Modifier.padding(bottom = bottomInset),
+                            )
+                        }
                     }
 
                     PodDetailTab.TERMINAL -> {

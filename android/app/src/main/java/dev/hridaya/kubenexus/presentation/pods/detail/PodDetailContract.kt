@@ -1,7 +1,5 @@
 package dev.hridaya.kubenexus.presentation.pods.detail
 
-import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
-import dev.hridaya.kubenexus.domain.model.LogPasteProvider
 import dev.hridaya.kubenexus.domain.model.PodDetails
 import dev.hridaya.kubenexus.domain.model.PodMetricSample
 
@@ -43,13 +41,6 @@ data class PodDetailUiState(
     val podDetails: PodDetails? = null,
     val selectedTab: PodDetailTab = PodDetailTab.DESCRIBE,
     val selectedContainer: String? = null,
-    val logs: List<String> = emptyList(),
-    /** The line number of `logs[0]`; it grows as the line cap drops the oldest lines. */
-    val firstLogLineNumber: Int = 1,
-    val logPasteProvider: LogPasteProvider = LogPasteProvider.DEFAULT,
-    val isStreamingLogs: Boolean = false,
-    val isLoadingLogs: Boolean = false,
-    val tailLines: Long? = 250L,
     val errorMessage: String? = null,
     val isTerminalActive: Boolean = false,
     /** Latest terminal status notice, e.g. "Session closed"; also shown in the terminal. */
@@ -58,16 +49,12 @@ data class PodDetailUiState(
     val showDeleteConfirmDialog: Boolean = false,
     val isDeletingPod: Boolean = false,
     val isOnline: Boolean = true,
-    val clusterConnectionStatus: ClusterConnectionStatus = ClusterConnectionStatus.CONNECTED,
+    /** False once the cluster is known to be out of reach. */
+    val isConnected: Boolean = true,
     val metricsSamples: List<PodMetricSample> = emptyList(),
     val metricsRange: MetricsRange = MetricsRange.MINUTES_5,
     val isLoadingMetrics: Boolean = true,
 ) {
-    /** False once the cluster is known to be out of reach, so not while it is still being asked. */
-    val isConnected: Boolean
-        get() = clusterConnectionStatus == ClusterConnectionStatus.CONNECTED ||
-                clusterConnectionStatus == ClusterConnectionStatus.CONNECTING
-
     val isContainerAttachable: Boolean
         get() {
             if (!isConnected) return false
@@ -87,14 +74,6 @@ sealed interface PodDetailUiAction {
     data object RefreshDescribe : PodDetailUiAction
     data class SelectTab(val tab: PodDetailTab) : PodDetailUiAction
     data class SelectContainer(val containerName: String) : PodDetailUiAction
-    data class SetTailLines(val tailLines: Long?) : PodDetailUiAction
-    data object FetchLogs : PodDetailUiAction
-    data object FetchAllLogs : PodDetailUiAction
-    data object StartStreamingLogs : PodDetailUiAction
-    data object StopStreamingLogs : PodDetailUiAction
-    data object ClearLogs : PodDetailUiAction
-    data class UploadLogs(val provider: LogPasteProvider, val text: String) : PodDetailUiAction
-
     data class StartInteractiveTerminal(val shell: String? = null) : PodDetailUiAction
     data object StopInteractiveTerminal : PodDetailUiAction
     data class SelectMetricsRange(val range: MetricsRange) : PodDetailUiAction
@@ -107,5 +86,4 @@ sealed interface PodDetailUiAction {
 sealed interface PodDetailUiEffect {
     data class ShowMessage(val message: String) : PodDetailUiEffect
     data object NavigateBack : PodDetailUiEffect
-    data class LogsUploaded(val url: String) : PodDetailUiEffect
 }

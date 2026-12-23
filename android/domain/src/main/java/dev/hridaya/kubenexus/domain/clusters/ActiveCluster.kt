@@ -28,7 +28,12 @@ data class ActiveClusterState(
     val isLoaded: Boolean = false,
     val cluster: Cluster? = null,
     val status: ClusterConnectionStatus = ClusterConnectionStatus.OFFLINE,
-)
+) {
+    /** False once the cluster is known to be out of reach, so not while it is still being asked. */
+    val isReachable: Boolean
+        get() = status == ClusterConnectionStatus.CONNECTED ||
+                status == ClusterConnectionStatus.CONNECTING
+}
 
 /**
  * The cluster the app works with and whether it answers, decided here for every screen.

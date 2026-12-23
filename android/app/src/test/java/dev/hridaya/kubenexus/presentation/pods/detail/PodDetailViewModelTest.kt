@@ -5,34 +5,23 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
-import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.model.ClusterHealth
 import dev.hridaya.kubenexus.domain.model.ContainerDetail
-import dev.hridaya.kubenexus.domain.model.ContainerRef
-import dev.hridaya.kubenexus.domain.model.LogPasteProvider
-import dev.hridaya.kubenexus.domain.model.LogPasteSettings
 import dev.hridaya.kubenexus.domain.model.PodConditionDetail
 import dev.hridaya.kubenexus.domain.model.PodDetails
 import dev.hridaya.kubenexus.domain.model.PodEventDetail
-import dev.hridaya.kubenexus.domain.model.PodMetricSample
 import dev.hridaya.kubenexus.domain.model.PodStatus
-import dev.hridaya.kubenexus.domain.model.TerminalListener
-import dev.hridaya.kubenexus.domain.model.TerminalSession
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.repository.LogPasteRepository
-import dev.hridaya.kubenexus.domain.repository.PodRepository
 import dev.hridaya.kubenexus.domain.testing.FakeClusterRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
+import dev.hridaya.kubenexus.presentation.logs.LogsUiAction
+import dev.hridaya.kubenexus.presentation.testing.FakePodRepository
+import dev.hridaya.kubenexus.presentation.testing.logReadersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -46,7 +35,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -74,6 +62,8 @@ class PodDetailViewModelTest {
     private val network = FakeNetworkMonitor()
     private lateinit var viewModel: PodDetailViewModel
 
+    private fun fetchedContainers() = fakePodRepository.fetches.map { it.container.container }
+
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
@@ -83,14 +73,16 @@ class PodDetailViewModelTest {
             ResourceKinds.Pods,
             Result.Success(podDetails("test-pod-1", "default"))
         )
+        val activeCluster =
+            activeClusterOf(testDispatcher, fakeClusterRepository, network = network)
         viewModel = PodDetailViewModel(
             podName = "test-pod-1",
             namespace = "default",
-            activeCluster = activeClusterOf(testDispatcher, fakeClusterRepository, network = network),
+            activeCluster = activeCluster,
             resourceRepository = resources,
             podRepository = fakePodRepository,
             deleteResource = DeleteResourceUseCase(resources),
-            uploadLogsUseCase = UploadLogsUseCase(FakeLogPasteRepository(), testDispatcherProvider),
+            logReaders = logReadersOf(testDispatcher, activeCluster, fakePodRepository, network = network),
             networkMonitor = network,
             dispatcherProvider = testDispatcherProvider,
         )
@@ -132,52 +124,43 @@ class PodDetailViewModelTest {
             assertNotNull(state.podDetails)
             assertEquals("test-pod-1", state.podDetails?.name)
             assertEquals("container-app", state.selectedContainer)
-            assertEquals(ClusterConnectionStatus.CONNECTED, state.clusterConnectionStatus)
+            assertTrue(state.isConnected)
             assertEquals(1, state.podDetails?.containers?.size)
             assertEquals(1, state.podDetails?.conditions?.size)
             assertEquals(1, state.podDetails?.events?.size)
         }
 
     @Test
-    fun `switching tab to LOGS triggers log fetching`() = vmTest {
+    fun `opening the logs tab reads the selected container`() = vmTest {
         idleNow()
+        assertEquals("nobody asked for logs yet", emptyList<String?>(), fetchedContainers())
 
         viewModel.onAction(PodDetailUiAction.SelectTab(PodDetailTab.LOGS))
         idleNow()
 
-        val state = viewModel.uiState.value
-        assertEquals(PodDetailTab.LOGS, state.selectedTab)
-        assertFalse(state.logs.isEmpty())
-        assertTrue(state.logs.any { it.contains("Starting service") })
+        assertEquals(PodDetailTab.LOGS, viewModel.uiState.value.selectedTab)
+        assertEquals(listOf("container-app one", "container-app two"), viewModel.logs.state.value.lines)
+    }
+
+    // "View logs" in the list opens this screen on the Logs tab, before anything is loaded.
+    // Without a name the server refuses pods with several containers.
+    @Test
+    fun `logs opened before the pod is described wait for its container`() = vmTest {
+        viewModel.onAction(PodDetailUiAction.SelectTab(PodDetailTab.LOGS))
+        idleNow()
+
+        assertEquals(listOf("container-app"), fetchedContainers())
     }
 
     @Test
-    fun `reopening the logs tab after a failed fetch tries again`() = vmTest {
-        idleNow()
-        fakePodRepository.logsResult = Result.Error(AppError.Network("connection reset"))
-        viewModel.onAction(PodDetailUiAction.SelectTab(PodDetailTab.LOGS))
-        idleNow()
+    fun `logs of a pod that cannot be described are still asked for`() {
+        resources.givenDescribe(ResourceKinds.Pods, Result.Error(AppError.Forbidden("no pods for you")))
+        vmTest {
+            viewModel.onAction(PodDetailUiAction.SelectTab(PodDetailTab.LOGS))
+            idleNow()
 
-        fakePodRepository.logsResult = Result.Success("recovered")
-        viewModel.onAction(PodDetailUiAction.SelectTab(PodDetailTab.TERMINAL))
-        viewModel.onAction(PodDetailUiAction.SelectTab(PodDetailTab.LOGS))
-        idleNow()
-
-        assertEquals(listOf("recovered"), viewModel.uiState.value.logs)
-    }
-
-    @Test
-    fun `log lines keep blank lines inside the output but none after it`() = vmTest {
-        idleNow()
-        fakePodRepository.logsResult = Result.Success("one\n\ntwo\n")
-        viewModel.onAction(PodDetailUiAction.SelectTab(PodDetailTab.LOGS))
-        idleNow()
-        assertEquals(listOf("one", "", "two"), viewModel.uiState.value.logs)
-
-        fakePodRepository.logsResult = Result.Success("")
-        viewModel.onAction(PodDetailUiAction.FetchLogs)
-        idleNow()
-        assertTrue(viewModel.uiState.value.logs.isEmpty())
+            assertEquals(listOf<String?>(null), fetchedContainers())
+        }
     }
 
     @Test
@@ -265,157 +248,35 @@ class PodDetailViewModelTest {
         assertEquals("Session closed", viewModel.uiState.value.terminalNotice)
     }
 
-    @Test
-    fun `streaming logs clears existing logs first and then streams new lines`() = vmTest {
-        idleNow()
-
-        // Populate old logs first
-        viewModel.onAction(PodDetailUiAction.FetchLogs)
-        idleNow()
-        assertTrue(viewModel.uiState.value.logs.any { it.contains("Starting service") })
-
-        viewModel.onAction(PodDetailUiAction.StartStreamingLogs)
-        idleNow()
-
-        val state = viewModel.uiState.value
-        assertTrue(state.isStreamingLogs)
-        assertFalse(state.logs.any { it.contains("Starting service") })
-        assertTrue(state.logs.any { it.contains("Log line 1") })
-
-        viewModel.onAction(PodDetailUiAction.StopStreamingLogs)
-        assertFalse(viewModel.uiState.value.isStreamingLogs)
-    }
-
-    @Test
-    fun `a live log stream is closed while the screen is hidden and reopened on return`() = vmTest {
-        idleNow()
-        viewModel.onAction(PodDetailUiAction.StartStreamingLogs)
-        idleNow()
-        assertEquals(1, fakePodRepository.openStreams)
-
-        viewModel.pauseLogStream()
-        idleNow()
-        assertEquals(0, fakePodRepository.openStreams)
-
-        viewModel.resumeLogStream()
-        idleNow()
-        assertEquals(1, fakePodRepository.openStreams)
-        assertTrue(viewModel.uiState.value.isStreamingLogs)
-
-        viewModel.onAction(PodDetailUiAction.StopStreamingLogs)
-        idleNow()
-    }
-
-    @Test
-    fun `returning to the screen does not start a stream the user had not started`() = vmTest {
-        idleNow()
-        viewModel.pauseLogStream()
-        viewModel.resumeLogStream()
-        idleNow()
-
-        assertEquals(0, fakePodRepository.openStreams)
-        assertFalse(viewModel.uiState.value.isStreamingLogs)
-    }
-
-    @Test
-    fun `a log stream that ends by itself is no longer shown as streaming`() = vmTest {
-        idleNow()
-        fakePodRepository.streamEnds = true
-
-        viewModel.onAction(PodDetailUiAction.StartStreamingLogs)
-        idleNow()
-
-        val state = viewModel.uiState.value
-        assertFalse(state.isStreamingLogs)
-        assertEquals("[Log stream ended]", state.logs.last())
-    }
-
-    @Test
-    fun `the log view keeps only the newest lines`() = vmTest {
-        idleNow()
-        fakePodRepository.streamLines = (0 until 6_000).map { "line $it" }
-
-        viewModel.onAction(PodDetailUiAction.StartStreamingLogs)
-        idleNow()
-
-        val logs = viewModel.uiState.value.logs
-        assertEquals(PodDetailViewModel.MAX_LOG_LINES, logs.size)
-        assertEquals("line 5999", logs.last())
-        assertEquals(1_002, viewModel.uiState.value.firstLogLineNumber)
-    }
-
     // "View logs" on a container card selects it while the Describe tab is still open.
     @Test
     fun `opening the logs tab refetches when the logs belong to another container`() = vmTest {
         idleNow()
         viewModel.onAction(PodDetailUiAction.SelectTab(PodDetailTab.LOGS))
         idleNow()
-        assertEquals("container-app", fakePodRepository.lastGetPodLogsContainer)
 
         viewModel.onAction(PodDetailUiAction.SelectTab(PodDetailTab.DESCRIBE))
         viewModel.onAction(PodDetailUiAction.SelectContainer("sidecar"))
+        idleNow()
+        assertEquals("only an open tab is read", listOf("container-app"), fetchedContainers())
+
         viewModel.onAction(PodDetailUiAction.SelectTab(PodDetailTab.LOGS))
         idleNow()
-
-        assertEquals("sidecar", fakePodRepository.lastGetPodLogsContainer)
+        assertEquals(listOf("container-app", "sidecar"), fetchedContainers())
     }
 
     @Test
-    fun `setting tail lines updates state and refetches logs with the specified tail count`() =
-        vmTest {
-            idleNow()
-
-            viewModel.onAction(PodDetailUiAction.SelectTab(PodDetailTab.LOGS))
-            idleNow()
-            assertEquals(250L, fakePodRepository.lastGetPodLogsTail)
-
-            viewModel.onAction(PodDetailUiAction.SetTailLines(500L))
-            idleNow()
-            assertEquals(500L, viewModel.uiState.value.tailLines)
-            assertEquals(500L, fakePodRepository.lastGetPodLogsTail)
-
-            viewModel.onAction(PodDetailUiAction.SetTailLines(null))
-            idleNow()
-            assertNull(viewModel.uiState.value.tailLines)
-            assertNull(fakePodRepository.lastGetPodLogsTail)
-        }
-
-    @Test
-    fun `setting tail lines while streaming restarts stream with new tail limit`() = vmTest {
+    fun `a live stream moves on to a newly selected container`() = vmTest {
+        idleNow()
+        viewModel.logs.onAction(LogsUiAction.ToggleStream)
         idleNow()
 
-        viewModel.onAction(PodDetailUiAction.StartStreamingLogs)
+        viewModel.onAction(PodDetailUiAction.SelectContainer("sidecar"))
         idleNow()
-        assertEquals(250L, fakePodRepository.lastStreamPodLogsTail)
 
-        viewModel.onAction(PodDetailUiAction.SetTailLines(500L))
-        idleNow()
-        assertEquals(500L, viewModel.uiState.value.tailLines)
-        assertEquals(500L, fakePodRepository.lastStreamPodLogsTail)
-        assertTrue(viewModel.uiState.value.isStreamingLogs)
-
-        viewModel.onAction(PodDetailUiAction.StopStreamingLogs)
-        assertFalse(viewModel.uiState.value.isStreamingLogs)
+        assertEquals(listOf("sidecar live"), viewModel.logs.state.value.lines)
+        assertEquals(1, fakePodRepository.openStreams)
     }
-
-    @Test
-    fun `fetching all logs clears existing logs and requests un-tailed logs from repository`() =
-        vmTest {
-            idleNow()
-
-            viewModel.onAction(PodDetailUiAction.SelectTab(PodDetailTab.LOGS))
-            viewModel.onAction(PodDetailUiAction.SetTailLines(50L))
-            idleNow()
-            assertEquals(50L, fakePodRepository.lastGetPodLogsTail)
-            assertTrue(viewModel.uiState.value.logs.isNotEmpty())
-
-            viewModel.onAction(PodDetailUiAction.FetchAllLogs)
-            idleNow()
-
-            assertNull(fakePodRepository.lastGetPodLogsTail)
-            assertTrue(viewModel.uiState.value.logs.isNotEmpty())
-            assertFalse(viewModel.uiState.value.isLoadingLogs)
-        }
 
     @Test
     fun `network offline updates isOnline and isContainerAttachable and closes active terminal`() =
@@ -439,21 +300,11 @@ class PodDetailViewModelTest {
         }
 
     @Test
-    fun `network offline stops streaming logs and reconnection refetches pod describe`() =
+    fun `reconnection refetches pod describe`() =
         vmTest {
             idleNow()
-
-            viewModel.onAction(PodDetailUiAction.SelectTab(PodDetailTab.LOGS))
-            viewModel.onAction(PodDetailUiAction.StartStreamingLogs)
-            idleNow()
-            assertTrue(viewModel.uiState.value.isStreamingLogs)
-
             network.isOnline.value = false
             idleNow()
-            assertFalse(viewModel.uiState.value.isStreamingLogs)
-            assertTrue(
-                viewModel.uiState.value.logs.any { it.contains("Network disconnected") },
-            )
 
             val describesBeforeReconnect = resources.describeCalls.size
             network.isOnline.value = true
@@ -496,7 +347,7 @@ class PodDetailViewModelTest {
         idleNow()
 
         val state = viewModel.uiState.value
-        assertEquals(ClusterConnectionStatus.DISCONNECTED, state.clusterConnectionStatus)
+        assertFalse(state.isConnected)
         assertFalse(state.isContainerAttachable)
     }
 
@@ -520,96 +371,6 @@ class PodDetailViewModelTest {
             ),
             viewModel.effects.take(2).toList(),
         )
-    }
-
-
-    private class FakePodRepository : PodRepository {
-        var lastGetPodLogsTail: Long? = null
-        var lastGetPodLogsContainer: String? = null
-        var lastStreamPodLogsTail: Long? = null
-        var streamLines: List<String> = listOf("Log line 1", "Log line 2", "Log line 3")
-
-        /** A followed stream stays open until cancelled, like the real one. */
-        var streamEnds = false
-
-        var openStreams = 0
-
-        /** Shells the fake container does not have; exec reports them as missing. */
-        val missingShells = mutableListOf<String>()
-        val execCommands = mutableListOf<String>()
-        val sessions = mutableListOf<FakeSession>()
-
-        class FakeSession(private val onDone: () -> Unit) : TerminalSession {
-            var closed = false
-            override fun write(input: String) = Unit
-            override fun writeBytes(bytes: ByteArray) = Unit
-            override fun close() {
-                if (!closed) {
-                    closed = true
-                    onDone()
-                }
-            }
-
-            fun remoteExit() = onDone()
-        }
-
-
-        var logsResult: Result<String> = Result.Success(
-            "Starting service...\nListening on port 8080\nReady to accept connections.",
-        )
-
-        override suspend fun getSinglePodMetrics(
-            clusterId: String?,
-            namespace: String,
-            podName: String,
-        ): Result<PodMetricSample?> = Result.Success(null)
-
-
-        override suspend fun getPodLogs(
-            clusterId: String?,
-            namespace: String,
-            podName: String,
-            containerName: String?,
-            tailLines: Long?,
-        ): Result<String> {
-            lastGetPodLogsTail = tailLines
-            lastGetPodLogsContainer = containerName
-            return logsResult
-        }
-
-        override fun streamPodLogs(
-            clusterId: String?,
-            namespace: String,
-            podName: String,
-            containerName: String?,
-            tailLines: Long?,
-        ): Flow<String> {
-            lastStreamPodLogsTail = tailLines
-            val lines = streamLines
-            val ends = streamEnds
-            return flow {
-                openStreams++
-                try {
-                    lines.forEach { emit(it) }
-                    if (!ends) awaitCancellation()
-                } finally {
-                    openStreams--
-                }
-            }
-        }
-
-        override suspend fun startExecSession(
-            clusterId: String?,
-            container: ContainerRef,
-            command: String,
-            listener: TerminalListener,
-        ): Result<TerminalSession> {
-            execCommands += command
-            val session = FakeSession(listener::onDone)
-            sessions += session
-            if (command in missingShells) listener.onCommandNotFound()
-            return Result.Success(session)
-        }
     }
 }
 
@@ -639,11 +400,3 @@ private fun podDetails(podName: String, namespace: String) = PodDetails(
         ),
     ),
 )
-
-internal class FakeLogPasteRepository : LogPasteRepository {
-    override val settings = flowOf(LogPasteSettings.DEFAULT)
-    override suspend fun save(settings: LogPasteSettings) = Unit
-    override suspend fun detect(host: String): Result<LogPasteProvider> = error("Not used")
-    override suspend fun upload(provider: LogPasteProvider, content: String): Result<String> =
-        Result.Success("https://paste.test/1")
-}

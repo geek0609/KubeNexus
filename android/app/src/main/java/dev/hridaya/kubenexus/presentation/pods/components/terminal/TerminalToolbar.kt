@@ -9,8 +9,8 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import dev.hridaya.kubenexus.presentation.pods.components.OverflowItem
-import dev.hridaya.kubenexus.presentation.pods.components.ToolbarOverflowMenu
+import dev.hridaya.kubenexus.presentation.common.components.OverflowItem
+import dev.hridaya.kubenexus.presentation.common.components.ToolbarOverflowMenu
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

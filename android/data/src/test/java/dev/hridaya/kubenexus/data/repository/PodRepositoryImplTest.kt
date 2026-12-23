@@ -8,12 +8,12 @@ import dev.hridaya.kubenexus.data.nativebridge.FakeKubeNexusNativeBridge
 import dev.hridaya.kubenexus.data.nativebridge.LogStreamHandle
 import dev.hridaya.kubenexus.data.nativebridge.LogStreamListener
 import dev.hridaya.kubenexus.data.testing.InMemoryClusterDao
+import dev.hridaya.kubenexus.domain.model.ContainerRef
 import dev.hridaya.kubenexus.domain.model.PodMetricSample
-import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PodRepositoryImplTest {
@@ -41,16 +41,10 @@ class PodRepositoryImplTest {
         runTest(testDispatcher) {
             givenCluster()
 
-            val result = repository.getPodLogs(
-                CLUSTER,
-                "web",
-                "web-1",
-                containerName = "nginx",
-                tailLines = 50
-            )
+            val result = repository.getPodLogs(CLUSTER, NGINX, tailLines = 50)
 
             assertEquals(Result.Success("log line"), result)
-            assertEquals(listOf(KUBECONFIG, "web", "web-1", "nginx", "50"), bridge.lastLogsRequest)
+            assertEquals(Triple(KUBECONFIG, NGINX, 50L), bridge.lastLogsRequest)
         }
 
     @Test
@@ -76,9 +70,10 @@ class PodRepositoryImplTest {
     @Test
     fun `a log stream without a cluster reports why instead of hanging`() =
         runTest(testDispatcher) {
-            val lines = repository.streamPodLogs(null, "web", "web-1").toList()
+            val (lines, failure) = streamedFrom(cluster = null)
 
-            assertEquals(listOf("Error: No cluster selected"), lines)
+            assertEquals(emptyList<String>(), lines)
+            assertEquals("No cluster selected", failure?.message)
         }
 
     @Test
@@ -87,27 +82,62 @@ class PodRepositoryImplTest {
         bridge.streamResult =
             Result.Error(AppError.Unknown("stream denied: token: secret-token-12345"))
 
-        val lines = repository.streamPodLogs(CLUSTER, "web", "web-1").toList()
+        val (lines, failure) = streamedFrom(CLUSTER)
 
-        assertEquals(1, lines.size)
-        assertTrue(lines.single().startsWith("[Stream error]"))
-        assertTrue("token" in lines.single() && "secret-token-12345" !in lines.single())
+        assertEquals(emptyList<String>(), lines)
+        assertEquals("stream denied: token: [REDACTED]", failure?.message)
+    }
+
+    @Test
+    fun `a log stream that breaks delivers its lines first and then fails with the reason`() =
+        runTest(testDispatcher) {
+            givenCluster()
+            bridge.onStream = { listener ->
+                listener.onLine("GET /healthz 200")
+                listener.onError("unexpected EOF")
+                listener.onDone()
+            }
+
+            val (lines, failure) = streamedFrom(CLUSTER)
+
+            assertEquals(listOf("GET /healthz 200"), lines)
+            assertEquals("unexpected EOF", failure?.message)
+        }
+
+    @Test
+    fun `a log stream ends without a failure when the container stops`() =
+        runTest(testDispatcher) {
+            givenCluster()
+            bridge.onStream = { listener ->
+                listener.onLine("bye")
+                listener.onDone()
+            }
+
+            assertEquals(listOf("bye") to null, streamedFrom(CLUSTER))
+        }
+
+    /** Every line of a stream that ends by itself, and what it failed with, if anything. */
+    private suspend fun streamedFrom(cluster: String?): Pair<List<String>, Throwable?> {
+        val lines = mutableListOf<String>()
+        var failure: Throwable? = null
+        repository.streamPodLogs(cluster, NGINX, tailLines = 50)
+            .catch { failure = it }
+            .collect { lines += it }
+        return lines to failure
     }
 
     private class RecordingPodBridge : FakeKubeNexusNativeBridge() {
-        var lastLogsRequest: List<String?>? = null
+        var lastLogsRequest: Triple<String, ContainerRef, Long>? = null
         var metricsResult: Result<PodMetricSample?> = Result.Success(null)
         var streamResult: Result<LogStreamHandle> = Result.Success(LogStreamHandle {})
+        var onStream: (LogStreamListener) -> Unit = {}
 
         override fun getPodLogs(
             rawKubeconfig: String,
-            namespace: String,
-            podName: String,
-            container: String?,
-            tailLines: Long?,
+            container: ContainerRef,
+            tailLines: Long,
         ): Result<String> {
-            lastLogsRequest =
-                listOf(rawKubeconfig, namespace, podName, container, tailLines?.toString())
+            lastLogsRequest = Triple(rawKubeconfig, container, tailLines)
             return Result.Success("log line")
         }
 
@@ -119,16 +149,18 @@ class PodRepositoryImplTest {
 
         override fun streamPodLogs(
             rawKubeconfig: String,
-            namespace: String,
-            podName: String,
-            container: String?,
-            tailLines: Long?,
+            container: ContainerRef,
+            tailLines: Long,
             listener: LogStreamListener,
-        ): Result<LogStreamHandle> = streamResult
+        ): Result<LogStreamHandle> {
+            onStream(listener)
+            return streamResult
+        }
     }
 
     private companion object {
         const val CLUSTER = "c-1"
+        val NGINX = ContainerRef("web", "web-1", "nginx")
         const val KUBECONFIG =
             "apiVersion: v1\nkind: Config\nusers:\n- name: u\n  user:\n    token: secret-token-12345"
     }

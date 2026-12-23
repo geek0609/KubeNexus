@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.pods.components
+package dev.hridaya.kubenexus.presentation.logs.components
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

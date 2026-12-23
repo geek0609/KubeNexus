@@ -196,15 +196,11 @@ interface KubeNexusNativeBridge {
         name: String,
     ): Result<Unit>
 
-    /**
-     * Fetches historical logs for a pod container with optional tail line limit.
-     */
+    /** Fetches the newest [tailLines] lines of a container's logs. */
     fun getPodLogs(
         rawKubeconfig: String,
-        namespace: String,
-        podName: String,
-        container: String? = null,
-        tailLines: Long? = null,
+        container: ContainerRef,
+        tailLines: Long,
     ): Result<String>
 
     /**
@@ -215,10 +211,8 @@ interface KubeNexusNativeBridge {
      */
     fun streamPodLogs(
         rawKubeconfig: String,
-        namespace: String,
-        podName: String,
-        container: String? = null,
-        tailLines: Long? = null,
+        container: ContainerRef,
+        tailLines: Long,
         listener: LogStreamListener,
     ): Result<LogStreamHandle>
 

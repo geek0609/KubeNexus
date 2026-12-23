@@ -23,20 +23,21 @@ interface PodRepository {
         podName: String,
     ): Result<PodMetricSample?>
 
+    /** The newest [tailLines] lines that [container] wrote. */
     suspend fun getPodLogs(
         clusterId: String?,
-        namespace: String,
-        podName: String,
-        containerName: String? = null,
-        tailLines: Long? = null,
+        container: ContainerRef,
+        tailLines: Long,
     ): Result<String>
 
+    /**
+     * Follows [container] from its newest [tailLines] lines on. The flow completes when the
+     * container stops, and fails with the reason when its logs cannot be opened or read.
+     */
     fun streamPodLogs(
         clusterId: String?,
-        namespace: String,
-        podName: String,
-        containerName: String? = null,
-        tailLines: Long? = null,
+        container: ContainerRef,
+        tailLines: Long,
     ): Flow<String>
 
     /** Runs [command], usually a shell, in [container] with a terminal attached. */

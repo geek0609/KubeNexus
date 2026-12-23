@@ -3,143 +3,95 @@ package dev.hridaya.kubenexus.presentation.deployments.logs
 import androidx.lifecycle.viewModelScope
 import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
-import dev.hridaya.kubenexus.core.testing.FakeNetworkMonitor
-import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
-import dev.hridaya.kubenexus.domain.model.ContainerRef
 import dev.hridaya.kubenexus.domain.model.DeploymentDetails
 import dev.hridaya.kubenexus.domain.model.Pod
-import dev.hridaya.kubenexus.domain.model.PodMetricSample
-import dev.hridaya.kubenexus.domain.model.TerminalListener
-import dev.hridaya.kubenexus.domain.model.TerminalSession
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
-import dev.hridaya.kubenexus.domain.repository.PodRepository
 import dev.hridaya.kubenexus.domain.testing.FakeResourceRepository
 import dev.hridaya.kubenexus.domain.testing.activeClusterOf
 import dev.hridaya.kubenexus.domain.usecase.ListResourcesUseCase
-import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
-import dev.hridaya.kubenexus.presentation.pods.detail.FakeLogPasteRepository
+import dev.hridaya.kubenexus.presentation.logs.LogsUiState
+import dev.hridaya.kubenexus.presentation.testing.FakePodRepository
+import dev.hridaya.kubenexus.presentation.testing.logReadersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
+/** What is read for a Deployment. How it is read is up to the log reader, which has its own test. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeploymentLogsViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
-    private val dispatchers = TestDispatcherProvider(dispatcher)
     private val resources = FakeResourceRepository()
-    private val network = FakeNetworkMonitor()
-    private val pods = FakePodLogs()
+    private val pods = FakePodRepository()
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         givenDeployment(selector = mapOf("app" to "web"))
-        resources.givenList(
-            ResourceKinds.Pods,
-            Result.Success(
-                listOf(
-                    Pod("1", "web-5d9-aaaaa", "default", containerNames = listOf("app")),
-                    Pod("2", "web-5d9-bbbbb", "default", containerNames = listOf("app", "proxy")),
-                ),
-            ),
-        )
     }
 
     @After
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun `fetch tags every container, and one that fails does not hide the rest`() = vmTest { vm ->
+    fun `every container of every pod is read, tagged with where a line comes from`() {
+        givenPods(
+            Pod("1", "web-5d9-aaaaa", "default", containerNames = listOf("app")),
+            Pod("2", "web-5d9-bbbbb", "default", containerNames = listOf("app", "proxy")),
+        )
         assertEquals(
             listOf(
                 "[aaaaa] app one",
                 "[aaaaa] app two",
                 "[bbbbb/app] app one",
                 "[bbbbb/app] app two",
-                "[bbbbb/proxy] Error fetching logs: waiting to start",
+                "[bbbbb/proxy] proxy one",
+                "[bbbbb/proxy] proxy two",
             ),
-            vm.uiState.value.logs,
+            openedLogs().lines,
         )
-        assertFalse(vm.uiState.value.isLoading)
-        assertEquals(setOf<Long?>(250), pods.tails.toSet())
     }
-
-    @Test
-    fun `fetching all shares the view's line cap between containers`() = vmTest { vm ->
-        pods.tails.clear()
-        vm.fetch(all = true)
-        settle()
-
-        assertEquals(listOf<Long?>(1666, 1666, 1666), pods.tails)
-    }
-
-    @Test
-    fun `streaming merges containers, notes one that ends, and stops with the screen`() =
-        vmTest { vm ->
-            vm.startStreaming()
-            settle()
-
-            assertEquals(
-                setOf(
-                    "[aaaaa] live",
-                    "[bbbbb/app] live",
-                    "[bbbbb/proxy] live",
-                    "[bbbbb/proxy] [Log stream ended]",
-                ),
-                vm.uiState.value.logs.toSet(),
-            )
-            assertTrue(vm.uiState.value.isStreaming)
-            assertEquals(2, pods.openStreams)
-
-            vm.pauseStream()
-            settle()
-            assertEquals(0, pods.openStreams)
-
-            vm.resumeStream()
-            settle()
-            assertEquals(2, pods.openStreams)
-
-            network.isOnline.value = false
-            settle()
-            assertEquals(0, pods.openStreams)
-            assertFalse(vm.uiState.value.isStreaming)
-        }
 
     @Test
     fun `a single container's lines are left untagged`() {
-        resources.givenList(
-            ResourceKinds.Pods,
-            Result.Success(
-                listOf(Pod("1", "web-5d9-aaaaa", "default", containerNames = listOf("app"))),
-            ),
-        )
-        vmTest { vm -> assertEquals(listOf("app one", "app two"), vm.uiState.value.logs) }
+        givenPods(Pod("1", "web-5d9-aaaaa", "default", containerNames = listOf("app")))
+
+        assertEquals(listOf("app one", "app two"), openedLogs().lines)
     }
 
     @Test
     fun `an empty selector reads no pods instead of the whole namespace`() {
         givenDeployment(selector = emptyMap())
-        vmTest { vm ->
-            assertEquals(listOf("[This deployment has no pods]"), vm.uiState.value.logs)
-            assertTrue(resources.listCalls.isEmpty())
-        }
+
+        assertEquals(listOf("There are no pods to read logs from"), openedLogs().notices)
+        assertTrue(resources.listCalls.isEmpty())
     }
+
+    @Test
+    fun `a deployment that cannot be read says why`() {
+        resources.givenDescribe(
+            ResourceKinds.Deployments,
+            Result.Error(AppError.Forbidden("deployments is forbidden")),
+        )
+
+        assertEquals(
+            listOf("Error reading logs: deployments is forbidden"),
+            openedLogs().notices,
+        )
+    }
+
+    private fun givenPods(vararg listed: Pod) =
+        resources.givenList(ResourceKinds.Pods, Result.Success(listed.toList()))
 
     private fun givenDeployment(selector: Map<String, String>) = resources.givenDescribe(
         ResourceKinds.Deployments,
@@ -164,77 +116,23 @@ class DeploymentLogsViewModelTest {
         ),
     )
 
-    private fun TestScope.settle() = advanceTimeBy(1_000)
-
-    /** Cancels the ViewModel inside the test, since a followed stream never ends by itself. */
-    private fun vmTest(block: suspend TestScope.(DeploymentLogsViewModel) -> Unit) =
+    /** What the screen shows once it has been opened and everything has answered. */
+    private fun openedLogs(): LogsUiState {
+        lateinit var shown: LogsUiState
         runTest(dispatcher) {
-            val vm = DeploymentLogsViewModel(
+            val activeCluster = activeClusterOf(dispatcher)
+            val viewModel = DeploymentLogsViewModel(
                 deploymentName = "web",
                 namespace = "default",
-                activeCluster = activeClusterOf(dispatcher),
+                activeCluster = activeCluster,
+                logReaders = logReadersOf(dispatcher, activeCluster, pods),
                 resourceRepository = resources,
                 listResources = ListResourcesUseCase(resources),
-                podRepository = pods,
-                uploadLogsUseCase = UploadLogsUseCase(FakeLogPasteRepository(), dispatchers),
-                networkMonitor = network,
-                dispatcherProvider = dispatchers,
             )
-            try {
-                settle()
-                block(vm)
-            } finally {
-                vm.viewModelScope.cancel()
-            }
+            advanceTimeBy(1_000)
+            shown = viewModel.logs.state.value
+            viewModel.viewModelScope.cancel()
         }
-
-    /** The `proxy` container cannot be fetched, and its stream ends after one line. */
-    private class FakePodLogs : PodRepository {
-        val tails = mutableListOf<Long?>()
-        var openStreams = 0
-
-        override suspend fun getPodLogs(
-            clusterId: String?,
-            namespace: String,
-            podName: String,
-            containerName: String?,
-            tailLines: Long?,
-        ): Result<String> {
-            tails += tailLines
-            return if (containerName == "proxy") {
-                Result.Error(AppError.Network("waiting to start"))
-            } else {
-                Result.Success("$containerName one\n$containerName two\n")
-            }
-        }
-
-        override fun streamPodLogs(
-            clusterId: String?,
-            namespace: String,
-            podName: String,
-            containerName: String?,
-            tailLines: Long?,
-        ): Flow<String> = flow {
-            openStreams++
-            try {
-                emit("live")
-                if (containerName != "proxy") awaitCancellation()
-            } finally {
-                openStreams--
-            }
-        }
-
-        override suspend fun getSinglePodMetrics(
-            clusterId: String?,
-            namespace: String,
-            podName: String,
-        ): Result<PodMetricSample?> = error("Not used")
-
-        override suspend fun startExecSession(
-            clusterId: String?,
-            container: ContainerRef,
-            command: String,
-            listener: TerminalListener,
-        ): Result<TerminalSession> = error("Not used")
+        return shown
     }
 }

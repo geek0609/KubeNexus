@@ -330,30 +330,25 @@ class KubeNexusNativeBridgeImpl @Inject constructor(
 
     override fun getPodLogs(
         rawKubeconfig: String,
-        namespace: String,
-        podName: String,
-        container: String?,
-        tailLines: Long?,
+        container: ContainerRef,
+        tailLines: Long,
     ): Result<String> =
-        nativeCatching("Failed to getPodLogs for '$podName' from native client") {
-            val nativeClient = clientFor(rawKubeconfig)
-            val tail = tailLines ?: 0L
-            if (tail > 0L) {
-                nativeClient.logsWithTail(namespace, podName, container.orEmpty(), tail)
-            } else {
-                nativeClient.logs(namespace, podName, container.orEmpty())
-            }
+        nativeCatching("Failed to getPodLogs for '${container.podName}' from native client") {
+            clientFor(rawKubeconfig).logsWithTail(
+                container.namespace,
+                container.podName,
+                container.container.orEmpty(),
+                tailLines,
+            )
         }
 
     override fun streamPodLogs(
         rawKubeconfig: String,
-        namespace: String,
-        podName: String,
-        container: String?,
-        tailLines: Long?,
+        container: ContainerRef,
+        tailLines: Long,
         listener: LogStreamListener,
     ): Result<LogStreamHandle> =
-        nativeCatching("Failed to streamPodLogs for '$podName' from native client") {
+        nativeCatching("Failed to streamPodLogs for '${container.podName}' from native client") {
             val callback = object : LogCallback {
                 override fun onLogLine(line: String) = listener.onLine(line)
 
@@ -362,10 +357,10 @@ class KubeNexusNativeBridgeImpl @Inject constructor(
                 override fun onDone() = listener.onDone()
             }
             val stream = clientFor(rawKubeconfig).startLogStream(
-                namespace,
-                podName,
-                container.orEmpty(),
-                tailLines ?: 0L,
+                container.namespace,
+                container.podName,
+                container.container.orEmpty(),
+                tailLines,
                 callback,
             )
             LogStreamHandle { stream.cancel() }

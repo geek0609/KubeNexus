@@ -45,11 +45,6 @@ func (s *LogStream) Cancel() {
 	}
 }
 
-// Logs returns the full log output for a container.
-func (c *Client) Logs(namespace, podName, container string) (string, error) {
-	return c.LogsWithTail(namespace, podName, container, 0)
-}
-
 // LogsWithTail returns the log output for a container with a tail lines option.
 // If tailLines is greater than zero, output is limited to that many lines from
 // the end of the logs. At most the newest 8 MiB is returned; when older output is

@@ -110,18 +110,14 @@ open class FakeKubeNexusNativeBridge : KubeNexusNativeBridge {
 
     override fun getPodLogs(
         rawKubeconfig: String,
-        namespace: String,
-        podName: String,
-        container: String?,
-        tailLines: Long?,
+        container: ContainerRef,
+        tailLines: Long,
     ): Result<String> = Result.Success("")
 
     override fun streamPodLogs(
         rawKubeconfig: String,
-        namespace: String,
-        podName: String,
-        container: String?,
-        tailLines: Long?,
+        container: ContainerRef,
+        tailLines: Long,
         listener: LogStreamListener,
     ): Result<LogStreamHandle> = Result.Success(LogStreamHandle {})
 

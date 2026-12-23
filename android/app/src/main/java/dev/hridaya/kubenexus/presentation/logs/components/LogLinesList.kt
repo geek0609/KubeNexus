@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.pods.components
+package dev.hridaya.kubenexus.presentation.logs.components
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,10 +18,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import dev.hridaya.kubenexus.presentation.logs.LogsUiState
 
 @Composable
 internal fun LogLinesList(
-    lines: VisibleLogLines,
+    rows: LogRows,
     wrapLines: Boolean,
     highlightQuery: String,
     listState: LazyListState,
@@ -42,15 +43,15 @@ internal fun LogLinesList(
             contentPadding = contentPadding,
             modifier = modifier.fillMaxSize(),
         ) {
-            items(count = lines.size, key = lines::numberAt, contentType = { "line" }) { position ->
-                val line = lines.lineAt(position)
+            items(count = rows.lineCount, key = rows::numberAt, contentType = { "line" }) { position ->
+                val line = rows.lineAt(position)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 1.dp),
                 ) {
                     Text(
-                        text = lines.numberAt(position).toString().padStart(4, ' '),
+                        text = rows.numberAt(position).toString().padStart(4, ' '),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = FontFamily.Monospace,
                         ),
@@ -76,27 +77,35 @@ internal fun LogLinesList(
                     )
                 }
             }
+            items(
+                count = rows.notices.size,
+                key = { "notice $it" },
+                contentType = { "notice" },
+            ) { position ->
+                Text(
+                    text = rows.notices[position],
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = FontFamily.Monospace,
+                    ),
+                    color = TerminalYellow,
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
+            }
         }
     }
 }
 
-/** The log lines on screen: all of [lines], or only those at [indices] while searching. */
-internal class VisibleLogLines(
-    private val lines: List<String>,
-    private val indices: List<Int>?,
-    private val firstLineNumber: Int,
-) {
-    val size: Int get() = indices?.size ?: lines.size
+/** The rows on screen: the log lines, or only those at [matches] while searching, then the notices. */
+internal class LogRows(private val state: LogsUiState, private val matches: List<Int>?) {
+    val lineCount: Int get() = matches?.size ?: state.lines.size
 
-    fun isEmpty(): Boolean = size == 0
+    val notices: List<String> get() = state.notices
 
-    fun isNotEmpty(): Boolean = size > 0
+    val size: Int get() = lineCount + notices.size
 
-    fun lineAt(position: Int): String = lines.getOrElse(indexAt(position)) { "" }
+    fun lineAt(position: Int): String = state.lines.getOrElse(indexAt(position)) { "" }
 
-    fun numberAt(position: Int): Int = firstLineNumber + indexAt(position)
+    fun numberAt(position: Int): Int = state.firstLineNumber + indexAt(position)
 
-    fun lastOrNull(): String? = if (isEmpty()) null else lineAt(size - 1)
-
-    private fun indexAt(position: Int): Int = indices?.getOrNull(position) ?: position
+    private fun indexAt(position: Int): Int = matches?.getOrNull(position) ?: position
 }

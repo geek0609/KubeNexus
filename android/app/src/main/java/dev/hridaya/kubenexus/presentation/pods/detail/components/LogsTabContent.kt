@@ -5,16 +5,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.presentation.pods.components.GhosttyTerminalLogViewer
+import dev.hridaya.kubenexus.presentation.logs.LogReader
+import dev.hridaya.kubenexus.presentation.logs.components.LogViewer
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailUiAction
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailUiState
-import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
 @Composable
-fun LogsTabContent(
+internal fun LogsTabContent(
     uiState: PodDetailUiState,
+    logs: LogReader,
     onAction: (PodDetailUiAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -34,54 +34,6 @@ fun LogsTabContent(
             )
         }
 
-        GhosttyTerminalLogViewer(
-            logs = uiState.logs,
-            firstLineNumber = uiState.firstLogLineNumber,
-            pasteProvider = uiState.logPasteProvider,
-            onUploadLogs = { provider, text ->
-                onAction(
-                    PodDetailUiAction.UploadLogs(
-                        provider,
-                        text
-                    )
-                )
-            },
-            isStreaming = uiState.isStreamingLogs,
-            onClearLogs = { onAction(PodDetailUiAction.ClearLogs) },
-            title = uiState.podName,
-            isFetching = uiState.isLoadingLogs,
-            isConnected = uiState.isConnected,
-            onFetch = { onAction(PodDetailUiAction.FetchLogs) },
-            onFetchAll = { onAction(PodDetailUiAction.FetchAllLogs) },
-            onToggleStream = {
-                onAction(
-                    if (uiState.isStreamingLogs) {
-                        PodDetailUiAction.StopStreamingLogs
-                    } else {
-                        PodDetailUiAction.StartStreamingLogs
-                    },
-                )
-            },
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun LogsTabContentPreview() {
-    KubeNexusTheme {
-        LogsTabContent(
-            uiState = PodDetailUiState(
-                podName = "nginx",
-                namespace = "default",
-                logs = listOf(
-                    "2026-08-19 12:00:00 [info] Server started",
-                    "2026-08-19 12:00:01 [info] Ready for connections",
-                ),
-                isOnline = true,
-            ),
-            onAction = {},
-        )
+        LogViewer(logs = logs, title = uiState.podName, modifier = Modifier.weight(1f))
     }
 }

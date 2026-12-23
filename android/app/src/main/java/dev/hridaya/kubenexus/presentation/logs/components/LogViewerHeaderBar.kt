@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.pods.components
+package dev.hridaya.kubenexus.presentation.logs.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

@@ -15,6 +15,7 @@ import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOn
+import java.io.IOException
 import javax.inject.Inject
 
 class PodRepositoryImpl @Inject constructor(
@@ -34,33 +35,25 @@ class PodRepositoryImpl @Inject constructor(
 
     override suspend fun getPodLogs(
         clusterId: String?,
-        namespace: String,
-        podName: String,
-        containerName: String?,
-        tailLines: Long?,
+        container: ContainerRef,
+        tailLines: Long,
     ): Result<String> =
-        clusterCalls.run(clusterId, "Failed to fetch logs for pod '$podName'") { cluster ->
-            nativeBridge.getPodLogs(
-                cluster.kubeconfig,
-                namespace,
-                podName,
-                containerName,
-                tailLines
-            )
+        clusterCalls.run(
+            clusterId,
+            "Failed to fetch logs for pod '${container.podName}'",
+        ) { cluster ->
+            nativeBridge.getPodLogs(cluster.kubeconfig, container, tailLines)
         }
 
     override fun streamPodLogs(
         clusterId: String?,
-        namespace: String,
-        podName: String,
-        containerName: String?,
-        tailLines: Long?,
+        container: ContainerRef,
+        tailLines: Long,
     ): Flow<String> = callbackFlow {
         val cluster = when (val resolved = clusterCalls.resolve(clusterId)) {
             is Result.Success -> resolved.data
             is Result.Error -> {
-                trySend("Error: ${resolved.error.message}")
-                close()
+                close(IOException(resolved.error.message))
                 return@callbackFlow
             }
         }
@@ -74,7 +67,7 @@ class PodRepositoryImpl @Inject constructor(
             }
 
             override fun onError(message: String) {
-                trySendBlocking("[Log error] $message")
+                close(IOException(message))
             }
 
             override fun onDone() {
@@ -83,24 +76,11 @@ class PodRepositoryImpl @Inject constructor(
         }
 
         when (
-            val nativeResult = nativeBridge.streamPodLogs(
-                rawKubeconfig = cluster.kubeconfig,
-                namespace = namespace,
-                podName = podName,
-                container = containerName,
-                tailLines = tailLines,
-                listener = listener,
-            )
+            val started =
+                nativeBridge.streamPodLogs(cluster.kubeconfig, container, tailLines, listener)
         ) {
-            is Result.Success -> {
-                val stream = nativeResult.data
-                awaitClose { stream.cancel() }
-            }
-
-            is Result.Error -> {
-                trySend("[Stream error] ${LogSanitizer.sanitize(nativeResult.error.message)}")
-                close()
-            }
+            is Result.Success -> awaitClose { started.data.cancel() }
+            is Result.Error -> close(IOException(LogSanitizer.sanitize(started.error.message)))
         }
     }.flowOn(dispatcherProvider.io)
 

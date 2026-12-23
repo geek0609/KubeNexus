@@ -10,12 +10,13 @@ import dev.hridaya.kubenexus.core.common.dispatcher.DispatcherProvider
 import dev.hridaya.kubenexus.core.common.network.NetworkMonitor
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.clusters.ActiveCluster
-import dev.hridaya.kubenexus.domain.model.LogPasteProvider
+import dev.hridaya.kubenexus.domain.model.ContainerRef
 import dev.hridaya.kubenexus.domain.model.resource.ResourceKinds
 import dev.hridaya.kubenexus.domain.repository.PodRepository
 import dev.hridaya.kubenexus.domain.repository.ResourceRepository
 import dev.hridaya.kubenexus.domain.usecase.DeleteResourceUseCase
-import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
+import dev.hridaya.kubenexus.presentation.logs.LogReader
+import dev.hridaya.kubenexus.presentation.logs.LogSource
 import dev.hridaya.kubenexus.presentation.pods.components.terminal.GhosttyTerminalEngine
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -23,15 +24,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.onCompletion
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-
-internal const val LOG_BATCH_WINDOW_MS = 100L
 
 private const val METRICS_POLL_INTERVAL_MS = 5_000L
 
@@ -50,7 +47,7 @@ class PodDetailViewModel @AssistedInject constructor(
     private val resourceRepository: ResourceRepository,
     private val podRepository: PodRepository,
     private val deleteResource: DeleteResourceUseCase,
-    private val uploadLogsUseCase: UploadLogsUseCase,
+    logReaders: LogReader.Factory,
     private val networkMonitor: NetworkMonitor,
     private val dispatcherProvider: DispatcherProvider,
 ) : ViewModel() {
@@ -77,13 +74,15 @@ class PodDetailViewModel @AssistedInject constructor(
     val effects = _effects.receiveAsFlow()
 
     private val activeClusterId get() = activeCluster.state.value.cluster?.id
-    private var streamJob: Job? = null
-    private var logsJob: Job? = null
     private var describeJob: Job? = null
     private var metricsJob: Job? = null
 
-    /** Container the current log lines belong to, so the Logs tab never shows another's. */
-    private var logsContainer: String? = null
+    /** The selected container's logs. */
+    val logs = logReaders.create(viewModelScope) {
+        // Logs opened from the list are asked for before the pod's containers are known.
+        val ready = _uiState.first { it.selectedContainer != null || !it.isLoading }
+        Result.Success(listOf(LogSource(ContainerRef(namespace, podName, ready.selectedContainer))))
+    }
 
     private val terminal = PodTerminalController(
         scope = viewModelScope,
@@ -96,11 +95,6 @@ class PodDetailViewModel @AssistedInject constructor(
     )
 
     init {
-        viewModelScope.launch(dispatcherProvider.main) {
-            uploadLogsUseCase.provider.collect { provider ->
-                _uiState.update { it.copy(logPasteProvider = provider) }
-            }
-        }
         terminalEngine.initialize()
         observeNetwork()
         observeClusterStatus()
@@ -140,21 +134,6 @@ class PodDetailViewModel @AssistedInject constructor(
         metricsJob = null
     }
 
-    private var resumeStreamOnStart = false
-
-    /** Closes a live log stream while the screen is hidden; [resumeLogStream] reopens it. */
-    fun pauseLogStream() {
-        if (!_uiState.value.isStreamingLogs) return
-        stopStreaming()
-        resumeStreamOnStart = true
-    }
-
-    fun resumeLogStream() {
-        if (!resumeStreamOnStart) return
-        resumeStreamOnStart = false
-        if (_uiState.value.isOnline) startStreaming()
-    }
-
     /** Returns true when the endpoint responded, regardless of whether it had a sample. */
     private suspend fun fetchMetricsSample(): Boolean {
         val clusterId = activeClusterId ?: return false
@@ -190,23 +169,9 @@ class PodDetailViewModel @AssistedInject constructor(
             networkMonitor.isOnline.collect { online ->
                 val wasOffline = !_uiState.value.isOnline
                 _uiState.update { it.copy(isOnline = online) }
-                if (online) {
-                    if (wasOffline) {
-                        fetchDescribe()
-                        if (_uiState.value.selectedTab == PodDetailTab.LOGS && !_uiState.value.isStreamingLogs) {
-                            fetchLogs()
-                        }
-                    }
-                } else {
-                    if (_uiState.value.isTerminalActive) {
-                        terminal.stop(notice = "Network disconnected - terminal session closed")
-                    }
-                    if (_uiState.value.isStreamingLogs) {
-                        stopStreaming()
-                        _uiState.update {
-                            it.appendingLogs("[Network disconnected - log stream stopped]")
-                        }
-                    }
+                if (online && wasOffline) fetchDescribe()
+                if (!online && _uiState.value.isTerminalActive) {
+                    terminal.stop(notice = "Network disconnected - terminal session closed")
                 }
             }
         }
@@ -216,7 +181,7 @@ class PodDetailViewModel @AssistedInject constructor(
         activeCluster.recheck()
         viewModelScope.launch(dispatcherProvider.main) {
             activeCluster.state.collect { active ->
-                _uiState.update { it.copy(clusterConnectionStatus = active.status) }
+                _uiState.update { it.copy(isConnected = active.isReachable) }
             }
         }
     }
@@ -231,63 +196,20 @@ class PodDetailViewModel @AssistedInject constructor(
 
             is PodDetailUiAction.SelectTab -> {
                 _uiState.update { it.copy(selectedTab = action.tab) }
-                val state = _uiState.value
-                val logsAreForAnotherContainer = logsContainer != state.selectedContainer
-                if (action.tab == PodDetailTab.LOGS && !state.isStreamingLogs &&
-                    (state.logs.isEmpty() || logsAreForAnotherContainer)
-                ) {
-                    fetchLogs()
-                }
+                openLogsIfSelected()
             }
 
             is PodDetailUiAction.SelectContainer -> {
-                val previous = _uiState.value.selectedContainer
+                if (_uiState.value.selectedContainer == action.containerName) return
                 _uiState.update { it.copy(selectedContainer = action.containerName) }
                 // A shell stays attached to the container it was opened in; switching the
                 // selected container ends it rather than silently typing into the old one.
-                if (previous != action.containerName && _uiState.value.isTerminalActive) {
+                if (_uiState.value.isTerminalActive) {
                     terminal.stop(notice = "Switched to container '${action.containerName}'. Start a shell to attach.")
                 }
-                if (_uiState.value.isStreamingLogs) {
-                    startStreaming()
-                } else if (_uiState.value.selectedTab == PodDetailTab.LOGS) {
-                    fetchLogs()
-                }
+                logs.sourcesChanged()
+                openLogsIfSelected()
             }
-
-            is PodDetailUiAction.SetTailLines -> {
-                _uiState.update { it.copy(tailLines = action.tailLines) }
-                if (_uiState.value.isStreamingLogs) {
-                    startStreaming()
-                } else if (_uiState.value.selectedTab == PodDetailTab.LOGS) {
-                    fetchLogs()
-                }
-            }
-
-            is PodDetailUiAction.FetchLogs -> {
-                stopStreaming()
-                fetchLogs()
-            }
-
-            is PodDetailUiAction.FetchAllLogs -> {
-                stopStreaming()
-                _uiState.update { it.copy(logs = emptyList(), firstLogLineNumber = 1) }
-                fetchLogs(overrideTail = null)
-            }
-
-            is PodDetailUiAction.StartStreamingLogs -> {
-                startStreaming()
-            }
-
-            is PodDetailUiAction.StopStreamingLogs -> {
-                stopStreaming()
-            }
-
-            is PodDetailUiAction.ClearLogs -> {
-                _uiState.update { it.copy(logs = emptyList(), firstLogLineNumber = 1) }
-            }
-
-            is PodDetailUiAction.UploadLogs -> uploadLogs(action.provider, action.text)
 
             is PodDetailUiAction.StartInteractiveTerminal -> {
                 terminal.start(activeClusterId, action.shell)
@@ -358,110 +280,8 @@ class PodDetailViewModel @AssistedInject constructor(
         }
     }
 
-    private fun fetchLogs(overrideTail: Long? = _uiState.value.tailLines) {
-        val cid = activeClusterId ?: return
-        val container = _uiState.value.selectedContainer
-        _uiState.update { it.copy(isLoadingLogs = true) }
-
-        // A newer fetch (another container or tail size) supersedes an older one still running.
-        logsJob?.cancel()
-        logsJob = viewModelScope.launch(dispatcherProvider.main) {
-            when (val result =
-                podRepository.getPodLogs(cid, namespace, podName, container, overrideTail)) {
-                is Result.Success -> {
-                    logsContainer = container
-                    val lines = result.data.lines()
-                        .dropLastWhile { it.isEmpty() }
-                        .takeLast(MAX_LOG_LINES)
-                    _uiState.update {
-                        it.copy(
-                            isLoadingLogs = false,
-                            logs = lines,
-                            firstLogLineNumber = 1,
-                        )
-                    }
-                }
-
-                is Result.Error -> {
-                    logsContainer = null
-                    _uiState.update {
-                        it.copy(
-                            isLoadingLogs = false,
-                            logs = listOf("Error fetching logs: ${result.error.message}"),
-                            firstLogLineNumber = 1,
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    private fun startStreaming() {
-        stopStreaming()
-        logsJob?.cancel()
-        val cid = activeClusterId ?: return
-        val container = _uiState.value.selectedContainer
-        val tail = _uiState.value.tailLines
-        logsContainer = container
-
-        _uiState.update {
-            it.copy(
-                logs = emptyList(),
-                firstLogLineNumber = 1,
-                isStreamingLogs = true,
-                isLoadingLogs = false,
-            )
-        }
-
-        streamJob = viewModelScope.launch(dispatcherProvider.main) {
-            podRepository.streamPodLogs(cid, namespace, podName, container, tail)
-                .batched(LOG_BATCH_WINDOW_MS)
-                .onStart {
-                    val tailDesc = if (tail != null && tail > 0) " (tail $tail lines)" else ""
-                    _uiState.update {
-                        it.copy(
-                            logs = listOf("[Streaming logs initiated for container '${container ?: "default"}'$tailDesc]..."),
-                            firstLogLineNumber = 1
-                        )
-                    }
-                }
-                .onCompletion { cause ->
-                    // The stream ends by itself when the container stops or the connection
-                    // drops; say so, and stop showing it as live. Cancellation is a user stop.
-                    if (cause == null) {
-                        _uiState.update {
-                            it.appendingLogs("[Log stream ended]").copy(isStreamingLogs = false)
-                        }
-                    }
-                }
-                .catch { t ->
-                    _uiState.update {
-                        it.appendingLogs("[Log stream closed: ${t.message}]")
-                            .copy(isStreamingLogs = false)
-                    }
-                }
-                .collect { lines ->
-                    _uiState.update {
-                        it.appendingLogs(lines)
-                    }
-                }
-        }
-    }
-
-    private fun stopStreaming() {
-        streamJob?.cancel()
-        streamJob = null
-        _uiState.update { it.copy(isStreamingLogs = false) }
-    }
-
-    /** Sends what the confirmation showed, not whatever has streamed in since. */
-    private fun uploadLogs(provider: LogPasteProvider, text: String) {
-        viewModelScope.launch(dispatcherProvider.main) {
-            when (val result = uploadLogsUseCase(provider, text)) {
-                is Result.Success -> _effects.send(PodDetailUiEffect.LogsUploaded(result.data))
-                is Result.Error -> _effects.send(PodDetailUiEffect.ShowMessage("Export failed: ${result.error.message}"))
-            }
-        }
+    private fun openLogsIfSelected() {
+        if (_uiState.value.selectedTab == PodDetailTab.LOGS) logs.open()
     }
 
     private fun deletePod() {
@@ -495,34 +315,7 @@ class PodDetailViewModel @AssistedInject constructor(
     }
 
     override fun onCleared() {
-        stopStreaming()
         terminal.stop(notice = null)
         terminalEngine.destroy()
-    }
-
-    companion object {
-        /** Upper bound for the log view, so a long stream cannot grow without limit. */
-        const val MAX_LOG_LINES = 5_000
-    }
-}
-
-private fun PodDetailUiState.appendingLogs(line: String): PodDetailUiState =
-    appendingLogs(listOf(line))
-
-private fun PodDetailUiState.appendingLogs(lines: List<String>): PodDetailUiState {
-    val next = logs.appendCapped(lines)
-    return copy(
-        logs = next,
-        firstLogLineNumber = firstLogLineNumber + (logs.size + lines.size - next.size)
-    )
-}
-
-/** Appends [lines], dropping the oldest lines beyond [PodDetailViewModel.MAX_LOG_LINES]. */
-internal fun List<String>.appendCapped(lines: List<String>): List<String> {
-    val overflow = size + lines.size - PodDetailViewModel.MAX_LOG_LINES
-    return when {
-        overflow <= 0 -> this + lines
-        overflow >= size -> lines.takeLast(PodDetailViewModel.MAX_LOG_LINES)
-        else -> drop(overflow) + lines
     }
 }

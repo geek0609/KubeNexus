@@ -4,9 +4,7 @@ import dev.hridaya.kubenexus.core.common.result.AppError
 import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.core.testing.TestDispatcherProvider
 import dev.hridaya.kubenexus.domain.model.LogPasteProvider
-import dev.hridaya.kubenexus.domain.model.LogPasteSettings
-import dev.hridaya.kubenexus.domain.repository.LogPasteRepository
-import kotlinx.coroutines.flow.flowOf
+import dev.hridaya.kubenexus.domain.testing.FakeLogPasteRepository
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -18,7 +16,7 @@ import org.junit.Test
 class UploadLogsUseCaseTest {
 
     private val dispatcher = StandardTestDispatcher()
-    private val repository = RecordingRepository()
+    private val repository = FakeLogPasteRepository()
     private val useCase = UploadLogsUseCase(
         repository,
         TestDispatcherProvider(dispatcher),
@@ -39,22 +37,9 @@ class UploadLogsUseCaseTest {
             "2026-08-27 connecting with password=hunter2 as Bearer abc.def"
         )
 
-        assertEquals("https://paste.test/12345", (result as Result.Success).data)
+        assertEquals(Result.Success(FakeLogPasteRepository.LINK), result)
         val sent = repository.uploaded.orEmpty()
         assertFalse(sent.contains("hunter2"))
         assertFalse(sent.contains("abc.def"))
-    }
-
-    private class RecordingRepository : LogPasteRepository {
-        override val settings = flowOf(LogPasteSettings.DEFAULT)
-        var uploaded: String? = null
-
-        override suspend fun save(settings: LogPasteSettings) = Unit
-
-        override suspend fun detect(host: String): Result<LogPasteProvider> = error("Not used")
-        override suspend fun upload(provider: LogPasteProvider, content: String): Result<String> {
-            uploaded = content
-            return Result.Success("https://paste.test/12345")
-        }
     }
 }

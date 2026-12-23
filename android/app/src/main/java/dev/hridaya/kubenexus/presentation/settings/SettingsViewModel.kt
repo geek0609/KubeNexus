@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.hridaya.kubenexus.domain.model.LogPasteSettings
-import dev.hridaya.kubenexus.domain.usecase.UploadLogsUseCase
+import dev.hridaya.kubenexus.domain.repository.LogPasteRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -13,19 +13,19 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val uploadLogs: UploadLogsUseCase,
+    private val logPasteRepository: LogPasteRepository,
 ) : ViewModel() {
 
     val logPasteSettings: StateFlow<LogPasteSettings> =
-        uploadLogs.settings.stateIn(
+        logPasteRepository.settings.stateIn(
             viewModelScope,
             SharingStarted.Eagerly,
             LogPasteSettings.DEFAULT
         )
 
-    suspend fun detectLogPasteServer(host: String) = uploadLogs.detect(host)
+    suspend fun detectLogPasteServer(host: String) = logPasteRepository.detect(host)
 
     fun saveLogPasteSettings(settings: LogPasteSettings) {
-        viewModelScope.launch { uploadLogs.save(settings) }
+        viewModelScope.launch { logPasteRepository.save(settings) }
     }
 }

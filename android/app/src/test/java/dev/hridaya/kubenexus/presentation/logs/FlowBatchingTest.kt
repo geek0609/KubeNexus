@@ -1,4 +1,4 @@
-package dev.hridaya.kubenexus.presentation.pods.detail
+package dev.hridaya.kubenexus.presentation.logs
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
