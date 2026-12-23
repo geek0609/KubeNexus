@@ -16,18 +16,28 @@ import kotlinx.coroutines.flow.onStart
 internal class FakePodRepository : PodRepository {
     data class LogRequest(val container: ContainerRef, val tailLines: Long)
 
-    class FakeSession(private val onDone: () -> Unit) : TerminalSession {
+    class FakeSession(private val listener: TerminalListener) : TerminalSession {
         var closed = false
         override fun write(input: String) = Unit
         override fun writeBytes(bytes: ByteArray) = Unit
         override fun close() {
             if (!closed) {
                 closed = true
-                onDone()
+                listener.onDone()
             }
         }
 
-        fun remoteExit() = onDone()
+        fun remoteExit() = listener.onDone()
+
+        fun reportMissing() {
+            listener.onCommandNotFound()
+            listener.onDone()
+        }
+
+        fun refuse(message: String) {
+            listener.onError(message)
+            listener.onDone()
+        }
     }
 
     var onFetch: suspend (ContainerRef) -> Result<String> = {
@@ -83,9 +93,9 @@ internal class FakePodRepository : PodRepository {
         listener: TerminalListener,
     ): Result<TerminalSession> {
         execCommands += command
-        val session = FakeSession(listener::onDone)
+        val session = FakeSession(listener)
         sessions += session
-        if (command in missingShells) listener.onCommandNotFound()
+        if (command in missingShells) session.reportMissing()
         return Result.Success(session)
     }
 }

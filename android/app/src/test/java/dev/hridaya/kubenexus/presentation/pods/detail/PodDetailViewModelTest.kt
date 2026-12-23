@@ -202,6 +202,37 @@ class PodDetailViewModelTest {
         assertFalse(fakePodRepository.sessions.last().closed)
     }
 
+    // On a slow connection the report comes long after the terminal was opened.
+    @Test
+    fun `a shell reported missing late still falls back to the next one`() = vmTest {
+        idleNow()
+        viewModel.onAction(PodDetailUiAction.StartInteractiveTerminal())
+        idleNow()
+
+        fakePodRepository.sessions.single().reportMissing()
+        idleNow()
+
+        assertTrue(viewModel.uiState.value.isTerminalActive)
+        assertEquals("sh", viewModel.uiState.value.activeShellCommand)
+        assertEquals(listOf("/bin/bash", "/bin/sh"), fakePodRepository.execCommands)
+        assertTrue(fakePodRepository.sessions.first().closed)
+        assertFalse(fakePodRepository.sessions.last().closed)
+    }
+
+    @Test
+    fun `a shell refused at once says why`() = vmTest {
+        idleNow()
+        viewModel.onAction(PodDetailUiAction.StartInteractiveTerminal())
+        runCurrent() // the session is open, the attach probe is still waiting
+
+        fakePodRepository.sessions.single().refuse("pods/exec is forbidden")
+        idleNow()
+
+        assertFalse(viewModel.uiState.value.isTerminalActive)
+        assertEquals("Shell error: pods/exec is forbidden", viewModel.uiState.value.terminalNotice)
+        assertEquals(listOf("/bin/bash"), fakePodRepository.execCommands)
+    }
+
     @Test
     fun `no available shell ends the attempt with a notice`() = vmTest {
         idleNow()

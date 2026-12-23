@@ -7,14 +7,13 @@ import dev.hridaya.kubenexus.domain.pods.PodRepository
 import dev.hridaya.kubenexus.domain.pods.TerminalListener
 import dev.hridaya.kubenexus.domain.pods.TerminalSession
 import dev.hridaya.kubenexus.presentation.pods.components.terminal.GhosttyTerminalEngine
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Owns the interactive shell of a pod's detail screen: picks a shell the container can run,
@@ -30,7 +29,6 @@ internal class PodTerminalController(
     private val podName: String,
 ) {
     private var terminalJob: Job? = null
-    private var activeTerminalSession: TerminalSession? = null
 
     /**
      * Incremented for every attach attempt and on stop. Session callbacks arrive on native
@@ -60,7 +58,7 @@ internal class PodTerminalController(
         terminalJob = scope.launch(dispatcherProvider.main) {
             val shells = (listOfNotNull(preferredShell) + DEFAULT_SHELLS).distinct()
             for ((index, shell) in shells.withIndex()) {
-                if (tryAttachExec(cid, container, shell)) return@launch
+                if (runShell(cid, container, shell)) return@launch
                 shells.getOrNull(index + 1)?.let { next ->
                     showNotice("$shell is not available, trying $next...")
                 }
@@ -76,33 +74,25 @@ internal class PodTerminalController(
         terminalJob = null
         terminalAttempt++
         engine.detachSession()
-        activeTerminalSession?.let(::closeQuietly)
-        activeTerminalSession = null
         state.update { it.copy(isTerminalActive = false) }
         if (wasActive && notice != null) showNotice(notice)
     }
 
     /**
-     * Opens [command] as the terminal's shell. Returns false if the container cannot run it,
-     * which the runtime reports shortly after the stream opens.
+     * Runs [command] as the terminal's shell until it ends. Returns false if the container has no
+     * such shell, which a slow connection reports only after the terminal was opened.
      */
-    private suspend fun tryAttachExec(
+    private suspend fun runShell(
         clusterId: String,
         container: String,
         command: String,
     ): Boolean {
         val attempt = ++terminalAttempt
-        // Set from native callback threads, read here on the main thread.
-        val shellMissing = AtomicBoolean(false)
-        var attached = false
+        // Why the shell ended, or null if it does not exist. Completed from native callback threads.
+        val ended = CompletableDeferred<String?>()
         // Held until the probe passes, so a failed shell's error never reaches the grid.
         val probeOutput = StringBuilder()
         var live = false
-        fun endIfAttached(reason: String) {
-            scope.launch(dispatcherProvider.main) {
-                if (attempt == terminalAttempt && attached) endSession(reason)
-            }
-        }
 
         val sessionResult = podRepository.startExecSession(
             clusterId = clusterId,
@@ -116,11 +106,17 @@ internal class PodTerminalController(
                     }
                 }
 
-                override fun onCommandNotFound() = shellMissing.set(true)
+                override fun onCommandNotFound() {
+                    ended.complete(null)
+                }
 
-                override fun onError(message: String) = endIfAttached("Shell error: $message")
+                override fun onError(message: String) {
+                    ended.complete("Shell error: $message")
+                }
 
-                override fun onDone() = endIfAttached("Session closed")
+                override fun onDone() {
+                    ended.complete("Session closed")
+                }
             },
         )
 
@@ -133,38 +129,28 @@ internal class PodTerminalController(
         }
 
         try {
-            // A missing shell is reported by the runtime just after the stream opens.
-            delay(SHELL_PROBE_MS)
-        } catch (e: CancellationException) {
-            // Stopped while attaching: never leave the session open.
-            closeQuietly(session)
-            throw e
-        }
-        if (shellMissing.get() || attempt != terminalAttempt) {
-            closeQuietly(session)
-            return false
-        }
+            // A missing shell is mostly reported by the runtime just after the stream opens.
+            val missing = withTimeoutOrNull(SHELL_PROBE_MS) { ended.await() == null } == true
+            if (missing) return false
 
-        attached = true
-        activeTerminalSession = session
-        engine.attachSession(session)
-        synchronized(probeOutput) {
-            live = true
-            if (probeOutput.isNotEmpty()) engine.feedRemoteOutput(probeOutput.toString())
-        }
-        state.update {
-            it.copy(isTerminalActive = true, activeShellCommand = command.substringAfterLast('/'))
-        }
-        return true
-    }
+            engine.attachSession(session)
+            synchronized(probeOutput) {
+                live = true
+                if (probeOutput.isNotEmpty()) engine.feedRemoteOutput(probeOutput.toString())
+            }
+            state.update {
+                it.copy(isTerminalActive = true, activeShellCommand = command.substringAfterLast('/'))
+            }
 
-    /** Called when the attached shell ends on its own. */
-    private fun endSession(reason: String) {
-        terminalAttempt++
-        engine.detachSession()
-        activeTerminalSession = null
-        state.update { it.copy(isTerminalActive = false) }
-        showNotice(reason)
+            val notice = ended.await()
+            engine.detachSession()
+            if (notice == null) return false
+            state.update { it.copy(isTerminalActive = false) }
+            showNotice(notice)
+            return true
+        } finally {
+            closeQuietly(session)
+        }
     }
 
     /**
