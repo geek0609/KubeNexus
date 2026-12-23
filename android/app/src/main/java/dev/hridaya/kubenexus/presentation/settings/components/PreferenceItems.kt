@@ -1,6 +1,15 @@
 package dev.hridaya.kubenexus.presentation.settings.components
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
@@ -10,13 +19,23 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import dev.hridaya.kubenexus.R
+import dev.hridaya.kubenexus.presentation.common.components.HeroCard
+import dev.hridaya.kubenexus.presentation.common.components.IconTile
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
+import dev.hridaya.kubenexus.presentation.common.components.TileColors
+import dev.hridaya.kubenexus.presentation.common.components.defaultTileColors
 import dev.hridaya.kubenexus.presentation.common.components.segmentedListItemColors
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
@@ -27,8 +46,8 @@ fun PreferenceNavigationItem(
     onClick: () -> Unit,
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    painter: Painter? = icon?.let { rememberVectorPainter(it) },
+    icon: ImageVector,
+    iconColors: TileColors = defaultTileColors(),
     subtitle: String? = null,
 ) {
     PreferenceRow(
@@ -37,7 +56,8 @@ fun PreferenceNavigationItem(
         shapes = shapes,
         modifier = modifier,
         onClick = onClick,
-        leadingContent = painter?.let { { Icon(painter = it, contentDescription = null) } },
+        icon = icon,
+        iconColors = iconColors,
         trailingContent = {
             Icon(
                 imageVector = AppIcons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -65,7 +85,7 @@ fun PreferenceSwitchItem(
         modifier = modifier,
         onClick = { onCheckedChange(!checked) },
         enabled = enabled,
-        leadingContent = { Icon(imageVector = icon, contentDescription = null) },
+        icon = icon,
         trailingContent = {
             Switch(
                 checked = checked,
@@ -87,21 +107,39 @@ fun PreferenceSwitchItem(
     )
 }
 
+/** The app's name and version. */
 @Composable
-fun AboutItem(
-    versionName: String,
-    shapes: ListItemShapes,
-    modifier: Modifier = Modifier,
-) {
-    PreferenceRow(
-        title = "KubeNexus",
-        // Registered mark of LF Projects, LLC: adjectival use only, never in the product
-        // name. See legal/TRADEMARK-NOTICE.md.
-        subtitle = "Client for Kubernetes® clusters\nv$versionName",
-        shapes = shapes,
-        modifier = modifier,
-        leadingContent = { Icon(imageVector = AppIcons.Outlined.Info, contentDescription = null) },
-    )
+fun AboutHero(versionName: String, modifier: Modifier = Modifier) {
+    HeroCard(modifier = modifier) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(Color.White),
+            ) {
+                // Launcher artwork keeps its outer third empty for the launcher to crop.
+                Image(
+                    painter = painterResource(R.drawable.ic_launcher_foreground),
+                    contentDescription = null,
+                    modifier = Modifier.requiredSize(96.dp),
+                )
+            }
+            Column {
+                Text(text = "KubeNexus", style = MaterialTheme.typography.headlineSmallEmphasized)
+                // Registered mark of LF Projects, LLC: adjectival use only, never in the product
+                // name. See legal/TRADEMARK-NOTICE.md.
+                Text(
+                    text = "Client for Kubernetes® clusters\nv$versionName",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
 }
 
 data class ModuleInfo(
@@ -122,7 +160,7 @@ fun ModuleItem(
         subtitle = module.subtitle,
         shapes = shapes,
         modifier = modifier,
-        leadingContent = { Icon(imageVector = module.icon, contentDescription = null) },
+        icon = module.icon,
         trailingContent = {
             Text(
                 text = module.version,
@@ -136,20 +174,31 @@ fun ModuleItem(
 @Composable
 private fun PreferenceRow(
     title: String,
+    icon: ImageVector,
     shapes: ListItemShapes,
     modifier: Modifier = Modifier,
+    iconColors: TileColors = defaultTileColors(),
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
-    leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val leadingContent: @Composable () -> Unit = {
+        IconTile(
+            icon = icon,
+            colors = iconColors,
+            interactionSource = interactionSource,
+            modifier = if (enabled) Modifier else Modifier.alpha(0.38f),
+        )
+    }
     val supportingContent: (@Composable () -> Unit)? = subtitle?.let { { Text(it) } }
     val content: @Composable () -> Unit = { Text(title) }
     if (onClick == null) {
         SegmentedListItem(
             shapes = shapes,
             modifier = modifier,
+            verticalAlignment = Alignment.CenterVertically,
             enabled = enabled,
             leadingContent = leadingContent,
             trailingContent = trailingContent,
@@ -160,8 +209,10 @@ private fun PreferenceRow(
     } else {
         SegmentedListItem(
             onClick = onClick,
+            interactionSource = interactionSource,
             shapes = shapes,
             modifier = modifier,
+            verticalAlignment = Alignment.CenterVertically,
             enabled = enabled,
             leadingContent = leadingContent,
             trailingContent = trailingContent,
@@ -182,7 +233,7 @@ private fun PreferenceItemsPreview() {
                 title = "Logcat",
                 subtitle = "Inspect application logs",
                 onClick = {},
-                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
+                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
             )
             ModuleItem(
                 module = ModuleInfo(
@@ -191,12 +242,9 @@ private fun PreferenceItemsPreview() {
                     version = "abc1234",
                     icon = AppIcons.Outlined.Android,
                 ),
-                shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),
+                shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
             )
-            AboutItem(
-                versionName = "1.0.2",
-                shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
-            )
+            AboutHero(versionName = "1.0.2")
         }
     }
 }

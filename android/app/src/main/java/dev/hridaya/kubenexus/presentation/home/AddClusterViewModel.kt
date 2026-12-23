@@ -68,7 +68,7 @@ class AddClusterViewModel @Inject constructor(
     private fun submit() {
         val input = _uiState.value.kubeconfigInput.trim()
         if (input.isBlank()) {
-            _uiState.update { it.copy(kubeconfigError = "Please paste or import a valid Kubeconfig.") }
+            _uiState.update { it.copy(kubeconfigError = "Paste or import a valid kubeconfig") }
             return
         }
 
@@ -84,7 +84,7 @@ class AddClusterViewModel @Inject constructor(
             when (result) {
                 is Result.Success -> {
                     _uiState.update { AddClusterUiState() }
-                    _effects.send(HomeUiEffect.ShowMessage("Connected to cluster '${result.data.name}' successfully!"))
+                    _effects.send(HomeUiEffect.ShowMessage("Connected to ${result.data.name}"))
                     _effects.send(HomeUiEffect.NavigateToHome)
                 }
 
@@ -93,7 +93,7 @@ class AddClusterViewModel @Inject constructor(
                         isConnecting = false,
                         errorDialogData = ErrorDialogData(
                             title = "Cluster Connection Failed",
-                            errorMessage = "Unable to connect to Kubernetes cluster. Please verify the kubeconfig credentials and network connectivity.",
+                            errorMessage = "Couldn't connect. Check the kubeconfig and your network.",
                             rawErrorTrace = result.error.message,
                         ),
                     )

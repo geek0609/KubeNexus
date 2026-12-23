@@ -251,7 +251,7 @@ abstract class CreateFlowViewModel<S : CreateFlowState<S>, E>(
 
     private companion object {
         const val PREVIEW_ERROR_MESSAGE =
-            "Couldn't prepare the manifest preview. Please check your inputs and try again."
+            "Couldn't prepare the manifest preview. Check your inputs."
         const val NAMESPACE_ERROR_MESSAGE = "Couldn't create that namespace."
     }
 }

@@ -27,7 +27,7 @@ internal fun CreatePodOverlay(
         },
     )
     HandleCreateEffects(createPodViewModel.effects, homeViewModel, onDismiss) { effect ->
-        (effect as? CreatePodUiEffect.Created)?.let { "Pod '${it.podName}' created successfully" }
+        (effect as? CreatePodUiEffect.Created)?.let { "Pod '${it.podName}' created" }
     }
     CreatePodRoute(
         viewModel = createPodViewModel,

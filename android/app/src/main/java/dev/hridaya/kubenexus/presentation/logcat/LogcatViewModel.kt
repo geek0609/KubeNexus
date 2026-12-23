@@ -111,7 +111,7 @@ class LogcatViewModel @Inject constructor(
                             "Logs cleared"
                         }
 
-                        is Result.Error -> "Couldn't clear the logs. Please try again."
+                        is Result.Error -> "Couldn't clear the logs."
                     }
                     if (!_uiState.value.isPaused) startLogStream()
                     _events.send(LogcatUiEvent.ShowMessage(message))
@@ -130,7 +130,7 @@ class LogcatViewModel @Inject constructor(
                             _uiState.update { it.copy(isLoading = false) }
                             _events.send(
                                 LogcatUiEvent.ShowMessage(
-                                    "Couldn't refresh your logs right now. Please try again.",
+                                    "Couldn't refresh your logs.",
                                 ),
                             )
                         }

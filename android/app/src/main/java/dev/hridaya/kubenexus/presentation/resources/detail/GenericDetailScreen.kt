@@ -239,7 +239,7 @@ private fun FieldsCard(fields: String) {
 private fun DataCard(entries: List<DataEntry>, sensitive: Boolean) {
     Card(
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(

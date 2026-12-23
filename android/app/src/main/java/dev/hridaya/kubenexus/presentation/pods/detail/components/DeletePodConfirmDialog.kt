@@ -26,13 +26,13 @@ fun DeletePodConfirmDialog(
         },
         title = {
             Text(
-                text = "Delete Pod",
+                text = "Delete pod?",
                 color = MaterialTheme.colorScheme.onSurface,
             )
         },
         text = {
             Text(
-                text = "Are you sure you want to delete pod '$podName' in namespace '$namespace'? This action will terminate running containers.",
+                text = "$podName in $namespace",
                 style = MaterialTheme.typography.bodyMedium,
             )
         },

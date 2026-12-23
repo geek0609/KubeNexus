@@ -50,7 +50,7 @@ internal fun PortForwardListItem(
             clipboard.setPrimaryClip(ClipData.newPlainText("Port forward", address))
         },
         shapes = shapes,
-        colors = segmentedListItemColors(),
+        colors = segmentedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh),
         modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
         leadingContent = {
@@ -109,7 +109,6 @@ internal fun PortForwardListItem(
             text = address,
             fontFamily = FontFamily.Monospace,
             style = MaterialTheme.typography.bodyLargeEmphasized,
-            maxLines = 1,
         )
     }
 }

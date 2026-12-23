@@ -175,7 +175,7 @@ class ManifestEditorViewModel @AssistedInject constructor(
                         isSaving = false,
                         isOutdated = outdated,
                         errorMessage = if (outdated) {
-                            "This ${kind.type.kind} changed on the cluster. Reload to edit the latest version; your edits will be discarded."
+                            "This ${kind.type.kind} changed on the cluster. Reloading discards your edits."
                         } else {
                             saved.error.message
                         },

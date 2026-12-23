@@ -36,17 +36,12 @@ fun CreateReviewFields(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        StepHeader(stepLabel = "Step 2 of 2", description = "Review the manifest before applying")
+        StepHeader(step = 2, description = "Review the manifest")
 
         AnimatedPresence(errorMessage) { message ->
             ErrorBanner(message = message, onDismiss = onDismissError)
         }
 
-        Text(
-            text = "You can edit the manifest before applying it.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
 
         AppTextField(
             value = reviewedYaml,

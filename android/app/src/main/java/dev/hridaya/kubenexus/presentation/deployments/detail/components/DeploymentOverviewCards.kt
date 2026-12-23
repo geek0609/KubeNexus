@@ -1,29 +1,32 @@
 package dev.hridaya.kubenexus.presentation.deployments.detail.components
 
 import android.text.format.DateUtils
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.DeploymentDetails
 import dev.hridaya.kubenexus.domain.model.DeploymentSummary
-import dev.hridaya.kubenexus.presentation.common.components.Tag
+import dev.hridaya.kubenexus.presentation.common.components.Fact
+import dev.hridaya.kubenexus.presentation.common.components.FactGrid
+import dev.hridaya.kubenexus.presentation.common.components.HeroCard
+import dev.hridaya.kubenexus.presentation.common.components.ImageName
+import dev.hridaya.kubenexus.presentation.common.components.SegmentedColumn
+import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
+import dev.hridaya.kubenexus.presentation.common.components.StatusShape
+import dev.hridaya.kubenexus.presentation.resources.kinds.DeploymentHealth
 
+/** How many replicas are ready, large, over the rollout's progress. */
 @Composable
 internal fun DeploymentStatusCard(
     deployment: DeploymentSummary,
@@ -34,152 +37,61 @@ internal fun DeploymentStatusCard(
     val ready = details?.readyReplicas ?: deployment.readyReplicas
     val available = details?.availableReplicas ?: deployment.availableReplicas
     val updated = details?.updatedReplicas ?: ready
+    val health = DeploymentHealth.of(desired, ready, available)
+    val scheme = MaterialTheme.colorScheme
 
-    val rolloutFraction = if (desired > 0) {
-        ready.toFloat() / desired.toFloat()
-    } else {
-        0f
-    }
-
-    Card(
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        modifier = modifier,
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+    HeroCard(modifier = modifier) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.semantics(mergeDescendants = true) {},
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .background(
-                            color = if (deployment.isHealthy) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.error
-                            },
-                            shape = MaterialTheme.shapes.full,
-                        ),
+            StatusShape(
+                tone = health.tone,
+                label = null,
+                size = 64.dp,
+                prominent = true,
+            )
+            Column {
+                Text(
+                    text = health.label,
+                    style = MaterialTheme.typography.labelLarge,
                 )
                 Text(
-                    text = if (deployment.isHealthy) "Healthy" else "Unhealthy",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Tag(
-                    text = deployment.namespace,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    text = "$ready/$desired ready",
+                    style = MaterialTheme.typography.headlineLargeEmphasized,
                 )
             }
-
-            LinearWavyProgressIndicator(
-                progress = { rolloutFraction },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                ReplicaStatItem(
-                    label = "Desired",
-                    count = desired,
-                    modifier = Modifier.weight(1f),
-                )
-                ReplicaStatItem(
-                    label = "Ready",
-                    count = ready,
-                    modifier = Modifier.weight(1f),
-                )
-                ReplicaStatItem(
-                    label = "Available",
-                    count = available,
-                    modifier = Modifier.weight(1f),
-                )
-                ReplicaStatItem(
-                    label = "Updated",
-                    count = updated,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            Text(
-                text = DateUtils.getRelativeTimeSpanString(deployment.creationTimestampMillis)
-                    .toString(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
-    }
-}
-
-@Composable
-private fun ReplicaStatItem(
-    label: String,
-    count: Int,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier,
-    ) {
-        Text(
-            text = "$count",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-internal fun DeploymentImagesCard(
-    images: List<String>,
-    modifier: Modifier = Modifier,
-) {
-    Card(
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        modifier = modifier,
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        LinearWavyProgressIndicator(
+            progress = { if (desired > 0) ready.toFloat() / desired else 0f },
+            trackColor = scheme.onPrimaryContainer.copy(alpha = 0.2f),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-        ) {
-            Text(
-                text = "Images",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            images.forEach { image ->
-                Text(
-                    text = image,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+                .padding(vertical = 20.dp),
+        )
+        FactGrid(
+            facts = listOf(
+                Fact("Desired", "$desired"),
+                Fact("Ready", "$ready"),
+                Fact("Available", "$available"),
+                Fact("Updated", "$updated"),
+            ),
+            minColumnWidth = 60.dp,
+        )
+        Text(
+            text = DateUtils.getRelativeTimeSpanString(deployment.creationTimestampMillis).toString(),
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(top = 16.dp),
+        )
+    }
+}
+
+@Composable
+internal fun DeploymentImagesCard(images: List<String>, modifier: Modifier = Modifier) {
+    SegmentedListSection(title = "Images", modifier = modifier) {
+        SegmentedColumn(items = images) { image ->
+            ImageName(image = image, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

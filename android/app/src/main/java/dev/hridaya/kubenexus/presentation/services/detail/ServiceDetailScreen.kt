@@ -8,16 +8,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -34,7 +32,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.hridaya.kubenexus.core.common.result.Result
 import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.model.K8sEventSummary
 import dev.hridaya.kubenexus.domain.model.Pod
@@ -43,9 +40,11 @@ import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.EventsAccordion
+import dev.hridaya.kubenexus.presentation.common.components.LabelTags
 import dev.hridaya.kubenexus.presentation.common.components.ObjectMetadataCard
 import dev.hridaya.kubenexus.presentation.common.components.PodsAccordion
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
+import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.common.rememberNotificationPermissionRequest
 import dev.hridaya.kubenexus.presentation.portforward.ForwardedPortsSection
@@ -56,7 +55,6 @@ import dev.hridaya.kubenexus.presentation.services.detail.components.ServiceExte
 import dev.hridaya.kubenexus.presentation.services.detail.components.ServiceOverviewCard
 import dev.hridaya.kubenexus.presentation.services.detail.components.ServicePortForwardDialog
 import dev.hridaya.kubenexus.presentation.services.detail.components.ServicePortsCard
-import dev.hridaya.kubenexus.presentation.services.detail.components.ServiceSelectorCard
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import dev.hridaya.kubenexus.ui.theme.appBarColors
@@ -138,6 +136,17 @@ fun ServiceDetailScreen(
                 scrollBehavior = scrollBehavior,
             )
         },
+        floatingActionButton = {
+            if (uiState.service != null) {
+                MediumExtendedFloatingActionButton(
+                    onClick = { onAction(ServiceDetailUiAction.ShowPortForwardDialog(true)) },
+                    icon = { Icon(AppIcons.Outlined.SwapHoriz, contentDescription = null) },
+                    text = { Text("Port Forward") },
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        },
     ) { innerPadding ->
         RefreshableBox(
             isRefreshing = uiState.isRefreshing,
@@ -202,13 +211,6 @@ fun ServiceDetailScreen(
                             staleNotice = uiState.staleNotice,
                             forwards = portForwardUiState.forwards,
                             onPortForwardAction = onPortForwardAction,
-                            onPortForwardClick = {
-                                onAction(
-                                    ServiceDetailUiAction.ShowPortForwardDialog(
-                                        true
-                                    )
-                                )
-                            },
                             bottomInset = innerPadding.calculateBottomPadding(),
                             modifier = Modifier.fillMaxSize(),
                             events = {
@@ -245,7 +247,6 @@ fun ServiceDetailScreen(
 @Composable
 private fun ServiceDetailContent(
     service: ServiceDetails,
-    onPortForwardClick: () -> Unit,
     bottomInset: Dp,
     modifier: Modifier = Modifier,
     forwards: List<ActivePortForwardSession> = emptyList(),
@@ -258,7 +259,7 @@ private fun ServiceDetailContent(
         modifier = modifier
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 16.dp)
-            .padding(bottom = 24.dp + bottomInset),
+            .padding(bottom = 112.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         AnimatedPresence(staleNotice) { notice ->
@@ -273,25 +274,6 @@ private fun ServiceDetailContent(
             service = service,
             modifier = Modifier.fillMaxWidth(),
         )
-
-        Button(
-            onClick = onPortForwardClick,
-            modifier = Modifier.fillMaxWidth(),
-            shapes = ButtonDefaults.shapes(),
-        ) {
-            Icon(
-                imageVector = AppIcons.Outlined.SwapHoriz,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "Port Forward",
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
-
-        pods()
 
         AnimatedPresence(forwards.takeIf { it.isNotEmpty() }) { active ->
             ForwardedPortsSection(
@@ -308,10 +290,20 @@ private fun ServiceDetailContent(
             )
         }
 
-        ServiceSelectorCard(
-            selector = service.selector,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        pods()
+
+        SegmentedListSection(title = "Selector") {
+            if (service.selector.isEmpty()) {
+                Text(
+                    text = "No selector",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            } else {
+                LabelTags(service.selector)
+            }
+        }
 
         if (service.externalIPs.isNotEmpty()) {
             ServiceExternalIpsCard(

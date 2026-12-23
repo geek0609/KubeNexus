@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -86,6 +87,7 @@ class HomeViewModel @Inject constructor(
     private var refreshJob: Job? = null
     private var healthJob: Job? = null
     private var infoJob: Job? = null
+    private var usageClusterId: String? = null
 
     private fun isActiveCluster(clusterId: String) = _uiState.value.activeCluster?.id == clusterId
 
@@ -95,6 +97,37 @@ class HomeViewModel @Inject constructor(
     init {
         observeNetworkConnectivity()
         observeLocalDatabase()
+        observeUsage()
+    }
+
+    /**
+     * Reads the active cluster's usage each time it becomes connected: when the app opens, after
+     * every refresh and when it comes back. The last numbers stay up while it is only refreshing.
+     */
+    private fun observeUsage() {
+        viewModelScope.launch(dispatcherProvider.main) {
+            _uiState
+                .map { it.activeCluster?.id to it.clusterConnectionStatus }
+                .distinctUntilChanged()
+                .collectLatest { (clusterId, status) ->
+                    if (clusterId != usageClusterId) setUsage(clusterId, emptyList())
+                    when (status) {
+                        ClusterConnectionStatus.CONNECTED -> if (clusterId != null) loadUsage(clusterId)
+                        ClusterConnectionStatus.CONNECTING -> Unit
+                        else -> setUsage(clusterId, emptyList())
+                    }
+                }
+        }
+    }
+
+    private suspend fun loadUsage(clusterId: String) {
+        val info = getClusterInfoUseCase(clusterId).getOrNull()?.takeIf { it.metricsAvailable }
+        setUsage(clusterId, info?.usageStats().orEmpty())
+    }
+
+    private fun setUsage(clusterId: String?, usage: List<UsageStat>) {
+        usageClusterId = clusterId
+        _uiState.update { it.copy(usage = usage) }
     }
 
     private fun observeNetworkConnectivity() {
@@ -162,6 +195,8 @@ class HomeViewModel @Inject constructor(
                         isLoading = false,
                         clusters = data.clusters,
                         activeCluster = data.activeCluster,
+                        // The last cluster's numbers must not show on this one.
+                        usage = if (switchedCluster) emptyList() else state.usage,
                         availableNamespaces = if (data.namespaces.isNotEmpty() || switchedCluster) {
                             namespaceFilterOptions(data.namespaces)
                         } else {
@@ -314,7 +349,7 @@ class HomeViewModel @Inject constructor(
                             clusterConnectionStatus = ClusterConnectionStatus.DISCONNECTED,
                         )
                     }
-                    _effects.send(HomeUiEffect.ShowMessage("Couldn't refresh the cluster right now. Check that it is reachable and try again."))
+                    _effects.send(HomeUiEffect.ShowMessage("Couldn't refresh the cluster. Check that it is reachable."))
                 }
             }
         }
@@ -397,7 +432,7 @@ class HomeViewModel @Inject constructor(
                 }
 
                 is Result.Error -> {
-                    _effects.send(HomeUiEffect.ShowMessage("Couldn't rename the cluster. Please try again."))
+                    _effects.send(HomeUiEffect.ShowMessage("Couldn't rename the cluster."))
                 }
             }
         }
@@ -411,7 +446,7 @@ class HomeViewModel @Inject constructor(
                 }
 
                 is Result.Error -> {
-                    _effects.send(HomeUiEffect.ShowMessage("Couldn't remove the cluster. Check your connection and try again."))
+                    _effects.send(HomeUiEffect.ShowMessage("Couldn't remove the cluster. Check your connection."))
                 }
             }
         }
@@ -421,11 +456,11 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch(dispatcherProvider.main) {
             when (clearCachedDataUseCase()) {
                 is Result.Success -> _effects.send(
-                    HomeUiEffect.ShowMessage("Cached cluster data cleared. Your clusters are kept."),
+                    HomeUiEffect.ShowMessage("Cached cluster data cleared"),
                 )
 
                 is Result.Error -> _effects.send(
-                    HomeUiEffect.ShowMessage("Couldn't clear cached data. Please try again."),
+                    HomeUiEffect.ShowMessage("Couldn't clear cached data."),
                 )
             }
         }

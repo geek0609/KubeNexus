@@ -525,7 +525,7 @@ class PodDetailViewModel @AssistedInject constructor(
                             showDeleteConfirmDialog = false,
                         )
                     }
-                    _effects.send(PodDetailUiEffect.ShowMessage("Pod '$podName' deleted successfully"))
+                    _effects.send(PodDetailUiEffect.ShowMessage("Pod '$podName' deleted"))
                     _effects.send(PodDetailUiEffect.NavigateBack)
                 }
 

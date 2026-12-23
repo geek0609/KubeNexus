@@ -1,9 +1,8 @@
 package dev.hridaya.kubenexus.presentation.services.detail.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.ServicePortDetail
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedColumn
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
+import dev.hridaya.kubenexus.presentation.common.components.Tag
 
 /**
  * Port table rendered as "port to targetPort[:nodePort]/protocol" rows, the
@@ -30,20 +30,16 @@ internal fun ServicePortsCard(
 }
 
 @Composable
-private fun ServicePortRow(
-    port: ServicePortDetail,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
+private fun ServicePortRow(port: ServicePortDetail, modifier: Modifier = Modifier) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.fillMaxWidth(),
     ) {
         Text(
             text = port.port.toString(),
-            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+            style = MaterialTheme.typography.headlineSmallEmphasized,
+            fontFamily = FontFamily.Monospace,
             color = MaterialTheme.colorScheme.primary,
         )
         Text(
@@ -58,17 +54,16 @@ private fun ServicePortRow(
                 append("/")
                 append(port.protocol.ifBlank { "TCP" })
             },
-            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
+            style = MaterialTheme.typography.bodyLarge,
+            fontFamily = FontFamily.Monospace,
             modifier = Modifier.weight(1f),
         )
         port.name?.let { name ->
-            Text(
+            Tag(
                 text = name,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                fontFamily = FontFamily.Monospace,
             )
         }
     }

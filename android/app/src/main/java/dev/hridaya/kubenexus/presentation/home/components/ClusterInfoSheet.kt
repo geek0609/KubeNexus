@@ -33,6 +33,7 @@ import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.Tag
 import dev.hridaya.kubenexus.presentation.common.components.itemMotion
 import dev.hridaya.kubenexus.presentation.home.ClusterInfoUiState
+import dev.hridaya.kubenexus.presentation.home.usageStats
 import dev.hridaya.kubenexus.presentation.pods.detail.components.formatBytes
 import dev.hridaya.kubenexus.presentation.pods.detail.components.formatCores
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
@@ -109,8 +110,7 @@ internal fun ClusterInfoContent(state: ClusterInfoUiState, modifier: Modifier = 
                     item(key = "no-metrics") {
                         Box(itemMotion()) {
                             Text(
-                                text = "Usage is unavailable: the cluster has no metrics server, " +
-                                    "or it cannot be read.",
+                                text = "Usage unavailable: can't reach a metrics server",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -143,49 +143,9 @@ private fun ClusterSummary(info: ClusterInfo) {
                 text = "${nodes.size} ${if (nodes.size == 1) "node" else "nodes"} · $ready ready",
                 style = MaterialTheme.typography.titleMedium,
             )
-            if (info.metricsAvailable) {
-                UsageBar(
-                    label = "CPU",
-                    fraction = nodes.fraction(
-                        { it.cpuUsageCores },
-                        { it.cpuAllocatableCores },
-                    ),
-                    detail = nodes.sumOf { it.cpuUsageCores ?: 0.0 }.let(::formatCores) +
-                        " of " + nodes.sumOf { it.cpuAllocatableCores ?: 0.0 }.let(::formatCores),
-                )
-                UsageBar(
-                    label = "Memory",
-                    fraction = nodes.fraction(
-                        { it.memoryUsageBytes?.toDouble() },
-                        { it.memoryAllocatableBytes?.toDouble() },
-                    ),
-                    detail = nodes.sumOf { it.memoryUsageBytes ?: 0L }.let(::formatBytes) +
-                        " of " + nodes.sumOf { it.memoryAllocatableBytes ?: 0L }.let(::formatBytes),
-                )
-            }
-            if (nodes.all { it.podCount != null }) {
-                UsageBar(
-                    label = "Pods",
-                    fraction = nodes.fraction(
-                        { it.podCount?.toDouble() },
-                        { it.podCapacity?.toDouble() },
-                    ),
-                    detail = "${nodes.sumOf { it.podCount ?: 0 }} of " +
-                        "${nodes.sumOf { it.podCapacity ?: 0 }}",
-                )
-            }
+            info.usageStats().forEach { UsageBar(it.label, it.fraction, it.detail) }
         }
     }
-}
-
-/** Used over allocatable across the nodes that report both; 0 when none does. */
-private fun List<NodeInfo>.fraction(
-    used: (NodeInfo) -> Double?,
-    total: (NodeInfo) -> Double?,
-): Float {
-    val reporting = filter { used(it) != null && total(it) != null }
-    val capacity = reporting.sumOf { total(it)!! }
-    return if (capacity > 0) (reporting.sumOf { used(it)!! } / capacity).toFloat() else 0f
 }
 
 @Composable

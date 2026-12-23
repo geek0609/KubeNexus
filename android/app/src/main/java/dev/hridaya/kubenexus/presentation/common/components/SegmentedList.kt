@@ -9,7 +9,6 @@ import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -17,8 +16,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun segmentedListItemColors(): ListItemColors = ListItemDefaults.segmentedColors(
-    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+fun segmentedListItemColors(
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+): ListItemColors = ListItemDefaults.segmentedColors(
+    containerColor = containerColor,
+    // Transparent by default, which drops a disabled row out of its list.
+    disabledContainerColor = containerColor,
 )
 
 @Composable
@@ -33,7 +36,7 @@ fun segmentedShape(index: Int, count: Int): Shape =
 fun <T> SegmentedColumn(
     items: List<T>,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     row: @Composable (T) -> Unit,
 ) {
     Column(
@@ -63,12 +66,7 @@ fun SegmentedListSection(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         if (title != null) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
-            )
+            SectionTitle(text = title, modifier = Modifier.padding(bottom = 6.dp))
         }
         Column(
             modifier = Modifier.fillMaxWidth(),

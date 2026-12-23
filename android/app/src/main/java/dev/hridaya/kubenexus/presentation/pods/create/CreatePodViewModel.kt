@@ -70,7 +70,7 @@ class CreatePodViewModel @AssistedInject constructor(
     override fun created(state: CreatePodUiState) = CreatePodUiEffect.Created(state.name)
 
     override val namespaceCreated = CreatePodUiEffect.NamespaceCreated
-    override val applyErrorMessage = "Couldn't create the pod. Please try again in a moment."
+    override val applyErrorMessage = "Couldn't create the pod."
 
     /** Parses the port safely; unparseable text becomes a field error instead of a crash. */
     private fun draftWithErrors(

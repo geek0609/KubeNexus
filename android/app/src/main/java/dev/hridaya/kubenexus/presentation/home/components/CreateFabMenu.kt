@@ -12,10 +12,12 @@ import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleFloatingActionButton
+import androidx.compose.material3.ToggleFloatingActionButtonDefaults
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
@@ -73,6 +75,9 @@ fun CreateFabMenu(
             ToggleFloatingActionButton(
                 checked = expanded,
                 onCheckedChange = onExpandedChange,
+                containerColor = ToggleFloatingActionButtonDefaults.containerColor(
+                    initialColor = MaterialTheme.colorScheme.primary,
+                ),
                 modifier = Modifier
                     .semantics {
                         traversalIndex = -1f
@@ -87,7 +92,12 @@ fun CreateFabMenu(
                 Icon(
                     imageVector = if (checkedProgress > 0.5f) AppIcons.Filled.Close else AppIcons.Filled.Add,
                     contentDescription = null,
-                    modifier = Modifier.animateIcon({ checkedProgress }),
+                    modifier = Modifier.animateIcon(
+                        checkedProgress = { checkedProgress },
+                        color = ToggleFloatingActionButtonDefaults.iconColor(
+                            initialColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                    ),
                 )
             }
         },
@@ -120,6 +130,7 @@ private fun CreateFabSheet(
 ) {
     FloatingActionButton(
         onClick = { onExpandedChange(true) },
+        containerColor = MaterialTheme.colorScheme.primary,
         modifier = modifier
             .padding(16.dp)
             .animateFloatingActionButton(
@@ -146,7 +157,7 @@ private fun CreateFabSheet(
                             item.onClick()
                         },
                         shapes = ListItemDefaults.segmentedShapes(index = index, count = items.size),
-                        colors = segmentedListItemColors(),
+                        colors = segmentedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh),
                         leadingContent = { Icon(item.icon, contentDescription = null) },
                     ) {
                         Text(item.label)

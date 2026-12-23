@@ -76,7 +76,7 @@ fun InAppUpdate() {
         AlertDialog(
             onDismissRequest = { restartDeclined = true },
             title = { Text("Update ready") },
-            text = { Text("A new version of KubeNexus has downloaded. Restart to finish installing it.") },
+            text = { Text("Restart to install it.") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -88,7 +88,7 @@ fun InAppUpdate() {
                                 Log.w(TAG, "Completing the update failed: ${LogSanitizer.sanitize(e.message)}")
                                 Toast.makeText(
                                     context,
-                                    "Couldn't restart to finish the update. Please try again.",
+                                    "Couldn't restart.",
                                     Toast.LENGTH_LONG,
                                 ).show()
                             }

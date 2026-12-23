@@ -163,8 +163,7 @@ class DeploymentDetailViewModel @AssistedInject constructor(
                             isLoading = false,
                             deployment = null,
                             errorMessage =
-                                "Deployment \"$deploymentName\" was not found in namespace " +
-                                        "\"$namespace\". It may have been deleted or renamed.",
+                                "Deployment \"$deploymentName\" no longer exists",
                         )
                     } else {
                         state.copy(isLoading = false)
@@ -253,7 +252,7 @@ class DeploymentDetailViewModel @AssistedInject constructor(
     private fun performRestart() {
         mutate(
             closeDialog = { it.copy(showRestartDialog = false) },
-            successMessage = "Initiated rollout restart for \"$deploymentName\"",
+            successMessage = "Restarting \"$deploymentName\"",
             afterSuccess = ::load,
         ) { clusterId ->
             restartDeploymentUseCase(clusterId, namespace, deploymentName)
@@ -302,10 +301,10 @@ class DeploymentDetailViewModel @AssistedInject constructor(
 
     private companion object {
         const val LOAD_ERROR_MESSAGE =
-            "Couldn't load this deployment right now. Check that the cluster is reachable and try again."
+            "Couldn't load this deployment. Check that the cluster is reachable."
         const val STALE_REFRESH_MESSAGE = "Couldn't refresh. Showing the last known state."
 
         const val DETAILS_ERROR_MESSAGE =
-            "Couldn't load the describe details for this deployment."
+            "Couldn't load details"
     }
 }

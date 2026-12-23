@@ -160,6 +160,7 @@ private fun HomeCategoriesList(
                 clusters = uiState.clusters,
                 activeClusterId = uiState.activeCluster?.id,
                 connectionStatus = uiState.clusterConnectionStatus,
+                usage = uiState.usage,
                 onSelectCluster = onSelectCluster,
                 onManageClustersClick = onManageClusters,
                 onRenameCluster = onRenameCluster,

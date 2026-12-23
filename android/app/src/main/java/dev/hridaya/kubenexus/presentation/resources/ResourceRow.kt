@@ -14,8 +14,10 @@ data class ResourceRow(
     val name: String,
     /** Empty for cluster-scoped objects. */
     val namespace: String,
-    /** Drawn as a colored dot before the name; null for kinds without a health notion. */
+    /** Drawn as a shape before the name; null for kinds without a health notion. */
     val status: StatusTone? = null,
+    /** What the shape means, for screen readers. */
+    val statusLabel: String? = null,
     /** A short label beside the name, such as a Service's type. */
     val badge: String? = null,
     val details: List<RowDetail> = emptyList(),
@@ -38,13 +40,24 @@ data class RowDetail(
     val label: String? = null,
     /** For addresses, images and other machine values. */
     val monospace: Boolean = false,
+    /** Read out instead of [text] when that is shortened. */
+    val spokenText: String? = null,
 )
 
-/** The health a row's status dot conveys; mapped to theme colors when drawn. */
+/** The health a row's status shape conveys; mapped to theme colors when drawn. */
 enum class StatusTone {
     Healthy,
     Pending,
+
+    /** Working, but not fully or not reliably. */
+    Warning,
     Completed,
     Failed,
     Unknown,
+}
+
+/** `registry.example.com/team/api:1.2` as `api:1.2`, without any digest. */
+fun shortImageName(image: String): String {
+    val name = image.substringBefore('@')
+    return name.substringAfterLast('/')
 }

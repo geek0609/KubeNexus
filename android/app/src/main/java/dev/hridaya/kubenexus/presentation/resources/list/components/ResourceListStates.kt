@@ -60,9 +60,9 @@ fun ResourceListEmpty(
         icon = icon,
         headline = "No $title",
         message = when (selectedNamespaces.size) {
-            0 -> "No ${title.lowercase()} in this cluster."
-            1 -> "No ${title.lowercase()} in namespace '${selectedNamespaces.first()}'."
-            else -> "No ${title.lowercase()} in ${selectedNamespaces.size} namespaces."
+            0 -> null
+            1 -> "In ${selectedNamespaces.first()}"
+            else -> "In ${selectedNamespaces.size} namespaces"
         },
         modifier = modifier,
     ) {
@@ -78,7 +78,6 @@ fun ResourceListEmpty(
 @Composable
 fun ResourceListNoMatch(
     title: String,
-    searchQuery: String,
     onClearSearch: () -> Unit,
     modifier: Modifier = Modifier,
     onSearchAllNamespaces: (() -> Unit)? = null,
@@ -86,7 +85,6 @@ fun ResourceListNoMatch(
     ListMessage(
         icon = AppIcons.Outlined.SearchOff,
         headline = "No Matching $title",
-        message = "No ${title.lowercase()} match '$searchQuery'.",
         modifier = modifier,
     ) {
         OutlinedButton(onClick = onClearSearch, shapes = ButtonDefaults.shapes()) {
@@ -117,7 +115,7 @@ fun ResourceListSyncError(
     ListMessage(
         icon = AppIcons.Outlined.CloudOff,
         headline = "Couldn't Load $title",
-        message = "Check that the cluster is reachable and try again.",
+        message = "Check that the cluster is reachable.",
         modifier = modifier,
     ) {
         OutlinedButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
@@ -165,8 +163,8 @@ fun ResourceListSyncIssue(
 private fun ListMessage(
     icon: ImageVector,
     headline: String,
-    message: String,
     modifier: Modifier = Modifier,
+    message: String? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
     Box(
@@ -194,13 +192,15 @@ private fun ListMessage(
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            if (message != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
             if (action != null) {
                 Spacer(modifier = Modifier.height(16.dp))
                 action()

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -81,12 +80,6 @@ fun LogPasteProviderDialog(
                     .selectableGroup()
                     .verticalScroll(rememberScrollState()),
             ) {
-                Text(
-                    text = "Where logs are sent when you choose to upload them.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
                 providers.forEach { provider ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         ChoiceRow(

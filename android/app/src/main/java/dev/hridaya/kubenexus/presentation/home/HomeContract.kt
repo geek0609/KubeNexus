@@ -37,6 +37,8 @@ data class HomeUiState(
     val clusterInfo: ClusterInfoUiState? = null,
     val errorDialogData: ErrorDialogData? = null,
     val isOnline: Boolean = true,
+    /** Live usage of the active cluster; empty when it cannot be read. */
+    val usage: List<UsageStat> = emptyList(),
     val clusterTestStatuses: Map<String, ClusterTestStatus> = emptyMap(),
 )
 

@@ -1,13 +1,11 @@
 package dev.hridaya.kubenexus.presentation.deployments.detail.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.K8sEventSummary
 import dev.hridaya.kubenexus.presentation.common.components.EventCard
+import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
+import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
 
 /**
  * Recent Deployment events.
@@ -21,13 +19,9 @@ internal fun DeploymentEventsSection(
     events: List<K8sEventSummary>,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        DescribeSectionTitle(text = "Events (${events.size})")
-        events.forEach { event ->
-            EventCard(event = event)
+    SegmentedListSection(title = "Events (${events.size})", modifier = modifier) {
+        events.forEachIndexed { index, event ->
+            EventCard(event = event, shape = segmentedShape(index, events.size))
         }
     }
 }

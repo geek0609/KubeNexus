@@ -190,7 +190,6 @@ fun GhosttyTerminalView(
                     if (showPlaceholder) {
                         TerminalDetachedPlaceholder(
                             isOnline = uiState.isOnline,
-                            selectedContainer = uiState.selectedContainer,
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else {

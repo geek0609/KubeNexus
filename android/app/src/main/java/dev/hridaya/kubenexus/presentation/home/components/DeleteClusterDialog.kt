@@ -23,14 +23,14 @@ fun DeleteClusterDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Remove Cluster?",
+                text = "Remove ${cluster.name}?",
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         },
         text = {
             Text(
-                text = "Are you sure you want to remove cluster '${cluster.name}'? This will delete the stored kubeconfig locally.",
+                text = "Its saved kubeconfig is deleted too.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

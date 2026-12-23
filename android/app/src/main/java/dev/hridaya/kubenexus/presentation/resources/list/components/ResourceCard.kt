@@ -1,17 +1,13 @@
 package dev.hridaya.kubenexus.presentation.resources.list.components
 
 import android.text.format.DateUtils
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -19,19 +15,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.hridaya.kubenexus.presentation.common.components.StatusShape
 import dev.hridaya.kubenexus.presentation.common.components.Tag
 import dev.hridaya.kubenexus.presentation.resources.ResourceRow
 import dev.hridaya.kubenexus.presentation.resources.RowDetail
 import dev.hridaya.kubenexus.presentation.resources.StatusTone
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
-import dev.hridaya.kubenexus.ui.theme.StatusColors
-import dev.hridaya.kubenexus.ui.theme.statusColors
 
 /** One list row of any resource kind. */
 @Composable
@@ -46,12 +42,13 @@ fun ResourceCard(
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .combinedClickable(
@@ -61,40 +58,36 @@ fun ResourceCard(
                 )
                 .padding(16.dp),
         ) {
-            TitleLine(row = row, showNamespace = showNamespace)
-            row.details.forEach { detail -> DetailLine(detail) }
-            row.createdAtMillis?.let { createdAt ->
+            row.status?.let { tone ->
+                StatusShape(tone = tone, label = row.statusLabel)
+            }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.weight(1f),
+            ) {
                 Text(
-                    text = DateUtils.getRelativeTimeSpanString(createdAt).toString(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = row.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                row.details.forEach { detail -> DetailLine(detail) }
+                FooterLine(row = row, showNamespace = showNamespace)
             }
         }
     }
 }
 
+/** Tags and age; they wrap instead of squeezing the name. */
 @Composable
-private fun TitleLine(row: ResourceRow, showNamespace: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        row.status?.let { tone ->
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .background(color = statusColors.forTone(tone), shape = MaterialTheme.shapes.full),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-        }
-        Text(
-            text = row.name,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+private fun FooterLine(row: ResourceRow, showNamespace: Boolean) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         row.badge?.let { badge ->
-            Spacer(modifier = Modifier.width(8.dp))
             Tag(
                 text = badge,
                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
@@ -102,11 +95,17 @@ private fun TitleLine(row: ResourceRow, showNamespace: Boolean) {
             )
         }
         if (showNamespace && row.namespace.isNotEmpty()) {
-            Spacer(modifier = Modifier.width(8.dp))
             Tag(
                 text = row.namespace,
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
+        row.createdAtMillis?.let { createdAt ->
+            Text(
+                text = DateUtils.getRelativeTimeSpanString(createdAt).toString(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -124,28 +123,24 @@ private fun DetailLine(detail: RowDetail) {
         }
         Text(
             text = detail.text,
-            style = if (detail.monospace) {
-                MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
-            } else {
-                MaterialTheme.typography.bodyMedium
+            style = when {
+                !detail.monospace -> MaterialTheme.typography.bodyMedium
+                // Image names are long, and a line break inside a version is hard to read.
+                detail.label == null -> MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+                else -> MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
             },
             color = if (detail.label != null) {
                 MaterialTheme.colorScheme.onSurface
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
-            maxLines = 1,
+            maxLines = 3,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics {
+                detail.spokenText?.let { contentDescription = it }
+            },
         )
     }
-}
-
-private fun StatusColors.forTone(tone: StatusTone): Color = when (tone) {
-    StatusTone.Healthy -> running
-    StatusTone.Pending -> pending
-    StatusTone.Completed -> completed
-    StatusTone.Failed -> failed
-    StatusTone.Unknown -> offline
 }
 
 @Preview(showBackground = true)

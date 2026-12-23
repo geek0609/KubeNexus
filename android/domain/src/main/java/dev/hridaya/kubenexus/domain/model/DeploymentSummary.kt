@@ -18,9 +18,4 @@ data class DeploymentSummary(
     val availableReplicas: Int,
     val images: List<String>,
     override val creationTimestampMillis: Long,
-) : KubeObjectSummary {
-
-    /** True when every desired replica is ready and available. */
-    val isHealthy: Boolean
-        get() = desiredReplicas > 0 && readyReplicas >= desiredReplicas && availableReplicas >= desiredReplicas
-}
+) : KubeObjectSummary

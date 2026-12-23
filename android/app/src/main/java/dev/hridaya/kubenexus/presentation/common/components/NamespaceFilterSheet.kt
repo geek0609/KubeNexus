@@ -165,15 +165,6 @@ fun NamespaceFilterSheet(
                 placeholder = "Search ${listed.size} namespaces",
             )
 
-            if (pinned.isEmpty() && namespaces.isNotEmpty() && needle.isEmpty()) {
-                Text(
-                    text = "Pin a namespace to keep it here and as a quick filter on the list.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                )
-            }
-
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 modifier = Modifier
@@ -189,7 +180,7 @@ fun NamespaceFilterSheet(
                                 query = ""
                             },
                             shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-                            colors = segmentedListItemColors(),
+                            colors = segmentedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh),
                             leadingContent = { Icon(AppIcons.Filled.Add, contentDescription = null) },
                             modifier = Modifier.animateItem(),
                         ) { Text("Use \"$typedName\"") }
@@ -304,7 +295,7 @@ private fun LazyItemScope.NamespaceRow(
         checked = checked,
         onCheckedChange = { onToggle() },
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-        colors = segmentedListItemColors(),
+        colors = segmentedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh),
         leadingContent = { Checkbox(checked = checked, onCheckedChange = null) },
         trailingContent = {
             IconToggleButton(

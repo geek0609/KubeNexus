@@ -26,6 +26,7 @@ import dev.hridaya.kubenexus.presentation.common.CreateFlowData
 import dev.hridaya.kubenexus.presentation.common.CreateStep
 import dev.hridaya.kubenexus.presentation.common.components.CreateNamespaceDialog
 import dev.hridaya.kubenexus.presentation.common.components.CreateReviewFields
+import dev.hridaya.kubenexus.presentation.common.components.PreviewManifestBar
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
@@ -81,6 +82,14 @@ fun CreateServiceScreen(
                 colors = appBarColors(),
                 scrollBehavior = scrollBehavior,
             )
+        },
+        bottomBar = {
+            if (uiState.step == CreateStep.FORM) {
+                PreviewManifestBar(
+                    enabled = uiState.fieldErrors.isEmpty(),
+                    onClick = { onAction(CreateServiceUiAction.PreviewSubmitted) },
+                )
+            }
         },
     ) { innerPadding ->
         Column(

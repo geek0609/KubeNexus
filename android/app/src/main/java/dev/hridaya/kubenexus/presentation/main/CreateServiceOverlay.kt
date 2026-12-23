@@ -27,7 +27,7 @@ internal fun CreateServiceOverlay(
         },
     )
     HandleCreateEffects(createServiceViewModel.effects, homeViewModel, onDismiss) { effect ->
-        (effect as? CreateServiceUiEffect.Created)?.let { "Service '${it.serviceName}' created successfully" }
+        (effect as? CreateServiceUiEffect.Created)?.let { "Service '${it.serviceName}' created" }
     }
     CreateServiceRoute(
         viewModel = createServiceViewModel,

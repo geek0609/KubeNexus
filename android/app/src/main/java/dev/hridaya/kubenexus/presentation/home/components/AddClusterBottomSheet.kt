@@ -5,9 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,18 +14,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
@@ -36,6 +29,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -43,8 +38,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.Cluster
-import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.AppTextField
+import dev.hridaya.kubenexus.presentation.common.components.LargeActionButton
+import dev.hridaya.kubenexus.presentation.common.components.TileColors
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import kotlinx.coroutines.CancellationException
@@ -106,34 +102,33 @@ fun AddClusterBottomSheet(
                 .navigationBarsPadding()
                 .verticalScroll(scrollState),
         ) {
-            Text(
-                text = "Add Kubernetes Cluster",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Paste your kubeconfig YAML or import from a file to connect.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                ClusterIcon(
+                    colors = TileColors(
+                        MaterialTheme.colorScheme.primary,
+                        MaterialTheme.colorScheme.onPrimary,
+                    ),
+                    size = 56.dp,
+                )
+                Text(
+                    text = "Add Kubernetes Cluster",
+                    style = MaterialTheme.typography.headlineSmallEmphasized,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            OutlinedButton(
+            LargeActionButton(
+                text = "Import Kubeconfig File",
                 onClick = { filePickerLauncher.launch("*/*") },
+                icon = AppIcons.Outlined.FileUpload,
                 enabled = !isConnecting,
-                modifier = Modifier.fillMaxWidth(),
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Icon(
-                    imageVector = AppIcons.Outlined.FileUpload,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Import Kubeconfig File (.yaml, .yml)")
-            }
+                colors = ButtonDefaults.filledTonalButtonColors(),
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -188,38 +183,13 @@ fun AddClusterBottomSheet(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Button(
+            LargeActionButton(
+                text = if (isConnecting) "Validating & Connecting" else "Connect & Save",
                 onClick = onConnectAndSave,
+                icon = AppIcons.Outlined.Link,
                 enabled = !isConnecting && kubeconfigInput.isNotBlank(),
-                modifier = Modifier
-                    .fillMaxWidth(),
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                if (isConnecting) {
-                    AppLoadingIndicator(
-                        modifier = Modifier.size(22.dp),
-                        color = LocalContentColor.current,
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text("Validating & Connecting")
-                } else {
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = AppIcons.Outlined.Link,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Connect & Save",
-                            style = MaterialTheme.typography.titleMediumEmphasized,
-                        )
-                    }
-                }
-            }
+                loading = isConnecting,
+            )
 
             Spacer(modifier = Modifier.height(24.dp))
         }
@@ -238,7 +208,7 @@ private fun readKubeconfigFile(context: Context, uri: Uri): KubeconfigFile = try
     when {
         bytes == null -> KubeconfigFile.Failed("Couldn't open that file.")
         bytes.size > Cluster.MAX_KUBECONFIG_BYTES ->
-            KubeconfigFile.Failed("That file is larger than 1 MB, which is more than any kubeconfig needs. Check that it is the right file.")
+            KubeconfigFile.Failed("That file is too large to be a kubeconfig.")
 
         else -> KubeconfigFile.Loaded(bytes.decodeToString(), getFileName(context, uri))
     }
@@ -266,42 +236,17 @@ private fun getFileName(context: Context, uri: Uri): String? {
 @Composable
 private fun AddClusterBottomSheetPreview() {
     KubeNexusTheme {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .padding(24.dp),
-        ) {
-            Column {
-                Text(
-                    text = "Add Kubernetes Cluster",
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                AppTextField(
-                    value = "Production US-East",
-                    onValueChange = {},
-                    label = { Text("Cluster Alias / Name (Optional)") },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                AppTextField(
-                    value = "apiVersion: v1\nkind: Config\nclusters: []",
-                    onValueChange = {},
-                    label = { Text("Kubeconfig (YAML)") },
-                    minLines = 4,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = {},
-                    modifier = Modifier
-                        .fillMaxWidth(),
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text("Connect & Save")
-                }
-            }
-        }
+        AddClusterBottomSheet(
+            kubeconfigInput = "apiVersion: v1\nkind: Config\nclusters: []",
+            customClusterName = "Production US-East",
+            kubeconfigError = null,
+            isConnecting = false,
+            onKubeconfigChanged = {},
+            onClusterNameChanged = {},
+            onFileImported = { _, _ -> },
+            onFileImportFailed = {},
+            onConnectAndSave = {},
+            onDismiss = {},
+        )
     }
 }

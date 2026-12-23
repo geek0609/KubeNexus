@@ -196,7 +196,7 @@ class LogcatViewModelTest {
 
         assertEquals(3, viewModel.uiState.value.logs.size)
         assertEquals(
-            listOf<LogcatUiEvent>(LogcatUiEvent.ShowMessage("Couldn't clear the logs. Please try again.")),
+            listOf<LogcatUiEvent>(LogcatUiEvent.ShowMessage("Couldn't clear the logs.")),
             events,
         )
     }

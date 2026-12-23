@@ -55,7 +55,7 @@ internal fun DescribeErrorContent(
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = errorMessage
-                    ?: "Failed to retrieve pod details. Swipe down or tap retry to connect.",
+                    ?: "Couldn't load pod details",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

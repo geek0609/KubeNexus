@@ -99,7 +99,7 @@ class AddClusterViewModelTest {
         assertEquals(AddClusterUiState(), viewModel.uiState.value)
         assertEquals(
             listOf(
-                HomeUiEffect.ShowMessage("Connected to cluster 'test-cluster' successfully!"),
+                HomeUiEffect.ShowMessage("Connected to test-cluster"),
                 HomeUiEffect.NavigateToHome,
             ),
             effects,

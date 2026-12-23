@@ -97,6 +97,9 @@ fun ManageClustersScreen(
                     .padding(innerPadding),
             )
         } else {
+            // The active cluster stands alone on top; the others form one segmented block below it.
+            val clusters = uiState.clusters.sortedByDescending { it.isActive }
+            val activeCount = clusters.count { it.isActive }
             LazyColumn(
                 state = listState,
                 modifier = Modifier
@@ -111,13 +114,17 @@ fun ManageClustersScreen(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 itemsIndexed(
-                    uiState.clusters,
+                    clusters,
                     key = { _, cluster -> cluster.id },
                     contentType = { _, _ -> "cluster" },
                 ) { index, cluster ->
-                    Box(itemMotion()) {
+                    Box(itemMotion().padding(bottom = if (cluster.isActive) 10.dp else 0.dp)) {
                         ManageClusterCard(
-                            shape = segmentedShape(index, uiState.clusters.size),
+                            shape = if (cluster.isActive) {
+                                MaterialTheme.shapes.extraLargeIncreased
+                            } else {
+                                segmentedShape(index - activeCount, clusters.size - activeCount)
+                            },
                             cluster = cluster,
                             testStatus = uiState.clusterTestStatuses[cluster.id]
                                 ?: ClusterTestStatus.IDLE,

@@ -146,7 +146,6 @@ fun GhosttyTerminalLogViewer(
     pendingUpload?.let { (provider, text) ->
         LogUploadConfirmDialog(
             provider = provider,
-            text = text,
             onDismiss = { pendingUpload = null },
             onConfirm = {
                 pendingUpload = null

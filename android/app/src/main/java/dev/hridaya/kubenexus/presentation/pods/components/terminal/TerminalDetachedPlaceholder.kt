@@ -21,7 +21,6 @@ import dev.hridaya.kubenexus.ui.icons.AppIcons
 @Composable
 internal fun TerminalDetachedPlaceholder(
     isOnline: Boolean,
-    selectedContainer: String?,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -50,9 +49,9 @@ internal fun TerminalDetachedPlaceholder(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = if (isOnline) {
-                    "Container '${selectedContainer ?: "default"}' is ready.\nTap play to attach."
+                    "Tap play to attach"
                 } else {
-                    "Network offline. Connect to network to attach terminal."
+                    "You're offline"
                 },
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontFamily = FontFamily.Monospace,

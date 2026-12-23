@@ -3,6 +3,7 @@ package dev.hridaya.kubenexus.presentation.portforward.sessions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ButtonDefaults
@@ -19,19 +19,22 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.ActivePortForwardSession
 import dev.hridaya.kubenexus.domain.model.PortForwardSessionStatus
 import dev.hridaya.kubenexus.domain.model.PortForwardTargetKind
+import dev.hridaya.kubenexus.presentation.common.components.LargeActionButton
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 
@@ -115,19 +118,12 @@ internal fun PortForwardSessionsSheetContent(
 
         if (uiState.canStopAll) {
             Spacer(modifier = Modifier.height(16.dp))
-            OutlinedButton(
+            LargeActionButton(
+                text = "Stop all (${uiState.activeCount})",
                 onClick = { onAction(PortForwardSessionsUiAction.StopAllActive) },
-                modifier = Modifier.fillMaxWidth(),
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Icon(
-                    imageVector = AppIcons.Outlined.Stop,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = "Stop all (${uiState.activeCount})")
-            }
+                icon = AppIcons.Outlined.Stop,
+                colors = ButtonDefaults.filledTonalButtonColors(),
+            )
         }
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -136,22 +132,36 @@ internal fun PortForwardSessionsSheetContent(
 
 @Composable
 private fun SheetHeader(activeCount: Int, modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
-        Text(
-            text = "Port forwards",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = when (activeCount) {
-                0 -> "Nothing forwarded"
-                1 -> "1 tunnel open"
-                else -> "$activeCount tunnels open"
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = modifier,
+    ) {
+        if (activeCount > 0) {
+            Text(
+                text = "$activeCount",
+                style = MaterialTheme.typography.displayMediumEmphasized,
+                color = MaterialTheme.colorScheme.primary,
+                // The line below the title says it in words.
+                modifier = Modifier.clearAndSetSemantics {},
+            )
+        }
+        Column {
+            Text(
+                text = "Port forwards",
+                style = MaterialTheme.typography.headlineSmallEmphasized,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = when (activeCount) {
+                    0 -> "Nothing forwarded"
+                    1 -> "1 tunnel open"
+                    else -> "$activeCount tunnels open"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -173,7 +183,7 @@ private fun EmptySessionsView(modifier: Modifier = Modifier) {
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Start a tunnel from any pod or service and it will show up here.",
+                text = "Start one from a pod or service",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

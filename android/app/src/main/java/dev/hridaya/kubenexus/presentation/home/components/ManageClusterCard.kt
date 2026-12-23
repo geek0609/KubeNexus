@@ -39,10 +39,14 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.Cluster
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
+import dev.hridaya.kubenexus.presentation.common.components.IconTile
+import dev.hridaya.kubenexus.presentation.common.components.SpoilerText
 import dev.hridaya.kubenexus.presentation.common.components.Tag
+import dev.hridaya.kubenexus.presentation.common.components.TileColors
 import dev.hridaya.kubenexus.presentation.home.ClusterTestStatus
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
@@ -60,14 +64,16 @@ fun ManageClusterCard(
     testStatus: ClusterTestStatus = ClusterTestStatus.IDLE,
 ) {
     val active = cluster.isActive
+    val scheme = MaterialTheme.colorScheme
+    val failing = testStatus == ClusterTestStatus.UNHEALTHY || cluster.credentialsUnavailable
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = if (active) {
-                MaterialTheme.colorScheme.secondaryContainer
+                scheme.primaryContainer
             } else {
-                MaterialTheme.colorScheme.surfaceContainer
+                scheme.surfaceContainer
             },
         ),
     ) {
@@ -79,29 +85,36 @@ fun ManageClusterCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                ClusterIcon(active = active)
+                ClusterIcon(
+                    colors = when {
+                        failing -> TileColors(scheme.errorContainer, scheme.onErrorContainer)
+                        active -> TileColors(scheme.primary, scheme.onPrimary)
+                        else -> TileColors(scheme.secondaryContainer, scheme.onSecondaryContainer)
+                    },
+                    size = 52.dp,
+                    failing = failing,
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = cluster.name,
                         style = if (active) {
-                            MaterialTheme.typography.titleMediumEmphasized
+                            MaterialTheme.typography.headlineSmallEmphasized
                         } else {
                             MaterialTheme.typography.titleMedium
                         },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
+                    SpoilerText(
                         text = cluster.serverUrl,
+                        hiddenDescription = "Server address hidden",
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        color = if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
                     )
                     Text(
                         text = "Context ${cluster.contextName}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -133,24 +146,17 @@ fun ManageClusterCard(
     }
 }
 
+/** A cluster's scalloped mark. [failing] turns it spiky, so trouble shows without colour. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ClusterIcon(active: Boolean) {
-    val shape = MaterialShapes.Cookie9Sided.toShape()
-    Surface(
-        shape = shape,
-        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.size(40.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = AppIcons.Outlined.Dns,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
+internal fun ClusterIcon(colors: TileColors, size: Dp, failing: Boolean = false) {
+    val shape = if (failing) MaterialShapes.SoftBurst else MaterialShapes.Cookie9Sided
+    IconTile(
+        icon = if (failing) AppIcons.Outlined.CloudOff else AppIcons.Outlined.CloudQueue,
+        colors = colors,
+        size = size,
+        shape = shape.toShape(),
+    )
 }
 
 @Composable
@@ -278,7 +284,7 @@ private fun CredentialsWarning() {
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Saved credentials can't be read on this device. Delete this cluster and add it again.",
+                text = "Can't read saved credentials. Delete this cluster and add it again.",
                 style = MaterialTheme.typography.bodySmall,
             )
         }

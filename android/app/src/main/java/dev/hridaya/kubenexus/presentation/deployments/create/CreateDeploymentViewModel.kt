@@ -73,7 +73,7 @@ class CreateDeploymentViewModel @AssistedInject constructor(
     override fun created(state: CreateDeploymentUiState) = CreateDeploymentUiEffect.Created(state.name)
 
     override val namespaceCreated = CreateDeploymentUiEffect.NamespaceCreated
-    override val applyErrorMessage = "Couldn't create the deployment. Please try again in a moment."
+    override val applyErrorMessage = "Couldn't create the deployment."
 
     /** Parses replicas/port safely; unparseable text becomes a field error instead of a crash. */
     private fun draftWithErrors(

@@ -1,22 +1,18 @@
 package dev.hridaya.kubenexus.presentation.deployments.detail
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -44,6 +40,7 @@ import dev.hridaya.kubenexus.domain.model.Pod
 import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
 import dev.hridaya.kubenexus.presentation.common.components.DeleteResourceButton
+import dev.hridaya.kubenexus.presentation.common.components.LargeActionButton
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
 import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.deployments.detail.components.DeleteDeploymentDialog
@@ -199,71 +196,22 @@ fun DeploymentDetailScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
 
-                        ButtonGroup(
-                            overflowIndicator = {},
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            customItem(
-                                buttonGroupContent = {
-                                    val interactionSource = remember { MutableInteractionSource() }
-                                    FilledTonalButton(
-                                        onClick = { onAction(DeploymentDetailUiAction.OpenScaleDialog) },
-                                        enabled = !uiState.isMutating,
-                                        interactionSource = interactionSource,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .animateWidth(interactionSource),
-                                        shapes = ButtonDefaults.shapes(),
-                                    ) {
-                                        Icon(
-                                            imageVector = AppIcons.Outlined.Tune,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                        Spacer(modifier = Modifier.size(6.dp))
-                                        Text("Scale")
-                                    }
-                                },
-                                menuContent = { uiState ->
-                                    DropdownMenuItem(
-                                        text = { Text("Scale") },
-                                        onClick = {
-                                            uiState.dismiss()
-                                            onAction(DeploymentDetailUiAction.OpenScaleDialog)
-                                        },
-                                    )
-                                },
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            LargeActionButton(
+                                text = "Scale",
+                                onClick = { onAction(DeploymentDetailUiAction.OpenScaleDialog) },
+                                icon = AppIcons.Outlined.Tune,
+                                enabled = !uiState.isMutating,
+                                colors = ButtonDefaults.filledTonalButtonColors(),
+                                modifier = Modifier.weight(1f),
                             )
-                            customItem(
-                                buttonGroupContent = {
-                                    val interactionSource = remember { MutableInteractionSource() }
-                                    FilledTonalButton(
-                                        onClick = { onAction(DeploymentDetailUiAction.OpenRestartDialog) },
-                                        enabled = !uiState.isMutating,
-                                        interactionSource = interactionSource,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .animateWidth(interactionSource),
-                                        shapes = ButtonDefaults.shapes(),
-                                    ) {
-                                        Icon(
-                                            imageVector = AppIcons.Outlined.RestartAlt,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                        Spacer(modifier = Modifier.size(6.dp))
-                                        Text("Restart")
-                                    }
-                                },
-                                menuContent = { uiState ->
-                                    DropdownMenuItem(
-                                        text = { Text("Restart") },
-                                        onClick = {
-                                            uiState.dismiss()
-                                            onAction(DeploymentDetailUiAction.OpenRestartDialog)
-                                        },
-                                    )
-                                },
+                            LargeActionButton(
+                                text = "Restart",
+                                onClick = { onAction(DeploymentDetailUiAction.OpenRestartDialog) },
+                                icon = AppIcons.Outlined.RestartAlt,
+                                enabled = !uiState.isMutating,
+                                colors = ButtonDefaults.filledTonalButtonColors(),
+                                modifier = Modifier.weight(1f),
                             )
                         }
 
@@ -302,7 +250,6 @@ fun DeploymentDetailScreen(
 
         if (uiState.showScaleDialog) {
             ScaleDeploymentDialog(
-                deploymentName = uiState.deploymentName,
                 currentReplicas = uiState.scaleInput,
                 onReplicasChanged = { onAction(DeploymentDetailUiAction.ScaleInputChanged(it)) },
                 onConfirm = { onAction(DeploymentDetailUiAction.ConfirmScale) },

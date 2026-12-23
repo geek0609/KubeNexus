@@ -277,9 +277,7 @@ class DeploymentDetailViewModelTest {
             assertEquals("nginx", fakeDeploymentRepository.capturedRestartName)
 
             assertTrue(effects.any {
-                it is DeploymentDetailUiEffect.ShowSnackbar && (it.message.contains(
-                    "Restarted"
-                ) || it.message.contains("restart"))
+                it is DeploymentDetailUiEffect.ShowSnackbar && it.message == "Restarting \"nginx\""
             })
 
             job.cancel()

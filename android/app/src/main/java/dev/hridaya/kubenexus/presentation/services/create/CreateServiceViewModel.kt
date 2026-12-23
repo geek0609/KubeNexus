@@ -72,7 +72,7 @@ class CreateServiceViewModel @AssistedInject constructor(
     override fun created(state: CreateServiceUiState) = CreateServiceUiEffect.Created(state.name)
 
     override val namespaceCreated = CreateServiceUiEffect.NamespaceCreated
-    override val applyErrorMessage = "Couldn't create the service. Please try again in a moment."
+    override val applyErrorMessage = "Couldn't create the service."
 
     /** Parses the ports safely; unparseable text becomes field errors instead of a crash. */
     private fun draftWithErrors(

@@ -1,0 +1,31 @@
+package dev.hridaya.kubenexus.presentation.resources.kinds
+
+import dev.hridaya.kubenexus.domain.model.Pod
+import dev.hridaya.kubenexus.domain.model.PodStatus
+import dev.hridaya.kubenexus.presentation.resources.StatusTone
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class StatusToneTest {
+
+    @Test
+    fun `a deployment warns while some replicas are ready and fails with none`() {
+        assertEquals(DeploymentHealth.Healthy, DeploymentHealth.of(desired = 3, ready = 3, available = 3))
+        assertEquals(DeploymentHealth.Degraded, DeploymentHealth.of(desired = 3, ready = 3, available = 2))
+        assertEquals(DeploymentHealth.Degraded, DeploymentHealth.of(desired = 3, ready = 1, available = 1))
+        assertEquals(DeploymentHealth.Unhealthy, DeploymentHealth.of(desired = 3, ready = 0, available = 0))
+        assertEquals(DeploymentHealth.ScaledDown, DeploymentHealth.of(desired = 0, ready = 0, available = 0))
+    }
+
+    @Test
+    fun `a pod warns while it crashes or is not fully ready`() {
+        assertEquals(StatusTone.Healthy, tone(PodStatus.RUNNING, "2/2"))
+        assertEquals(StatusTone.Warning, tone(PodStatus.RUNNING, "1/2"))
+        assertEquals(StatusTone.Warning, tone(PodStatus.CRASH_LOOP, "0/1"))
+        assertEquals(StatusTone.Failed, tone(PodStatus.FAILED, "0/1"))
+    }
+
+    private fun tone(status: PodStatus, ready: String) = PodsPresentation.row(
+        Pod(id = "id", name = "web", namespace = "default", status = status, readyContainers = ready),
+    ).status
+}

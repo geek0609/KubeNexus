@@ -5,7 +5,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import dev.hridaya.kubenexus.domain.model.LogPasteProvider
 
@@ -13,23 +12,14 @@ import dev.hridaya.kubenexus.domain.model.LogPasteProvider
 @Composable
 fun LogUploadConfirmDialog(
     provider: LogPasteProvider,
-    text: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val lineCount = remember(text) { text.trimEnd().lines().size }
-
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Upload logs?") },
-        text = {
-            Text(
-                "${if (lineCount == 1) "1 line goes" else "$lineCount lines go"} to " +
-                        "${provider.host}. Anyone with the link can read them, so check " +
-                        "for secrets first.",
-            )
-        },
+        text = { Text("Anyone with the ${provider.host} link can read them.") },
         confirmButton = {
             TextButton(onClick = onConfirm, shapes = ButtonDefaults.shapes()) { Text("Upload") }
         },

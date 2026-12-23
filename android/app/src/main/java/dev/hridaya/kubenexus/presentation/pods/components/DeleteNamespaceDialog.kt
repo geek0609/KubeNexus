@@ -32,16 +32,16 @@ fun DeleteNamespaceDialog(
         },
         title = {
             Text(
-                text = "Delete Namespace?",
+                text = "Delete $namespace?",
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         },
         text = {
             val clusterText =
-                if (!clusterName.isNullOrBlank()) " from cluster '$clusterName'" else ""
+                if (!clusterName.isNullOrBlank()) " on $clusterName" else ""
             Text(
-                text = "Are you sure you want to delete namespace '$namespace'$clusterText? All resources in this namespace will be permanently removed.",
+                text = "Everything in this namespace$clusterText is deleted too.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

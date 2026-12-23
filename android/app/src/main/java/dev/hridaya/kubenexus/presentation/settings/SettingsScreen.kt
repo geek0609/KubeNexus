@@ -25,9 +25,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -41,8 +42,9 @@ import dev.hridaya.kubenexus.presentation.common.AppMessenger
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.OnTabReselect
 import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
+import dev.hridaya.kubenexus.presentation.common.components.TileColors
 import dev.hridaya.kubenexus.presentation.common.withConfirmHaptic
-import dev.hridaya.kubenexus.presentation.settings.components.AboutItem
+import dev.hridaya.kubenexus.presentation.settings.components.AboutHero
 import dev.hridaya.kubenexus.presentation.settings.components.AppThemeModePreferenceWidget
 import dev.hridaya.kubenexus.presentation.settings.components.LogPasteProviderDialog
 import dev.hridaya.kubenexus.presentation.settings.components.ModuleInfo
@@ -72,20 +74,14 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val messenger = LocalAppMessenger.current
+    val colors = MaterialTheme.colorScheme
     var confirmClearCache by rememberSaveable { mutableStateOf(false) }
 
     if (confirmClearCache) {
         AlertDialog(
             onDismissRequest = { confirmClearCache = false },
             title = { Text("Clear cached cluster data?") },
-            text = {
-                Text(
-                    "Deletes the namespaces, API resources and schemas KubeNexus has saved from " +
-                            "your clusters. Pods, deployments and other resources are never saved. " +
-                            "Your clusters and their credentials are kept, and the data is fetched " +
-                            "again the next time you need it.",
-                )
-            },
+            text = { Text("Your clusters and credentials are kept.") },
             confirmButton = {
                 TextButton(
                     onClick = withConfirmHaptic {
@@ -163,7 +159,7 @@ fun SettingsScreen(
                     PreferenceSwitchItem(
                         icon = AppIcons.Outlined.Contrast,
                         title = "Pure black",
-                        subtitle = "Use true black in dark theme to save battery on OLED screens",
+                        subtitle = "Saves battery on OLED screens",
                         checked = amoledDark && isDark,
                         enabled = isDark,
                         onCheckedChange = onAmoledDarkChange,
@@ -177,7 +173,6 @@ fun SettingsScreen(
                     PreferenceNavigationItem(
                         icon = AppIcons.Outlined.BugReport,
                         title = "Logcat",
-                        subtitle = "Inspect, filter, and share runtime application logs",
                         onClick = onNavigateToLogcat,
                         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
                     )
@@ -195,8 +190,8 @@ fun SettingsScreen(
                 SegmentedListSection(title = "Data") {
                     PreferenceNavigationItem(
                         icon = AppIcons.Outlined.DeleteSweep,
+                        iconColors = TileColors(colors.errorContainer, colors.onErrorContainer),
                         title = "Clear cached cluster data",
-                        subtitle = "Keeps your clusters and credentials",
                         onClick = { confirmClearCache = true },
                         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
                     )
@@ -225,7 +220,7 @@ fun SettingsScreen(
                     ),
                     ModuleInfo(
                         title = "k8s-engine",
-                        subtitle = "KubeNexus Go wrapper around client-go",
+                        subtitle = "Go wrapper around client-go",
                         version = BuildConfig.GO_CORE_COMMIT_SHA,
                         icon = AppIcons.Outlined.DataObject,
                     ),
@@ -245,30 +240,27 @@ fun SettingsScreen(
 
             item {
                 SegmentedListSection(title = "About") {
-                    AboutItem(
+                    AboutHero(
                         versionName = BuildConfig.VERSION_NAME,
-                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+                        modifier = Modifier.padding(bottom = 8.dp),
                     )
                     PreferenceNavigationItem(
                         icon = AppIcons.Outlined.Gavel,
                         title = "Open source licenses",
-                        subtitle = "Attribution for bundled and linked components",
                         onClick = onNavigateToOpenSourceLicenses,
-                        shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
+                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
                     )
                     PreferenceNavigationItem(
                         icon = AppIcons.Outlined.PrivacyTip,
                         title = "Privacy policy",
-                        subtitle = "What KubeNexus stores, sends and never collects",
                         onClick = { context.openUrl(PRIVACY_POLICY_URL, messenger) },
-                        shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
+                        shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),
                     )
                     PreferenceNavigationItem(
-                        painter = painterResource(R.drawable.github),
+                        icon = ImageVector.vectorResource(R.drawable.github),
                         title = "GitHub",
-                        subtitle = "View source code",
                         onClick = { context.openUrl(SOURCE_CODE_URL, messenger) },
-                        shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+                        shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
                     )
                 }
             }

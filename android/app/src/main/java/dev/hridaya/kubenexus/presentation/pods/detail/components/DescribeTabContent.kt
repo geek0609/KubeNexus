@@ -13,15 +13,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.model.ContainerDetail
 import dev.hridaya.kubenexus.domain.model.PodConditionDetail
 import dev.hridaya.kubenexus.domain.model.PodDetails
 import dev.hridaya.kubenexus.domain.model.PodStatus
+import dev.hridaya.kubenexus.presentation.common.components.AnnotationsCard
+import dev.hridaya.kubenexus.presentation.common.components.ConditionRow
 import dev.hridaya.kubenexus.presentation.common.components.DeleteResourceButton
+import dev.hridaya.kubenexus.presentation.common.components.LabelTags
 import dev.hridaya.kubenexus.presentation.common.components.LoadingContent
+import dev.hridaya.kubenexus.presentation.common.components.SegmentedColumn
+import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
 import dev.hridaya.kubenexus.presentation.common.components.itemMotion
+import dev.hridaya.kubenexus.presentation.common.components.segmentedShape
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailUiAction
 import dev.hridaya.kubenexus.presentation.pods.detail.PodDetailUiState
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
@@ -33,88 +40,30 @@ fun DescribeTabContent(
     onNavigateToLogs: (String) -> Unit,
     onNavigateToTerminal: (String) -> Unit,
     modifier: Modifier = Modifier,
+    bottomInset: Dp = 0.dp,
 ) {
     val details = uiState.podDetails
+    val isConnected =
+        uiState.isOnline && uiState.clusterConnectionStatus == ClusterConnectionStatus.CONNECTED
     when {
         details != null -> LazyColumn(
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 8.dp,
+                bottom = 16.dp + bottomInset,
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = modifier.fillMaxSize(),
         ) {
-            item(key = "static/0") {
+            item(key = "status") {
                 Box(itemMotion()) {
                     PodStatusCard(details = details)
                 }
             }
 
-            if (details.initContainers.isNotEmpty()) {
-                item(key = "static/1") {
-                    Box(itemMotion()) {
-                        SectionTitle(text = "Init Containers (${details.initContainers.size})")
-                    }
-                }
-
-                val isConnected =
-                    uiState.isOnline && uiState.clusterConnectionStatus == ClusterConnectionStatus.CONNECTED
-
-                items(
-                    details.initContainers,
-                    key = { "init/${it.name}" },
-                    contentType = { "container" },
-                ) { container ->
-                    Box(itemMotion()) {
-                        ContainerCard(
-                            container = container,
-                            isInitContainer = true,
-                            isOnline = isConnected,
-                            onViewLogsClick = { onNavigateToLogs(container.name) },
-                            onOpenTerminalClick = { onNavigateToTerminal(container.name) },
-                        )
-                    }
-                }
-            }
-
-            item(key = "static/2") {
-                Box(itemMotion()) {
-                    SectionTitle(text = "Containers (${details.containers.size})")
-                }
-            }
-
-            val isConnected =
-                uiState.isOnline && uiState.clusterConnectionStatus == ClusterConnectionStatus.CONNECTED
-
-            items(
-                details.containers,
-                key = { "container/${it.name}" },
-                contentType = { "container" },
-            ) { container ->
-                Box(itemMotion()) {
-                    ContainerCard(
-                        container = container,
-                        isInitContainer = false,
-                        isOnline = isConnected,
-                        onViewLogsClick = { onNavigateToLogs(container.name) },
-                        onOpenTerminalClick = { onNavigateToTerminal(container.name) },
-                    )
-                }
-            }
-
-            if (details.conditions.isNotEmpty()) {
-                item(key = "static/3") {
-                    Box(itemMotion()) {
-                        SectionTitle(text = "Conditions")
-                    }
-                }
-
-                item(key = "static/4") {
-                    Box(itemMotion()) {
-                        ConditionsCard(conditions = details.conditions)
-                    }
-                }
-            }
-
-            if (uiState.isOnline && uiState.clusterConnectionStatus == ClusterConnectionStatus.CONNECTED) {
-                item(key = "static/5") {
+            if (isConnected) {
+                item(key = "metrics") {
                     Box(itemMotion()) {
                         PodMetricsSection(
                             samples = uiState.metricsSamples,
@@ -126,68 +75,85 @@ fun DescribeTabContent(
                 }
             }
 
-            if (details.events.isNotEmpty()) {
-                item(key = "static/6") {
-                    Box(itemMotion()) {
-                        SectionTitle(text = "Events")
+            if (details.initContainers.isNotEmpty()) {
+                item(key = "init-containers") {
+                    ContainersSection(
+                        title = "Init Containers (${details.initContainers.size})",
+                        containers = details.initContainers,
+                        isInit = true,
+                        isConnected = isConnected,
+                        onNavigateToLogs = onNavigateToLogs,
+                        onNavigateToTerminal = onNavigateToTerminal,
+                        modifier = itemMotion(),
+                    )
+                }
+            }
+
+            item(key = "containers") {
+                ContainersSection(
+                    title = "Containers (${details.containers.size})",
+                    containers = details.containers,
+                    isInit = false,
+                    isConnected = isConnected,
+                    onNavigateToLogs = onNavigateToLogs,
+                    onNavigateToTerminal = onNavigateToTerminal,
+                    modifier = itemMotion(),
+                )
+            }
+
+            if (details.conditions.isNotEmpty()) {
+                item(key = "conditions") {
+                    SegmentedListSection(title = "Conditions", modifier = itemMotion()) {
+                        SegmentedColumn(items = details.conditions) {
+                            ConditionRow(it.type, it.status, it.reason, it.lastTransitionMillis)
+                        }
                     }
                 }
+            }
 
-                items(details.events, contentType = { "event" }) { event ->
-                    Box(itemMotion()) {
-                        EventCard(event = event)
+            if (details.events.isNotEmpty()) {
+                item(key = "events") {
+                    SegmentedListSection(title = "Events", modifier = itemMotion()) {
+                        details.events.forEachIndexed { index, event ->
+                            EventCard(event, shape = segmentedShape(index, details.events.size))
+                        }
                     }
                 }
             }
 
             if (details.volumes.isNotEmpty()) {
-                item(key = "static/7") {
-                    Box(itemMotion()) {
-                        SectionTitle(text = "Volumes (${details.volumes.size})")
-                    }
-                }
-
-                item(key = "static/8") {
-                    Box(itemMotion()) {
+                item(key = "volumes") {
+                    SegmentedListSection(
+                        title = "Volumes (${details.volumes.size})",
+                        modifier = itemMotion(),
+                    ) {
                         VolumesCard(volumes = details.volumes)
                     }
                 }
             }
 
             if (details.labels.isNotEmpty()) {
-                item(key = "static/9") {
-                    Box(itemMotion()) {
-                        SectionTitle(text = "Labels")
-                    }
-                }
-
-                item(key = "static/10") {
-                    Box(itemMotion()) {
-                        LabelsCard(labels = details.labels)
+                item(key = "labels") {
+                    SegmentedListSection(title = "Labels", modifier = itemMotion()) {
+                        LabelTags(details.labels)
                     }
                 }
             }
 
             if (details.annotations.isNotEmpty()) {
-                item(key = "static/11") {
-                    Box(itemMotion()) {
-                        SectionTitle(text = "Annotations")
-                    }
-                }
-
-                item(key = "static/12") {
-                    Box(itemMotion()) {
-                        LabelsCard(labels = details.annotations)
+                item(key = "annotations") {
+                    SegmentedListSection(title = "Annotations", modifier = itemMotion()) {
+                        AnnotationsCard(details.annotations)
                     }
                 }
             }
 
-            item(key = "static/13") {
+            item(key = "delete") {
                 Box(itemMotion()) {
                     DeleteResourceButton(
                         text = "Delete Pod",
                         onClick = { onAction(PodDetailUiAction.ShowDeleteDialog(true)) },
-                        modifier = Modifier.padding(top = 16.dp, bottom = 24.dp),
+                        modifier = Modifier.padding(top = 8.dp),
                     )
                 }
             }
@@ -199,7 +165,7 @@ fun DescribeTabContent(
                 .verticalScroll(rememberScrollState()),
             contentAlignment = Alignment.Center,
         ) {
-            LoadingContent(message = "Executing describe pod")
+            LoadingContent(message = "Loading details")
         }
 
         else -> DescribeErrorContent(
@@ -207,6 +173,30 @@ fun DescribeTabContent(
             onRetry = { onAction(PodDetailUiAction.RefreshDescribe) },
             modifier = modifier,
         )
+    }
+}
+
+@Composable
+private fun ContainersSection(
+    title: String,
+    containers: List<ContainerDetail>,
+    isInit: Boolean,
+    isConnected: Boolean,
+    onNavigateToLogs: (String) -> Unit,
+    onNavigateToTerminal: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SegmentedListSection(title = title, modifier = modifier) {
+        containers.forEachIndexed { index, container ->
+            ContainerCard(
+                container = container,
+                isInitContainer = isInit,
+                isOnline = isConnected,
+                onViewLogsClick = { onNavigateToLogs(container.name) },
+                onOpenTerminalClick = { onNavigateToTerminal(container.name) },
+                shape = segmentedShape(index, containers.size),
+            )
+        }
     }
 }
 

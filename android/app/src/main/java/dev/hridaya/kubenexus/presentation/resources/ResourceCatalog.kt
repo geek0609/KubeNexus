@@ -10,7 +10,9 @@ import dev.hridaya.kubenexus.presentation.resources.kinds.PodsPresentation
 import dev.hridaya.kubenexus.presentation.resources.kinds.ServicesPresentation
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 
+internal const val WORKLOADS = "Workloads"
 internal const val NETWORKING = "Networking"
+internal const val CONFIGURATION = "Configuration"
 
 /** A titled group of kinds, as Home lists them. */
 data class ResourceGroup(
@@ -31,7 +33,7 @@ object ResourceCatalog {
 
     val groups: List<ResourceGroup> = listOf(
         ResourceGroup(
-            title = "Workloads",
+            title = WORKLOADS,
             resources = listOf(
                 PodsPresentation,
                 DeploymentsPresentation,
@@ -75,7 +77,7 @@ object ResourceCatalog {
             ),
         ),
         ResourceGroup(
-            title = "Configuration",
+            title = CONFIGURATION,
             resources = listOf(
                 GenericPresentation(
                     kind = ResourceKinds.ConfigMaps,

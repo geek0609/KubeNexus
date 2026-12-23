@@ -19,25 +19,31 @@ object PodsPresentation : ResourcePresentation<Pod> {
     override val icon: ImageVector = AppIcons.Outlined.Layers
     override val searchHint = "Search"
 
-    override fun row(item: Pod) = ResourceRow(
-        id = item.id,
-        name = item.name,
-        namespace = item.namespace,
-        status = item.status.tone,
-        details = listOfNotNull(
-            RowDetail("${item.readyContainers} ready • ${item.restarts} restarts"),
-            item.ip?.let { RowDetail(it, label = "IP:", monospace = true) },
-        ),
-        createdAtMillis = item.creationTimestampMillis,
-        searchTerms = listOfNotNull(item.ip, item.node, item.status.title),
-    )
+    override fun row(item: Pod): ResourceRow {
+        val (ready, total) = item.readyContainers.split('/').let { it.first() to it.last() }
+        val tone = item.status.tone(allReady = ready == total)
+        return ResourceRow(
+            id = item.id,
+            name = item.name,
+            namespace = item.namespace,
+            status = tone,
+            statusLabel = if (item.status == PodStatus.RUNNING && tone == StatusTone.Warning) "Running, not ready" else item.status.title,
+            details = listOfNotNull(
+                RowDetail("${item.readyContainers} ready • ${item.restarts} restarts"),
+                item.ip?.let { RowDetail(it, label = "IP:", monospace = true) },
+            ),
+            createdAtMillis = item.creationTimestampMillis,
+            searchTerms = listOfNotNull(item.ip, item.node, item.status.title),
+        )
+    }
+}
 
-    private val PodStatus.tone: StatusTone
-        get() = when (this) {
-            PodStatus.RUNNING -> StatusTone.Healthy
-            PodStatus.PENDING -> StatusTone.Pending
-            PodStatus.COMPLETED -> StatusTone.Completed
-            PodStatus.FAILED, PodStatus.CRASH_LOOP -> StatusTone.Failed
-            PodStatus.UNKNOWN -> StatusTone.Unknown
-        }
+/** A running pod is only healthy once [allReady]; one that keeps crashing is a warning. */
+fun PodStatus.tone(allReady: Boolean): StatusTone = when (this) {
+    PodStatus.RUNNING -> if (allReady) StatusTone.Healthy else StatusTone.Warning
+    PodStatus.CRASH_LOOP -> StatusTone.Warning
+    PodStatus.PENDING -> StatusTone.Pending
+    PodStatus.COMPLETED -> StatusTone.Completed
+    PodStatus.FAILED -> StatusTone.Failed
+    PodStatus.UNKNOWN -> StatusTone.Unknown
 }

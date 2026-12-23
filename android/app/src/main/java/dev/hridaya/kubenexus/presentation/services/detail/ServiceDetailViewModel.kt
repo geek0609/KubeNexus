@@ -142,7 +142,7 @@ class ServiceDetailViewModel @AssistedInject constructor(
 
     internal companion object {
         const val LOAD_ERROR_MESSAGE =
-            "Couldn't load this service right now. Check that the cluster is reachable and try again."
+            "Couldn't load this service. Check that the cluster is reachable."
         const val STALE_REFRESH_NOTICE = "Couldn't refresh. Showing the last known state."
     }
 }

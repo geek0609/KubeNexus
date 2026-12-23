@@ -262,7 +262,7 @@ private fun EditorForm(
 
         uiState.binaryEntries.forEach { entry ->
             Text(
-                text = "${entry.key}: ${entry.sizeBytes} bytes of binary data, kept as it is",
+                text = "${entry.key}: ${entry.sizeBytes} bytes of binary data",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -280,7 +280,7 @@ private fun EntryCard(
     var revealed by remember(entry.id) { mutableStateOf(false) }
     Card(
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(

@@ -1,11 +1,10 @@
-package dev.hridaya.kubenexus.presentation.pods.detail.components
+package dev.hridaya.kubenexus.presentation.common.components
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,31 +13,32 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.domain.model.PodConditionDetail
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
-import dev.hridaya.kubenexus.ui.theme.LocalStatusColors
+import dev.hridaya.kubenexus.ui.theme.statusColors
 
+/** One Kubernetes status condition; the icon says whether it holds. */
 @Composable
 fun ConditionRow(
-    condition: PodConditionDetail,
+    type: String,
+    status: String,
+    reason: String?,
+    changedAtMillis: Long?,
     modifier: Modifier = Modifier,
 ) {
-    val statusColors = LocalStatusColors.current
+    val isTrue = status.equals("True", ignoreCase = true)
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = condition.type,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            val reason = condition.reason
+        Icon(
+            imageVector = if (isTrue) AppIcons.Outlined.CheckCircle else AppIcons.Outlined.ErrorOutline,
+            contentDescription = status,
+            tint = if (isTrue) statusColors.connected else MaterialTheme.colorScheme.error,
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = type, style = MaterialTheme.typography.bodyLarge)
             if (!reason.isNullOrBlank()) {
                 Text(
                     text = "Reason: $reason",
@@ -46,22 +46,14 @@ fun ConditionRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            condition.lastTransitionMillis?.let { lastTransitionMillis ->
+            changedAtMillis?.let {
                 Text(
-                    text = DateUtils.getRelativeTimeSpanString(lastTransitionMillis).toString(),
+                    text = DateUtils.getRelativeTimeSpanString(it).toString(),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-
-        val isTrue = condition.status.equals("True", ignoreCase = true)
-        Icon(
-            imageVector = if (isTrue) AppIcons.Outlined.CheckCircle else AppIcons.Outlined.ErrorOutline,
-            contentDescription = condition.status,
-            tint = if (isTrue) statusColors.connected else MaterialTheme.colorScheme.error,
-            modifier = Modifier.size(18.dp),
-        )
     }
 }
 
@@ -69,12 +61,6 @@ fun ConditionRow(
 @Composable
 private fun ConditionRowPreview() {
     KubeNexusTheme {
-        ConditionRow(
-            condition = PodConditionDetail(
-                type = "Ready",
-                status = "True",
-                reason = "PodCompleted",
-            ),
-        )
+        ConditionRow(type = "Ready", status = "False", reason = "PodCompleted", changedAtMillis = null)
     }
 }

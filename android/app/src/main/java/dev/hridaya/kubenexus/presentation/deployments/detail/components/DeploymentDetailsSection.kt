@@ -23,7 +23,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.domain.model.DeploymentDetails
+import dev.hridaya.kubenexus.presentation.common.components.AnnotationsCard
 import dev.hridaya.kubenexus.presentation.common.components.AppLoadingIndicator
+import dev.hridaya.kubenexus.presentation.common.components.ConditionRow
+import dev.hridaya.kubenexus.presentation.common.components.Fact
+import dev.hridaya.kubenexus.presentation.common.components.FactGrid
+import dev.hridaya.kubenexus.presentation.common.components.LabelTags
+import dev.hridaya.kubenexus.presentation.common.components.SegmentedColumn
+import dev.hridaya.kubenexus.presentation.common.components.SegmentedListSection
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 
 /**
@@ -49,30 +56,34 @@ internal fun DeploymentDetailsSection(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                if (details.strategyType != null || details.minReadySeconds != null) {
-                    DeploymentStrategyCard(
-                        strategyType = details.strategyType,
-                        minReadySeconds = details.minReadySeconds,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
                 if (details.selectorMatchLabels.isNotEmpty()) {
-                    DescribeSectionTitle(text = "Selector")
-                    DeploymentSelectorCard(selectorMatchLabels = details.selectorMatchLabels)
+                    SegmentedListSection(title = "Selector") { LabelTags(details.selectorMatchLabels) }
                 }
 
                 if (details.conditions.isNotEmpty()) {
-                    DescribeSectionTitle(text = "Conditions")
-                    DeploymentConditionsCard(conditions = details.conditions)
+                    SegmentedListSection(title = "Conditions") {
+                        SegmentedColumn(items = details.conditions) {
+                            ConditionRow(it.type, it.status, it.reason, it.lastUpdateMillis)
+                        }
+                    }
+                }
+
+                val strategy = listOfNotNull(
+                    details.strategyType?.let { Fact("Strategy", it) },
+                    details.minReadySeconds?.let { Fact("Min ready seconds", "$it") },
+                )
+                if (strategy.isNotEmpty()) {
+                    SegmentedListSection(title = "Strategy") {
+                        SegmentedColumn(items = listOf(strategy)) { FactGrid(it) }
+                    }
                 }
 
                 if (details.labels.isNotEmpty()) {
-                    DeploymentLabelsCard(labels = details.labels)
+                    SegmentedListSection(title = "Labels") { LabelTags(details.labels) }
                 }
 
                 if (details.annotations.isNotEmpty()) {
-                    DeploymentAnnotationsCard(annotations = details.annotations)
+                    SegmentedListSection(title = "Annotations") { AnnotationsCard(details.annotations) }
                 }
 
                 if (details.events.isNotEmpty()) {
@@ -96,7 +107,7 @@ private fun DescribeProgressCard(
 ) {
     Card(
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
@@ -121,7 +132,7 @@ private fun DescribeErrorCard(
 ) {
     Card(
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
@@ -139,7 +150,7 @@ private fun DescribeErrorCard(
             )
             Text(
                 text = errorMessage
-                    ?: "Failed to load describe details. Tap retry to try again.",
+                    ?: "Couldn't load details",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

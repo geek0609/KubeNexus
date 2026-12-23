@@ -377,4 +377,76 @@ class HomeViewModelTest {
             job.cancel()
         }
 
+    private fun usageOf(cpuUsed: Double, metrics: Boolean = true) =
+        Result.Success(ClusterInfo(listOf(testNode(cpuUsed, 4.0)), metricsAvailable = metrics))
+
+    private fun shownUsage() = viewModel.uiState.value.usage.map { it.percent }
+
+    private fun useClusters(activeId: String) {
+        fakeClusterRepository.clustersFlow.value = listOf("a", "b").map {
+            Cluster(
+                id = it,
+                name = it,
+                serverUrl = "https://$it:6443",
+                contextName = it,
+                isActive = it == activeId,
+            )
+        }
+    }
+
+    @Test
+    fun `usage loads when the app opens and again on refresh`() = runTest(testDispatcher) {
+        // Real refreshes take time, so the connection visibly goes through connecting.
+        resources.onSync = { delay(100); Result.Success(Unit) }
+        fakeClusterRepository.infoResult = usageOf(1.0)
+        useClusters(activeId = "a")
+        advanceUntilIdle()
+        assertEquals(listOf("25%"), shownUsage())
+
+        fakeClusterRepository.infoResult = usageOf(2.0)
+        viewModel.onAction(HomeUiAction.RefreshWorkloads)
+        runCurrent()
+        assertEquals(listOf("25%"), shownUsage())
+        advanceUntilIdle()
+
+        assertEquals(listOf("50%"), shownUsage())
+    }
+
+    @Test
+    fun `usage is hidden while offline and returns on the next refresh`() = runTest(testDispatcher) {
+        fakeClusterRepository.infoResult = usageOf(1.0)
+        useClusters(activeId = "a")
+        advanceUntilIdle()
+
+        onlineFlow.value = false
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), shownUsage())
+
+        onlineFlow.value = true
+        viewModel.onAction(HomeUiAction.RefreshWorkloads)
+        advanceUntilIdle()
+        assertEquals(listOf("25%"), shownUsage())
+    }
+
+    @Test
+    fun `usage of the previous cluster never shows on the next one`() = runTest(testDispatcher) {
+        fakeClusterRepository.infoResult = usageOf(1.0)
+        useClusters(activeId = "a")
+        advanceUntilIdle()
+
+        fakeClusterRepository.infoResult = Result.Error(AppError.Network("no route"))
+        fakeClusterRepository.setActiveCluster("b")
+        advanceUntilIdle()
+
+        assertEquals(emptyList<String>(), shownUsage())
+    }
+
+    @Test
+    fun `usage is hidden without a metrics server`() = runTest(testDispatcher) {
+        fakeClusterRepository.infoResult = usageOf(1.0, metrics = false)
+        useClusters(activeId = "a")
+        advanceUntilIdle()
+
+        assertEquals(emptyList<String>(), shownUsage())
+    }
 }

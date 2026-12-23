@@ -27,7 +27,7 @@ internal fun CreateDeploymentOverlay(
         },
     )
     HandleCreateEffects(createDeploymentViewModel.effects, homeViewModel, onDismiss) { effect ->
-        (effect as? CreateDeploymentUiEffect.Created)?.let { "Deployment '${it.deploymentName}' created successfully" }
+        (effect as? CreateDeploymentUiEffect.Created)?.let { "Deployment '${it.deploymentName}' created" }
     }
     CreateDeploymentRoute(
         viewModel = createDeploymentViewModel,

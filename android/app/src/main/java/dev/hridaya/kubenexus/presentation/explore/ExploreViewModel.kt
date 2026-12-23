@@ -202,7 +202,7 @@ class ExploreViewModel @Inject constructor(
                             if (clusterId == null) {
                                 "Connect to a cluster first."
                             } else {
-                                "Couldn't refresh your resources. Check your connection and try again."
+                                "Couldn't refresh your resources. Check your connection."
                             }
                         )
                     )
@@ -291,7 +291,7 @@ class ExploreViewModel @Inject constructor(
                     // With nothing on screen the error page already says why.
                     if (_uiState.value.explainDetails != null) _events.send(
                         ExploreUiEvent.ShowMessage(
-                            "Couldn't load details for ${resource.kind}. Please try again in a moment.",
+                            "Couldn't load details for ${resource.kind}.",
                         ),
                     )
                 }

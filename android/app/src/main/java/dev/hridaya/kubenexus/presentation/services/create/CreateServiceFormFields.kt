@@ -5,10 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
@@ -18,7 +17,9 @@ import dev.hridaya.kubenexus.domain.model.ServiceDraft
 import dev.hridaya.kubenexus.presentation.common.components.AnimatedPresence
 import dev.hridaya.kubenexus.presentation.common.components.AppTextField
 import dev.hridaya.kubenexus.presentation.common.components.ErrorBanner
+import dev.hridaya.kubenexus.presentation.common.components.FormGroup
 import dev.hridaya.kubenexus.presentation.common.components.NamespacePicker
+import dev.hridaya.kubenexus.presentation.common.components.SectionTitle
 import dev.hridaya.kubenexus.presentation.common.components.SingleChoiceButtonGroup
 import dev.hridaya.kubenexus.presentation.common.components.StepHeader
 
@@ -32,7 +33,7 @@ internal fun CreateServiceFormFields(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        StepHeader(stepLabel = "Step 1 of 2", description = "Configure the service")
+        StepHeader(step = 1, description = "Configure the service")
 
         AnimatedPresence(uiState.errorMessage) { message ->
             ErrorBanner(
@@ -41,106 +42,94 @@ internal fun CreateServiceFormFields(
             )
         }
 
-        val nameError = uiState.fieldErrors["name"]
-        AppTextField(
-            value = uiState.name,
-            onValueChange = { onAction(CreateServiceUiAction.NameChanged(it)) },
-            label = { Text(text = "Name") },
-            placeholder = { Text(text = "my-service") },
-            isError = nameError != null,
-            supportingText = nameError?.let { error ->
-                { Text(text = error, color = MaterialTheme.colorScheme.error) }
-            },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        FormGroup {
+            val nameError = uiState.fieldErrors["name"]
+            AppTextField(
+                value = uiState.name,
+                onValueChange = { onAction(CreateServiceUiAction.NameChanged(it)) },
+                label = { Text(text = "Name") },
+                placeholder = { Text(text = "my-service") },
+                isError = nameError != null,
+                supportingText = nameError?.let { error ->
+                    { Text(text = error, color = MaterialTheme.colorScheme.error) }
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
-        NamespacePicker(
-            selectedNamespace = uiState.namespace,
-            namespaceError = uiState.fieldErrors["namespace"],
-            availableNamespaces = uiState.availableNamespaces,
-            onSelectNamespace = { onAction(CreateServiceUiAction.NamespaceSelected(it)) },
-            onCreateNamespaceClick = { onAction(CreateServiceUiAction.CreateNamespaceClicked) },
-        )
+            NamespacePicker(
+                selectedNamespace = uiState.namespace,
+                namespaceError = uiState.fieldErrors["namespace"],
+                availableNamespaces = uiState.availableNamespaces,
+                onSelectNamespace = { onAction(CreateServiceUiAction.NamespaceSelected(it)) },
+                onCreateNamespaceClick = { onAction(CreateServiceUiAction.CreateNamespaceClicked) },
+            )
 
-        val selectorAppError = uiState.fieldErrors["selectorApp"]
-        AppTextField(
-            value = uiState.selectorApp,
-            onValueChange = { onAction(CreateServiceUiAction.SelectorAppChanged(it)) },
-            label = { Text(text = "Selector (app label)") },
-            placeholder = { Text(text = "my-web-app") },
-            isError = selectorAppError != null,
-            supportingText = selectorAppError?.let { error ->
-                { Text(text = error, color = MaterialTheme.colorScheme.error) }
-            },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
+            val selectorAppError = uiState.fieldErrors["selectorApp"]
+            AppTextField(
+                value = uiState.selectorApp,
+                onValueChange = { onAction(CreateServiceUiAction.SelectorAppChanged(it)) },
+                label = { Text(text = "Selector (app label)") },
+                placeholder = { Text(text = "my-web-app") },
+                isError = selectorAppError != null,
+                supportingText = selectorAppError?.let { error ->
+                    { Text(text = error, color = MaterialTheme.colorScheme.error) }
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
 
-        Text(
-            text = "Type",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        SectionTitle(text = "Type")
         SingleChoiceButtonGroup(
             options = ServiceDraft.TYPES,
             selected = uiState.serviceType,
             label = { it },
             onSelect = { onAction(CreateServiceUiAction.ServiceTypeSelected(it)) },
+            buttonSize = ToggleButtonSize.Medium,
         )
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            val portError = uiState.fieldErrors["port"]
-            AppTextField(
-                value = uiState.port,
-                onValueChange = { onAction(CreateServiceUiAction.PortChanged(it)) },
-                label = { Text(text = "Port") },
-                isError = portError != null,
-                supportingText = portError?.let { error ->
-                    { Text(text = error, color = MaterialTheme.colorScheme.error) }
-                },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Next,
-                ),
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
+        FormGroup {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                val portError = uiState.fieldErrors["port"]
+                AppTextField(
+                    value = uiState.port,
+                    onValueChange = { onAction(CreateServiceUiAction.PortChanged(it)) },
+                    label = { Text(text = "Port") },
+                    isError = portError != null,
+                    supportingText = portError?.let { error ->
+                        { Text(text = error, color = MaterialTheme.colorScheme.error) }
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next,
+                    ),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
 
-            val targetPortError = uiState.fieldErrors["targetPort"]
-            AppTextField(
-                value = uiState.targetPort,
-                onValueChange = { onAction(CreateServiceUiAction.TargetPortChanged(it)) },
-                label = { Text(text = "Target port") },
-                isError = targetPortError != null,
-                supportingText = targetPortError?.let { error ->
-                    { Text(text = error, color = MaterialTheme.colorScheme.error) }
-                },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Done,
-                ),
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-        }
-
-        Button(
-            onClick = { onAction(CreateServiceUiAction.PreviewSubmitted) },
-            enabled = uiState.fieldErrors.isEmpty(),
-            modifier = Modifier
-                .fillMaxWidth(),
-            shapes = ButtonDefaults.shapes(),
-        ) {
-            Text(
-                text = "Preview manifest",
-                style = MaterialTheme.typography.labelLarge,
-            )
+                val targetPortError = uiState.fieldErrors["targetPort"]
+                AppTextField(
+                    value = uiState.targetPort,
+                    onValueChange = { onAction(CreateServiceUiAction.TargetPortChanged(it)) },
+                    label = { Text(text = "Target port") },
+                    isError = targetPortError != null,
+                    supportingText = targetPortError?.let { error ->
+                        { Text(text = error, color = MaterialTheme.colorScheme.error) }
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done,
+                    ),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package dev.hridaya.kubenexus.presentation.settings.components
 
+import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -20,6 +21,7 @@ fun AppThemeModePreferenceWidget(
         label = { it.title },
         onSelect = onItemClick,
         modifier = modifier,
+        buttonSize = ToggleButtonSize.Medium,
         icon = { mode ->
             when (mode) {
                 ThemeMode.DARK -> AppIcons.Outlined.DarkMode

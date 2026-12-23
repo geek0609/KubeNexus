@@ -9,5 +9,5 @@ fun ExploreExplainLoadingState(
     resourceKind: String,
     modifier: Modifier = Modifier,
 ) {
-    LoadingContent(modifier = modifier, message = "Loading schema explanation for $resourceKind")
+    LoadingContent(modifier = modifier, message = "Loading $resourceKind")
 }

@@ -123,7 +123,6 @@ fun LogcatScreen(
     uiState.pendingUpload?.let { text ->
         LogUploadConfirmDialog(
             provider = uiState.pasteProvider,
-            text = text,
             onDismiss = { onAction(LogcatUiAction.DismissUpload) },
             onConfirm = { onAction(LogcatUiAction.ConfirmUpload) },
         )

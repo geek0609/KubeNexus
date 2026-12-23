@@ -3,11 +3,13 @@ package dev.hridaya.kubenexus.presentation.favourites
 import androidx.compose.animation.animateBounds
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +38,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
@@ -68,6 +71,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hridaya.kubenexus.presentation.common.components.defaultTileColors
+import dev.hridaya.kubenexus.presentation.common.components.iconShape
+import dev.hridaya.kubenexus.presentation.common.components.segmentedListItemColors
 import dev.hridaya.kubenexus.presentation.home.components.ResourceGroupHeader
 import dev.hridaya.kubenexus.presentation.home.components.ResourcePreferenceCard
 import dev.hridaya.kubenexus.presentation.resources.CustomResourceCatalog
@@ -79,8 +85,8 @@ import dev.hridaya.kubenexus.ui.icons.AppIcons
 import dev.hridaya.kubenexus.ui.theme.KubeNexusTheme
 import kotlinx.coroutines.launch
 
-private val MIN_CELL_WIDTH = 84.dp
-private val CELL_GAP = 8.dp
+private val MIN_CELL_WIDTH = 76.dp
+private val CELL_GAP = 4.dp
 private val ROW_GAP = 16.dp
 private val GRID_PADDING = 4.dp
 private const val DRAG_SCALE = 1.1f
@@ -147,9 +153,10 @@ private fun FavouritesGrid(
     val haptic = LocalHapticFeedback.current
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val columns =
-            ((maxWidth + CELL_GAP) / (MIN_CELL_WIDTH + CELL_GAP)).toInt().coerceAtLeast(1)
         val density = LocalDensity.current
+        val minCellWidth = MIN_CELL_WIDTH * density.fontScale.coerceAtLeast(1f)
+        val columns =
+            ((maxWidth - GRID_PADDING * 2 + CELL_GAP) / (minCellWidth + CELL_GAP)).toInt().coerceAtLeast(1)
         val cellWidth = with(density) {
             ((maxWidth - GRID_PADDING * 2 - CELL_GAP * (columns - 1)).toPx() / columns).toInt().toDp()
         }
@@ -234,9 +241,10 @@ private fun FavouritesGrid(
                 order.forEachIndexed { index, presentation ->
                     val itemKey = presentation.key
                     key(itemKey) {
-                        FavouriteRoundButton(
+                        FavouriteTile(
                             presentation = presentation,
                             menuExpanded = menuKey == itemKey,
+                            dragging = dragKey == itemKey,
                             onShowMenu = { menuKey = itemKey },
                             onDismissMenu = { menuKey = null },
                             onOpen = { onOpenResources(presentation) },
@@ -266,20 +274,21 @@ private fun FavouritesGrid(
                         )
                     }
                 }
-                EditRoundButton(onClick = onEdit, modifier = Modifier.width(cellWidth))
+                EditTile(onClick = onEdit, modifier = Modifier.width(cellWidth))
             }
         }
     }
 }
 
 /**
- * Round button with icon inside and title label below. [FavouritesGrid] handles long-press and
+ * Tile with icon inside and title label below. [FavouritesGrid] handles long-press and
  * drag; the semantics give TalkBack the same menu and moves.
  */
 @Composable
-private fun FavouriteRoundButton(
+private fun FavouriteTile(
     presentation: ResourcePresentation<*>,
     menuExpanded: Boolean,
+    dragging: Boolean,
     onShowMenu: () -> Unit,
     onDismissMenu: () -> Unit,
     onOpen: () -> Unit,
@@ -288,12 +297,14 @@ private fun FavouriteRoundButton(
     onMoveRight: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val tile = defaultTileColors()
+    val interactionSource = remember { MutableInteractionSource() }
     Box(modifier = modifier) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onOpen)
+                .clickable(interactionSource, indication = null, onClick = onOpen)
                 .semantics {
                     onLongClick(label = "Show options") {
                         onShowMenu()
@@ -307,11 +318,12 @@ private fun FavouriteRoundButton(
                 .padding(vertical = 4.dp),
         ) {
             FilledTonalIconButton(
-                modifier = Modifier.size(56.dp),
-                shapes = IconButtonDefaults.shapes(),
+                modifier = Modifier.size(64.dp),
+                shape = iconShape(interactionSource, held = menuExpanded || dragging),
+                interactionSource = interactionSource,
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.primary,
+                    containerColor = tile.container,
+                    contentColor = tile.content,
                 ),
                 onClick = onOpen,
             ) {
@@ -348,12 +360,13 @@ private fun FavouriteRoundButton(
     }
 }
 
-/** Round Edit button; opens the sheet where favourites are ticked on and off. */
+/** Edit tile; opens the sheet where favourites are ticked on and off. */
 @Composable
-private fun EditRoundButton(
+private fun EditTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier,
         contentAlignment = Alignment.TopCenter,
@@ -361,17 +374,15 @@ private fun EditRoundButton(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
+                .clickable(interactionSource, indication = null, onClick = onClick)
                 .padding(vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            FilledTonalIconButton(
-                modifier = Modifier.size(56.dp),
-                shapes = IconButtonDefaults.shapes(),
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.primary,
-                ),
+            OutlinedIconButton(
+                modifier = Modifier.size(64.dp),
+                shape = iconShape(interactionSource),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                interactionSource = interactionSource,
                 onClick = onClick,
             ) {
                 Icon(
@@ -461,6 +472,7 @@ private fun EditableGroup(
                 title = presentation.title,
                 subtitle = presentation.description,
                 icon = presentation.icon,
+                colors = segmentedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh),
                 onClick = { onToggle(presentation, isFavourite) },
                 shapes = ListItemDefaults.segmentedShapes(
                     index = index,
@@ -523,14 +535,6 @@ private fun EmptyFavouritesView(onAdd: () -> Unit, modifier: Modifier = Modifier
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Add the resources you use most to keep them here.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
 
             Spacer(modifier = Modifier.height(24.dp))
 

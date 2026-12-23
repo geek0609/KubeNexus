@@ -37,6 +37,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.hridaya.kubenexus.core.common.util.TimeFormatter
@@ -131,8 +133,9 @@ fun ExploreListView(
                         } else {
                             "Categories"
                         },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics { heading() },
                     )
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -172,7 +175,7 @@ fun ExploreListView(
 
                 when {
                     uiState.resources.isEmpty() && uiState.isLoading -> {
-                        LoadingContent(message = "Discovering API resources")
+                        LoadingContent(message = "Loading resources")
                     }
 
                     uiState.filteredResources.isEmpty() -> {
@@ -213,7 +216,7 @@ fun ExploreListView(
                                         uiState.resources.isEmpty() && uiState.errorMessage != null ->
                                             uiState.errorMessage
                                         else ->
-                                            "No resources available for category '${uiState.selectedCategory.label}'"
+                                            "No resources in ${uiState.selectedCategory.label}"
                                     },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -8,7 +8,6 @@ import androidx.compose.ui.graphics.Color
 import dev.hridaya.kubenexus.domain.model.ClusterConnectionStatus
 import dev.hridaya.kubenexus.domain.model.ClusterStatus
 import dev.hridaya.kubenexus.domain.model.LogLevel
-import dev.hridaya.kubenexus.domain.model.PodStatus
 
 /**
  * Semantic status colors for Kubernetes workloads and cluster connection states.
@@ -21,7 +20,6 @@ data class StatusColors(
     val offline: Color,
     val running: Color,
     val pending: Color,
-    val completed: Color,
     val failed: Color,
     val successContainer: Color,
     val onSuccessContainer: Color,
@@ -40,44 +38,34 @@ data class StatusColors(
         ClusterConnectionStatus.DISCONNECTED -> disconnected
         ClusterConnectionStatus.OFFLINE -> offline
     }
-
-    fun forPodStatus(status: PodStatus): Color = when (status) {
-        PodStatus.RUNNING -> running
-        PodStatus.PENDING -> pending
-        PodStatus.COMPLETED -> completed
-        PodStatus.FAILED, PodStatus.CRASH_LOOP -> failed
-        PodStatus.UNKNOWN -> offline
-    }
 }
 
 val LightStatusColors = StatusColors(
-    connected = Color(0xFF166534),
-    connecting = Color(0xFF92400E),
+    connected = Color(0xFF15803D),
+    connecting = Color(0xFFC2410C),
     disconnected = Color(0xFFB91C1C),
     offline = Color(0xFF475569),
-    running = Color(0xFF166534),
-    pending = Color(0xFF92400E),
-    completed = Color(0xFF1D4ED8),
+    running = Color(0xFF15803D),
+    pending = Color(0xFFC2410C),
     failed = Color(0xFFB91C1C),
-    successContainer = Color(0xFFDCFCE7),
+    successContainer = Color(0xFFBBF7D0),
     onSuccessContainer = Color(0xFF14532D),
-    warningContainer = Color(0xFFFEF3C7),
-    onWarningContainer = Color(0xFF78350F),
+    warningContainer = Color(0xFFFED7AA),
+    onWarningContainer = Color(0xFF7C2D12),
 )
 
 val DarkStatusColors = StatusColors(
     connected = Color(0xFF4ADE80),
-    connecting = Color(0xFFFBBF24),
+    connecting = Color(0xFFFB923C),
     disconnected = Color(0xFFF87171),
     offline = Color(0xFF94A3B8),
     running = Color(0xFF4ADE80),
-    pending = Color(0xFFFBBF24),
-    completed = Color(0xFF60A5FA),
+    pending = Color(0xFFFB923C),
     failed = Color(0xFFF87171),
     successContainer = Color(0xFF14532D),
     onSuccessContainer = Color(0xFFDCFCE7),
-    warningContainer = Color(0xFF78350F),
-    onWarningContainer = Color(0xFFFEF3C7),
+    warningContainer = Color(0xFF7C2D12),
+    onWarningContainer = Color(0xFFFFEDD5),
 )
 
 val LocalStatusColors = staticCompositionLocalOf { LightStatusColors }

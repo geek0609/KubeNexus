@@ -2,26 +2,19 @@ package dev.hridaya.kubenexus.presentation.deployments.detail.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import dev.hridaya.kubenexus.presentation.common.components.AppTextField
+import dev.hridaya.kubenexus.presentation.common.components.ReplicaStepper
 import dev.hridaya.kubenexus.presentation.common.withConfirmHaptic
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 
@@ -30,7 +23,6 @@ private const val MAX_SCALE_REPLICAS = 500
 
 @Composable
 internal fun ScaleDeploymentDialog(
-    deploymentName: String,
     currentReplicas: Int,
     onReplicasChanged: (Int) -> Unit,
     onConfirm: () -> Unit,
@@ -54,79 +46,22 @@ internal fun ScaleDeploymentDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(
-                    text = "Update the desired replica count for \"$deploymentName\".",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                ReplicaStepper(
+                    value = currentReplicas.toString(),
+                    onValueChange = { input ->
+                        val parsed = input.filter { it.isDigit() }.take(4).toIntOrNull()
+                        if (parsed != null) {
+                            onReplicasChanged(parsed.coerceAtMost(MAX_SCALE_REPLICAS))
+                        } else if (input.isEmpty()) {
+                            onReplicasChanged(0)
+                        }
+                    },
+                    range = 0..MAX_SCALE_REPLICAS,
                 )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    FilledIconButton(
-                        onClick = { if (currentReplicas > 0) onReplicasChanged(currentReplicas - 1) },
-                        enabled = currentReplicas > 0,
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            imageVector = AppIcons.Filled.Remove,
-                            contentDescription = "Decrease replicas"
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    AppTextField(
-                        value = currentReplicas.toString(),
-                        onValueChange = { input ->
-                            val parsed = input.filter { it.isDigit() }.take(4).toIntOrNull()
-                            if (parsed != null) {
-                                onReplicasChanged(parsed.coerceAtMost(MAX_SCALE_REPLICAS))
-                            } else if (input.isEmpty()) {
-                                onReplicasChanged(0)
-                            }
-                        },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.headlineSmall.copy(
-                            textAlign = TextAlign.Center,
-                        ),
-                        modifier = Modifier.width(96.dp),
-                    )
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    FilledIconButton(
-                        onClick = {
-                            onReplicasChanged(
-                                (currentReplicas + 1).coerceAtMost(
-                                    MAX_SCALE_REPLICAS
-                                )
-                            )
-                        },
-                        enabled = currentReplicas < MAX_SCALE_REPLICAS,
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            imageVector = AppIcons.Filled.Add,
-                            contentDescription = "Increase replicas"
-                        )
-                    }
-                }
 
                 if (currentReplicas == 0) {
                     Text(
-                        text = "Scaling to 0 stops every pod of \"$deploymentName\".",
+                        text = "Stops every pod",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         textAlign = TextAlign.Center,
@@ -163,12 +98,11 @@ internal fun RestartDeploymentDialog(
             )
         },
         title = {
-            Text(text = "Rollout Restart")
+            Text(text = "Restart deployment?")
         },
         text = {
             Text(
-                text = "Are you sure you want to trigger a rolling restart for \"$deploymentName\"? " +
-                        "A new rollout will be initiated immediately.",
+                text = deploymentName,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -203,12 +137,11 @@ internal fun DeleteDeploymentDialog(
             )
         },
         title = {
-            Text(text = "Delete Deployment")
+            Text(text = "Delete deployment?")
         },
         text = {
             Text(
-                text = "Are you sure you want to delete deployment \"$deploymentName\" in namespace \"$namespace\"? " +
-                        "All associated ReplicaSets and Pods will be terminated. This action cannot be undone.",
+                text = "$deploymentName in $namespace, with all its pods",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

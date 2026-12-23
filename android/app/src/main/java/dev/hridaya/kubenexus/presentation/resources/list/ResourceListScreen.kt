@@ -267,7 +267,6 @@ fun ResourceListScreen(
 
                     visibleRows.isEmpty() -> ResourceListNoMatch(
                         title = presentation.title,
-                        searchQuery = searchQuery,
                         onClearSearch = { searchQuery = "" },
                         onSearchAllNamespaces = uiState.selectedNamespaces.takeIf { it.isNotEmpty() }
                             ?.let {

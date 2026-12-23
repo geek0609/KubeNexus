@@ -1,21 +1,20 @@
 package dev.hridaya.kubenexus.presentation.pods.detail
 
 import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabIndicatorScope
 import androidx.compose.material3.TabRowDefaults
@@ -28,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -39,6 +37,7 @@ import dev.hridaya.kubenexus.domain.model.PodDetails
 import dev.hridaya.kubenexus.domain.model.PodStatus
 import dev.hridaya.kubenexus.presentation.common.LocalAppMessenger
 import dev.hridaya.kubenexus.presentation.common.components.RefreshableBox
+import dev.hridaya.kubenexus.presentation.common.components.excludingBottom
 import dev.hridaya.kubenexus.presentation.common.share.LogExportHelper
 import dev.hridaya.kubenexus.presentation.pods.components.terminal.GhosttyTerminalEngine
 import dev.hridaya.kubenexus.presentation.pods.components.terminal.GhosttyTerminalView
@@ -76,7 +75,7 @@ fun PodDetailRoute(
                         sensitive = false
                     )
                     messenger.show(
-                        "Logs uploaded. URL copied to clipboard: ${effect.url}",
+                        "Uploaded. Link copied: ${effect.url}",
                         long = true
                     )
                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -141,40 +140,42 @@ fun PodDetailScreen(
             val settled = PodDetailTab.entries[pagerState.settledPage]
             if (settled != uiState.selectedTab) onAction(PodDetailUiAction.SelectTab(settled))
         }
+        val bottomInset = innerPadding.calculateBottomPadding()
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(innerPadding.excludingBottom())
                 .consumeWindowInsets(innerPadding),
         ) {
-            PrimaryTabRow(
+            SecondaryTabRow(
                 selectedTabIndex = pagerState.currentPage,
                 containerColor = Color.Transparent,
-                divider = {},
                 indicator = { FollowingTabIndicator(pagerState) },
             ) {
                 PodDetailTab.entries.forEach { tab ->
+                    val selected = pagerState.currentPage == tab.ordinal
                     Tab(
-                        selected = pagerState.currentPage == tab.ordinal,
+                        selected = selected,
                         onClick = { onAction(PodDetailUiAction.SelectTab(tab)) },
-                        selectedContentColor = MaterialTheme.colorScheme.primary,
+                        selectedContentColor = MaterialTheme.colorScheme.onSurface,
                         unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         text = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                val icon = when (tab) {
-                                    PodDetailTab.DESCRIBE -> AppIcons.Outlined.Info
-                                    PodDetailTab.LOGS -> AppIcons.Outlined.Description
-                                    PodDetailTab.TERMINAL -> AppIcons.Outlined.Terminal
-                                }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
                                 Icon(
-                                    imageVector = icon,
+                                    imageVector = when (tab) {
+                                        PodDetailTab.DESCRIBE -> AppIcons.Outlined.Info
+                                        PodDetailTab.LOGS -> AppIcons.Outlined.Description
+                                        PodDetailTab.TERMINAL -> AppIcons.Outlined.Terminal
+                                    },
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = tab.title,
-                                    style = if (pagerState.currentPage == tab.ordinal) {
+                                    style = if (selected) {
                                         MaterialTheme.typography.titleSmallEmphasized
                                     } else {
                                         MaterialTheme.typography.titleSmall
@@ -208,6 +209,7 @@ fun PodDetailScreen(
                                     onAction(PodDetailUiAction.SelectContainer(containerName))
                                     onAction(PodDetailUiAction.SelectTab(PodDetailTab.TERMINAL))
                                 },
+                                bottomInset = bottomInset,
                             )
                         }
                     }
@@ -216,6 +218,7 @@ fun PodDetailScreen(
                         LogsTabContent(
                             uiState = uiState,
                             onAction = onAction,
+                            modifier = Modifier.padding(bottom = bottomInset),
                         )
                     }
 
@@ -225,7 +228,9 @@ fun PodDetailScreen(
                                 uiState = uiState,
                                 engine = engine,
                                 onAction = onAction,
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(bottom = bottomInset),
                             )
                         }
                     }
@@ -286,26 +291,24 @@ private fun PodDetailScreenPreview() {
     }
 }
 
-/** The tab indicator, sliding and resizing with the pager's drag rather than jumping on settle. */
+/** The tab indicator, following the pager's drag rather than jumping on settle. */
 @Composable
 private fun TabIndicatorScope.FollowingTabIndicator(pagerState: PagerState) {
-    TabRowDefaults.PrimaryIndicator(
-        width = Dp.Unspecified,
+    TabRowDefaults.SecondaryIndicator(
         modifier = Modifier.tabIndicatorLayout { measurable, constraints, tabPositions ->
             val position = pagerState.currentPage + pagerState.currentPageOffsetFraction
             val from = floor(position).toInt().coerceIn(0, tabPositions.lastIndex)
-            val to = (from + 1).coerceAtMost(tabPositions.lastIndex)
-            val fraction = (position - from).coerceIn(0f, 1f)
             val start = tabPositions[from]
-            val end = tabPositions[to]
-            val width = lerp(start.contentWidth, end.contentWidth, fraction)
-            val center = lerp(start.left + start.width / 2, end.left + end.width / 2, fraction)
-            val left = center - width / 2
-            val placeable = measurable.measure(
-                constraints.copy(minWidth = width.roundToPx(), maxWidth = width.roundToPx()),
-            )
-            layout(constraints.maxWidth, max(placeable.height, constraints.minHeight)) {
-                placeable.place(left.roundToPx(), max(constraints.minHeight - placeable.height, 0))
+            val end = tabPositions[(from + 1).coerceAtMost(tabPositions.lastIndex)]
+            val fraction = (position - from).coerceIn(0f, 1f)
+            val width = lerp(start.width, end.width, fraction).roundToPx()
+            val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+            val height = max(placeable.height, constraints.minHeight)
+            layout(constraints.maxWidth, height) {
+                placeable.place(
+                    lerp(start.left, end.left, fraction).roundToPx(),
+                    height - placeable.height,
+                )
             }
         },
     )
