@@ -27,6 +27,7 @@ jobs:
 
     outputs:
       aab_url: ${{ steps.upload.outputs.artifact-url }}
+      aab_note: ${{ steps.signing.outputs.note }}
       abis: ${{ steps.android.outputs.abis }}
       min_sdk: ${{ steps.android.outputs.min_sdk }}
       commit_sha: ${{ steps.commit.outputs.sha }}
@@ -72,7 +73,25 @@ jobs:
       - name: Verify native libraries
         run: cmake -B build && cmake --build build --target verify-jni
 
+      - name: Set up release signing
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::KEYSTORE_BASE64 is not set. The bundle is signed with the debug key, which Play rejects."
+            echo "note=debug key, not for Play" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          base64 --decode <<<"$KEYSTORE_BASE64" > "$RUNNER_TEMP/release.keystore"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          echo "note=for Play" >> "$GITHUB_OUTPUT"
+
       - name: Build release AAB
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: android/gradlew -p android bundleRelease
 
       - name: Export licence report
@@ -209,6 +228,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_TOPIC_ID: ${{ secrets.TELEGRAM_TOPIC_ID }}
           AAB_URL: ${{ needs.bundle.outputs.aab_url }}
+          AAB_NOTE: ${{ needs.bundle.outputs.aab_note }}
           UNIVERSAL_URL: ${{ needs.apks.outputs.universal_url }}
           PER_ABI_URL: ${{ needs.apks.outputs.per_abi_url }}
           ABIS: ${{ needs.bundle.outputs.abis }}
@@ -229,7 +249,7 @@ jobs:
           TEXT+="<b>Artifacts:</b>"$'\n'
           TEXT+="- <a href=\"${UNIVERSAL_URL:-$RUN_URL}\">kubenexus-universal-apk</a> <i>(install on any device)</i>"$'\n'
           TEXT+="- <a href=\"${PER_ABI_URL:-$RUN_URL}\">kubenexus-per-abi-apks</a> <i>(${ABIS// / \/ })</i>"$'\n'
-          TEXT+="- <a href=\"${AAB_URL:-$RUN_URL}\">kubenexus-release-aab</a> <i>(for Play)</i>"$'\n\n'
+          TEXT+="- <a href=\"${AAB_URL:-$RUN_URL}\">kubenexus-release-aab</a> <i>(${AAB_NOTE})</i>"$'\n\n'
           TEXT+="<b>Build Details:</b>"$'\n'
           TEXT+="- <b>Branch:</b> <code>$(escape "$BRANCH")</code>"$'\n'
           TEXT+="- <b>Commit:</b> <code>${COMMIT_SHA}</code> - $(escape "$COMMIT_SUBJECT")"$'\n'

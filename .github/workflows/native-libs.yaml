@@ -30,27 +30,8 @@ jobs:
         id: android
         uses: ./.github/actions/setup-android
 
-      - name: Set up Go
-        if: matrix.lib == 'go'
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: k8s-engine/go.mod
-          cache-dependency-path: k8s-engine/go.sum
-
-      - name: Set up Zig
-        if: matrix.lib == 'zig'
-        uses: mlugg/setup-zig@v2
-        with:
-          version: ${{ steps.android.outputs.zig }}
-
-      - name: Cache Zig packages
-        if: matrix.lib == 'zig'
-        uses: actions/cache@v6
-        with:
-          path: libghostty/zig-pkg
-          key: zig-pkg-${{ hashFiles('libghostty/build.zig.zon') }}
-
       - name: Cache ${{ matrix.lib }} library
+        id: library
         uses: actions/cache@v6
         with:
           path: |
@@ -60,7 +41,29 @@ jobs:
           restore-keys: |
             native-${{ matrix.lib }}-${{ runner.os }}-
 
+      - name: Set up Go
+        if: matrix.lib == 'go'
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: k8s-engine/go.mod
+          cache-dependency-path: k8s-engine/go.sum
+
+      - name: Set up Zig
+        if: matrix.lib == 'zig' && steps.library.outputs.cache-hit != 'true'
+        timeout-minutes: 5
+        uses: mlugg/setup-zig@v2
+        with:
+          version: ${{ steps.android.outputs.zig }}
+
+      - name: Cache Zig packages
+        if: matrix.lib == 'zig' && steps.library.outputs.cache-hit != 'true'
+        uses: actions/cache@v6
+        with:
+          path: libghostty/zig-pkg
+          key: zig-pkg-${{ hashFiles('libghostty/build.zig.zon') }}
+
       - name: Build ${{ matrix.lib }} library
+        if: steps.library.outputs.cache-hit != 'true'
         run: cmake -B build && cmake --build build --target jni-${{ matrix.lib }}
 
       - name: Check in-app licences are current
