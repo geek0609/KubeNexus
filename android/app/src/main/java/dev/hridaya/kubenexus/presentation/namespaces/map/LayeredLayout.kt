@@ -9,7 +9,7 @@ import kotlin.math.max
 import kotlin.math.sqrt
 
 /** The size of every card on the map, in units of one dp at the user's font scale. */
-internal val CARD = Size(160f, 76f)
+internal val CARD = Size(204f, 88f)
 
 private const val COLUMN_GAP = 32f
 private const val ROW_GAP = 12f

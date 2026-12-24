@@ -78,7 +78,7 @@ internal fun MapCanvas(
             .panSemantics(camera),
     ) {
         val viewport = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-        val width = viewport.width / unit
+        val width = mapWidth(viewport.width / unit)
         val placed = remember(state.groups, state.expandedGroups, width) {
             placeMap(state.groups.orEmpty(), state.expandedGroups, width)
         }

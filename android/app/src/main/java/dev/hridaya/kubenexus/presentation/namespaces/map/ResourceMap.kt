@@ -14,10 +14,14 @@ import dev.hridaya.kubenexus.presentation.resources.ResourceGroup
 import dev.hridaya.kubenexus.presentation.resources.ResourcePresentation
 import dev.hridaya.kubenexus.presentation.resources.ResourceRow
 import kotlin.math.max
+import kotlin.math.min
 
 private const val GROUP_GAP = 12f
 private const val GROUP_PADDING = 12f
 internal const val GROUP_HEADER = 48f
+
+/** Never smaller unless asked for, so names stay readable without zooming. */
+internal const val READABLE_SCALE = 0.8f
 
 /** Worst first, so a collapsed group shows the member that needs attention. */
 private val SEVERITY = listOf(
@@ -127,6 +131,10 @@ internal data class PlacedMap(
     val nodes: List<PlacedNode>,
     val edges: List<PlacedEdge>,
 )
+
+/** How wide the map may be on a screen of [width]: zoomed out to fit two cards if they stay readable. */
+internal fun mapWidth(width: Float): Float =
+    max(width, min(2 * CARD.width + 3 * GROUP_GAP, width / READABLE_SCALE))
 
 /** Places [groups] in rows no wider than [maxWidth], except for an expanded group that is wider. */
 internal fun placeMap(groups: List<MapGroup>, expanded: Set<String>, maxWidth: Float): PlacedMap {

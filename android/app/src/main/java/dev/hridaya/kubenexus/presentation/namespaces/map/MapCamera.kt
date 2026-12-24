@@ -21,9 +21,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** Never smaller when a group is opened, so its names stay readable without zooming. */
-private const val READABLE_SCALE = 0.8f
-
 /** What the map shows. Every size and position is in pixels. */
 @Stable
 internal class MapCamera(
@@ -47,12 +44,13 @@ internal class MapCamera(
     private val open: Size
         get() = viewport.copy(height = (viewport.height - covered).coerceAtLeast(1f))
 
-    /** The first time, all of the map's width is shown at full size. */
+    /** The first time, all of the map's width is shown, as large as that allows. */
     fun onSized(map: Size, viewport: Size) {
         this.map = map
         this.viewport = viewport
         if (current == null && !map.isEmpty() && !viewport.isEmpty()) {
-            current = MapTransform.framing(Rect(Offset.Zero, map), open, minScale = 1f)
+            val scale = (viewport.width / map.width).coerceIn(READABLE_SCALE, 1f)
+            current = MapTransform.framing(Rect(Offset.Zero, map), open, minScale = scale)
         }
     }
 

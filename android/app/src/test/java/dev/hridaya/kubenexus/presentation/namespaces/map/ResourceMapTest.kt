@@ -56,11 +56,23 @@ class ResourceMapTest {
 
     @Test
     fun `cards wrap to the width, two beside each other on a small phone`() {
-        val placed = placeMap(mapOf(pod("a"), pod("b"), pod("c")), emptySet(), 360f)
+        val groups = mapOf(pod("a"), pod("b"), pod("c"))
+        listOf(360f, 412f).forEach { screen ->
+            val placed = placeMap(groups, emptySet(), mapWidth(screen))
 
-        assertEquals(2, placed.nodes.map { it.bounds.top }.distinct().size)
-        assertTrue(placed.size.width <= 360f)
-        assertNoOverlap(placed.nodes.map { it.bounds })
+            assertEquals(2, placed.nodes.map { it.bounds.top }.distinct().size)
+            assertTrue(placed.size.width * READABLE_SCALE <= screen)
+            assertNoOverlap(placed.nodes.map { it.bounds })
+        }
+    }
+
+    @Test
+    fun `cards too large for two beside each other stay at full size in one column`() {
+        val screen = 412f / 1.6f
+        val placed = placeMap(mapOf(pod("a"), pod("b")), emptySet(), mapWidth(screen))
+
+        assertEquals(1, placed.nodes.map { it.bounds.left }.distinct().size)
+        assertTrue(placed.size.width <= screen)
     }
 
     @Test

@@ -28,6 +28,9 @@ import dev.hridaya.kubenexus.presentation.common.components.IconTile
 import dev.hridaya.kubenexus.presentation.common.components.StatusShape
 import dev.hridaya.kubenexus.ui.icons.AppIcons
 
+/** A zero-width space: a name wraps after a hyphen, which it would not on its own. */
+private const val BREAK = '\u200B'
+
 @Composable
 internal fun MapNodeCard(
     node: MapNode,
@@ -166,10 +169,10 @@ private fun MapCardContent(node: MapNode, statusOf: MapNode?) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = node.row.name,
+                text = node.row.name.replace("-", "-$BREAK"),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
         }
