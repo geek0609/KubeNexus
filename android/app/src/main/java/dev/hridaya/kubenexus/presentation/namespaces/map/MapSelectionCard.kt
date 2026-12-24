@@ -41,7 +41,6 @@ internal fun MapSelectionCard(
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        shadowElevation = 3.dp,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
