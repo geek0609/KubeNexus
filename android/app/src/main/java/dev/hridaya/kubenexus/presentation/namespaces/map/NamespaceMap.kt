@@ -1,6 +1,5 @@
 package dev.hridaya.kubenexus.presentation.namespaces.map
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -90,7 +89,6 @@ internal fun NamespaceMap(
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .onSizeChanged { camera.covered = it.height.toFloat() }
@@ -105,8 +103,13 @@ internal fun NamespaceMap(
                     onChooseKinds = { choosingKinds = true },
                     onRefresh = { onAction(NamespaceResourcesUiAction.Refresh) },
                 )
-                AnimatedPresence(state.selected) { node ->
-                    MapSelectionCard(node, onOpen = { onOpen(node) }, onClose = clearSelection)
+                AnimatedPresence(state.selected, rises = true) { node ->
+                    MapSelectionCard(
+                        node = node,
+                        onOpen = { onOpen(node) },
+                        onClose = clearSelection,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
                 }
             }
         }
