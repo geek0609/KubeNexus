@@ -107,6 +107,8 @@ class NamespaceResourcesViewModel @AssistedInject constructor(
 
             is NamespaceResourcesUiAction.SelectNode -> updateMap { it.copy(selectedId = action.id) }
             is NamespaceResourcesUiAction.HideKinds -> updateMap { it.copy(hiddenKinds = action.keys) }
+            is NamespaceResourcesUiAction.ShowLatestOnly ->
+                updateMap { it.copy(latestOnly = action.latestOnly) }
         }
     }
 
@@ -135,9 +137,11 @@ class NamespaceResourcesViewModel @AssistedInject constructor(
             _uiState.whileSubscribed {
                 _uiState
                     .filter { it.view == NamespaceView.Map }
-                    .map { it.sections to it.map.hiddenKinds }
+                    .map { Triple(it.sections, it.map.hiddenKinds, it.map.latestOnly) }
                     .distinctUntilChanged()
-                    .map { (sections, hiddenKinds) -> buildMap(sections, hiddenKinds) }
+                    .map { (sections, hiddenKinds, latestOnly) ->
+                        buildMap(sections, hiddenKinds, latestOnly)
+                    }
                     .flowOn(dispatcherProvider.default)
                     .collect { groups -> updateMap { it.copy(groups = groups) } }
             }

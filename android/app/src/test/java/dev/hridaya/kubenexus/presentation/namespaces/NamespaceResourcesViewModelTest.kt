@@ -200,6 +200,36 @@ class NamespaceResourcesViewModelTest {
     }
 
     @Test
+    fun `superseded replica sets leave the map on request, even with the pods hidden`() =
+        vmTest { viewModel ->
+            fun replicaSet(revision: Long) = configMap("web-$revision", "team-a")
+                .copy(links = ObjectLinks("rs-$revision", ownerUids = listOf("1"), revision = revision))
+
+            fun shown() = viewModel.uiState.value.map.groups.orEmpty().flatMap { it.nodes }
+                .filter { it.presentation.kind == ResourceKinds.ReplicaSets }
+                .map { it.row.name }
+
+            givenWorkload()
+            resources.givenCached(ResourceKinds.ReplicaSets, listOf(1L, 2L, 3L).map(::replicaSet))
+            resources.givenCached(
+                ResourceKinds.Pods,
+                listOf(Pod("team-a_web-x", "web-x", "team-a", links = ObjectLinks(ownerUids = listOf("rs-2")))),
+            )
+            viewModel.onAction(NamespaceResourcesUiAction.ShowView(NamespaceView.Map))
+            advanceUntilIdle()
+            assertEquals(listOf("web-1", "web-2", "web-3"), shown())
+
+            viewModel.onAction(NamespaceResourcesUiAction.ShowLatestOnly(true))
+            viewModel.onAction(NamespaceResourcesUiAction.HideKinds(setOf(ResourceKinds.Pods.type.key)))
+            advanceUntilIdle()
+            assertEquals(listOf("web-2", "web-3"), shown())
+
+            viewModel.onAction(NamespaceResourcesUiAction.ShowLatestOnly(false))
+            advanceUntilIdle()
+            assertEquals(listOf("web-1", "web-2", "web-3"), shown())
+        }
+
+    @Test
     fun `a group expands and collapses, which clears the selection`() = vmTest { viewModel ->
         viewModel.onAction(NamespaceResourcesUiAction.ToggleGroup(deploymentId))
         assertEquals(setOf(deploymentId), viewModel.uiState.value.map.expandedGroups)

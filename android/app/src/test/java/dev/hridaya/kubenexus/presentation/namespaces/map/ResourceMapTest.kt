@@ -26,6 +26,7 @@ class ResourceMapTest {
     private fun mapOf(vararg pods: Pod) = buildMap(
         listOf(NamespaceSection(PodsPresentation, pods.map(PodsPresentation::row), pods.toList())),
         hiddenKinds = emptySet(),
+        latestOnly = false,
     )
 
     private fun assertNoOverlap(bounds: List<Rect>) = bounds.forEachIndexed { index, one ->

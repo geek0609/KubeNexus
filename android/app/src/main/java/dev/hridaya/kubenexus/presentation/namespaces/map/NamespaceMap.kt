@@ -98,6 +98,7 @@ internal fun NamespaceMap(
             ) {
                 MapToolbar(
                     hiddenKinds = state.hiddenKinds.size,
+                    latestOnly = state.latestOnly,
                     canMove = !groups.isNullOrEmpty(),
                     canRefresh = !isSyncing,
                     camera = camera,
@@ -115,6 +116,8 @@ internal fun NamespaceMap(
         MapKindsSheet(
             kinds = state.kinds,
             hidden = state.hiddenKinds,
+            latestOnly = state.latestOnly,
+            onLatestOnlyChange = { onAction(NamespaceResourcesUiAction.ShowLatestOnly(it)) },
             onApply = { onAction(NamespaceResourcesUiAction.HideKinds(it)) },
             onDismiss = { choosingKinds = false },
         )
@@ -127,24 +130,30 @@ private fun List<String>.summary() = if (size <= 2) joinToString(" and ") else "
 @Composable
 private fun MapToolbar(
     hiddenKinds: Int,
+    latestOnly: Boolean,
     canMove: Boolean,
     canRefresh: Boolean,
     camera: MapCamera,
     onChooseKinds: () -> Unit,
     onRefresh: () -> Unit,
 ) {
+    val filters = hiddenKinds + if (latestOnly) 1 else 0
     HorizontalFloatingToolbar(expanded = true) {
         IconButton(onClick = onChooseKinds, shapes = IconButtonDefaults.shapes()) {
             BadgedBox(
                 badge = {
-                    if (hiddenKinds > 0) {
-                        Badge(Modifier.clearAndSetSemantics {}) { Text(hiddenKinds.toString()) }
+                    if (filters > 0) {
+                        Badge(Modifier.clearAndSetSemantics {}) { Text(filters.toString()) }
                     }
                 },
             ) {
                 Icon(
                     imageVector = AppIcons.Outlined.FilterList,
-                    contentDescription = if (hiddenKinds > 0) "Choose kinds, $hiddenKinds hidden" else "Choose kinds",
+                    contentDescription = listOfNotNull(
+                        "Choose kinds",
+                        "$hiddenKinds hidden".takeIf { hiddenKinds > 0 },
+                        "latest ReplicaSets only".takeIf { latestOnly },
+                    ).joinToString(),
                 )
             }
         }
@@ -188,6 +197,7 @@ private fun NamespaceMapPreview() {
                 groups = buildMap(
                     listOf(NamespaceSection(PodsPresentation, pods.map(PodsPresentation::row), pods)),
                     hiddenKinds = emptySet(),
+                    latestOnly = false,
                 ),
             ),
             isSyncing = false,

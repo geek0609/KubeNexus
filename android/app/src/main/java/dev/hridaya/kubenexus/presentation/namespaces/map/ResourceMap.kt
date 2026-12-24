@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Size
 import dev.hridaya.kubenexus.domain.resources.Pod
 import dev.hridaya.kubenexus.domain.resources.ResourceEdge
 import dev.hridaya.kubenexus.domain.resources.groupConnected
+import dev.hridaya.kubenexus.domain.resources.withoutSuperseded
 import dev.hridaya.kubenexus.presentation.common.components.StatusTone
 import dev.hridaya.kubenexus.presentation.namespaces.NamespaceSection
 import dev.hridaya.kubenexus.presentation.resources.ResourceGroup
@@ -60,6 +61,8 @@ data class ResourceMapUiState(
     /** The kinds to choose from. */
     val kinds: List<ResourceGroup> = emptyList(),
     val hiddenKinds: Set<String> = emptySet(),
+    /** Leaves out the ReplicaSets that a newer one has replaced. */
+    val latestOnly: Boolean = false,
     /** Titles of the kinds the cluster would not list, whose connections are missing. */
     val missingKinds: List<String> = emptyList(),
     val expandedGroups: Set<String> = emptySet(),
@@ -77,12 +80,22 @@ data class ResourceMapUiState(
     }.orEmpty()
 }
 
-/** Connects and lays out the objects of [sections], leaving out [hiddenKinds]. */
-internal fun buildMap(sections: List<NamespaceSection>, hiddenKinds: Set<String>): List<MapGroup> {
+/**
+ * Connects and lays out the objects of [sections], leaving out [hiddenKinds] and, for [latestOnly],
+ * superseded ReplicaSets.
+ */
+internal fun buildMap(
+    sections: List<NamespaceSection>,
+    hiddenKinds: Set<String>,
+    latestOnly: Boolean,
+): List<MapGroup> {
     val shown = sections.filter { it.presentation.key !in hiddenKinds }
         .associateBy { it.presentation.kind.type }
     val rows = shown.mapValues { (_, section) -> section.rows.associateBy { it.id } }
-    return groupConnected(shown.mapValues { (_, section) -> section.objects }).map { group ->
+    // Hidden kinds still decide what is superseded: a pod keeps its ReplicaSet either way.
+    val listed = sections.associate { it.presentation.kind.type to it.objects }
+    val objects = (if (latestOnly) withoutSuperseded(listed) else listed).filterKeys { it in shown }
+    return groupConnected(objects).map { group ->
         val nodes = group.nodes.associate { node ->
             node.id to MapNode(
                 id = node.id,

@@ -55,4 +55,7 @@ sealed interface NamespaceResourcesUiAction {
 
     /** Leaves the kinds with these keys off the map. */
     data class HideKinds(val keys: Set<String>) : NamespaceResourcesUiAction
+
+    /** Leaves superseded ReplicaSets off the map, or shows them again. */
+    data class ShowLatestOnly(val latestOnly: Boolean) : NamespaceResourcesUiAction
 }

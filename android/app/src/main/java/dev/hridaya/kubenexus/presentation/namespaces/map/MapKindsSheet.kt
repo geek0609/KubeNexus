@@ -38,19 +38,22 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
+import dev.hridaya.kubenexus.presentation.common.components.CheckSwitch
 import dev.hridaya.kubenexus.presentation.common.components.segmentedListItemColors
 import dev.hridaya.kubenexus.presentation.resources.ResourceGroup
 import kotlinx.coroutines.launch
 
 /**
- * Chooses the kinds on the map. Like the namespace picker, ticks are held in the sheet and applied
- * when it closes, by the button or by dismissing it.
+ * Chooses what is on the map. Like the namespace picker, ticks are held in the sheet and applied
+ * when it closes, by the button or by dismissing it, and the switch is applied at once.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MapKindsSheet(
     kinds: List<ResourceGroup>,
     hidden: Set<String>,
+    latestOnly: Boolean,
+    onLatestOnlyChange: (Boolean) -> Unit,
     onApply: (Set<String>) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -96,6 +99,16 @@ internal fun MapKindsSheet(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 modifier = Modifier.weight(1f, fill = false),
             ) {
+                item(key = "_latest-only", contentType = "switch") {
+                    SegmentedListItem(
+                        checked = latestOnly,
+                        onCheckedChange = onLatestOnlyChange,
+                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+                        colors = segmentedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        supportingContent = { Text("Hide older ones that have no pods") },
+                        trailingContent = { CheckSwitch(latestOnly, onCheckedChange = null) },
+                    ) { Text("Latest ReplicaSets only", style = MaterialTheme.typography.bodyLarge) }
+                }
                 kinds.forEach { group ->
                     val keys = group.resources.map { it.key }
                     item(key = "_header-${group.title}", contentType = "header") {
