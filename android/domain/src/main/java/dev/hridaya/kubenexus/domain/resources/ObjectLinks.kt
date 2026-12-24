@@ -4,12 +4,14 @@ package dev.hridaya.kubenexus.domain.resources
 data class ObjectReference(val type: ResourceType, val name: String)
 
 /**
- * What an object says about the others it belongs with, read from the list it came in. Holds
- * names only, never a value.
+ * What an object says about the others it belongs with, read from the list it came in. Never
+ * holds a value of a ConfigMap, a Secret or a variable.
  */
 data class ObjectLinks(
     val uid: String? = null,
     val ownerUids: List<String> = emptyList(),
+    /** Which rollout of its Deployment a ReplicaSet belongs to, the newest being the highest. */
+    val revision: Long? = null,
     /** Only a pod's, which is what a Service selects by. */
     val labels: Map<String, String> = emptyMap(),
     /** The labels a Service sends traffic to; empty when it selects nothing. */

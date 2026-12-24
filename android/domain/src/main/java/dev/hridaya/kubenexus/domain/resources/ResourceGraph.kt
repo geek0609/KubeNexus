@@ -80,6 +80,32 @@ fun groupConnected(objects: Map<ResourceType, List<KubeObjectSummary>>): List<Co
         )
 }
 
+/**
+ * Leaves out of [objects] the ReplicaSets a Deployment only keeps to roll back to: those that are
+ * not its newest and have no pods. [objects] must include the pods, or none would seem to have any.
+ */
+fun withoutSuperseded(
+    objects: Map<ResourceType, List<KubeObjectSummary>>,
+): Map<ResourceType, List<KubeObjectSummary>> {
+    fun linksOf(kind: ResourceKind<*, *>) = objects[kind.type].orEmpty().map { it.links }
+
+    val deployments = linksOf(ResourceKinds.Deployments).mapNotNullTo(mutableSetOf()) { it.uid }
+    val withPods = linksOf(ResourceKinds.Pods).flatMapTo(mutableSetOf()) { it.ownerUids }
+    fun ObjectLinks.deployment() = ownerUids.find { it in deployments }
+
+    val newest = linksOf(ResourceKinds.ReplicaSets).groupBy { it.deployment() }
+        .mapValues { (_, replicaSets) -> replicaSets.mapNotNull { it.revision }.maxOrNull() }
+
+    fun ObjectLinks.isSuperseded(): Boolean {
+        val latest = deployment()?.let { newest[it] } ?: return false
+        return revision != null && revision < latest && uid !in withPods
+    }
+    return objects.mapValues { (type, summaries) ->
+        if (type == ResourceKinds.ReplicaSets.type) summaries.filterNot { it.links.isSuperseded() }
+        else summaries
+    }
+}
+
 private val ResourceNode.mainRank: Int
     get() = MAIN_KINDS.indexOf(type).let { if (it < 0) MAIN_KINDS.size else it }
 

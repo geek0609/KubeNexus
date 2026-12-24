@@ -156,4 +156,67 @@ class ResourceGraphTest {
         assertEquals(ResourceKinds.Deployments.type, groups.first().main.type)
         assertEquals(4, groups.first().nodes.size)
     }
+
+    private fun givenReplicaSet(uid: String, revision: Long?, owner: String? = "web") = given(
+        ResourceKinds.ReplicaSets,
+        uid,
+        ObjectLinks(uid = uid, ownerUids = listOfNotNull(owner), revision = revision),
+    )
+
+    private fun latestReplicaSets() =
+        withoutSuperseded(objects)[ResourceKinds.ReplicaSets.type].orEmpty().map { it.name }
+
+    @Test
+    fun `only the newest replica set of each deployment is the latest, compared as numbers`() {
+        given(ResourceKinds.Deployments, "web", owned("web"))
+        given(ResourceKinds.Deployments, "api", owned("api"))
+        givenReplicaSet("web-9", 9)
+        givenReplicaSet("web-10", 10)
+        givenReplicaSet("web-8", 8)
+        givenReplicaSet("api-2", 2, owner = "api")
+        givenReplicaSet("api-1", 1, owner = "api")
+        given(ResourceKinds.Pods, "web-10-x", owned("x", "web-10"))
+
+        assertEquals(listOf("web-10", "api-2"), latestReplicaSets())
+        assertEquals(
+            objects - ResourceKinds.ReplicaSets.type,
+            withoutSuperseded(objects) - ResourceKinds.ReplicaSets.type,
+        )
+    }
+
+    @Test
+    fun `an older replica set stays while a rollout has not taken its last pod`() {
+        given(ResourceKinds.Deployments, "web", owned("web"))
+        givenReplicaSet("web-1", 1)
+        givenReplicaSet("web-2", 2)
+        givenReplicaSet("web-3", 3)
+        given(ResourceKinds.Pods, "web-2-x", owned("x", "web-2"))
+
+        assertEquals(listOf("web-2", "web-3"), latestReplicaSets())
+    }
+
+    @Test
+    fun `a deployment scaled to zero keeps its newest replica set`() {
+        given(ResourceKinds.Deployments, "web", owned("web"))
+        givenReplicaSet("web-1", 1)
+        givenReplicaSet("web-2", 2)
+
+        assertEquals(listOf("web-2"), latestReplicaSets())
+    }
+
+    @Test
+    fun `a replica set without a deployment or a revision is never left out`() {
+        given(ResourceKinds.Deployments, "web", owned("web"))
+        givenReplicaSet("web-2", 2)
+        givenReplicaSet("unnumbered", null)
+        givenReplicaSet("alone-1", 1, owner = null)
+        givenReplicaSet("alone-2", 2, owner = null)
+        givenReplicaSet("rollout-1", 1, owner = "rollout")
+        givenReplicaSet("rollout-2", 2, owner = "rollout")
+
+        assertEquals(
+            listOf("web-2", "unnumbered", "alone-1", "alone-2", "rollout-1", "rollout-2"),
+            latestReplicaSets(),
+        )
+    }
 }
