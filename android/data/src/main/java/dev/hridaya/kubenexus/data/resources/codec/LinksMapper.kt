@@ -6,9 +6,12 @@ import dev.hridaya.kubenexus.domain.resources.ObjectLinks
 import dev.hridaya.kubenexus.domain.resources.ObjectReference
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 
+private const val REVISION = "deployment.kubernetes.io/revision"
+
 internal fun ObjectMetaDto.toLinks() = ObjectLinks(
     uid = uid,
     ownerUids = ownerReferences.map { it.uid },
+    revision = annotations[REVISION]?.toLongOrNull(),
 )
 
 /** Everything the pod's volumes, containers and image pulls name. */

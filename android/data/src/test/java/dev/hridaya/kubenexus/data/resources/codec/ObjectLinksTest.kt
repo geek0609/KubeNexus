@@ -6,6 +6,7 @@ import dev.hridaya.kubenexus.domain.resources.ResourceKind
 import dev.hridaya.kubenexus.domain.resources.ResourceKinds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ObjectLinksTest {
@@ -133,5 +134,21 @@ class ObjectLinksTest {
             expected,
             GenericResourceCodec(ResourceKinds.ReplicaSets).decodeObject(json).summary.links,
         )
+    }
+
+    @Test
+    fun `a replica set keeps its revision and no other annotation`() {
+        fun replicaSet(revision: String) = GenericResourceCodec(ResourceKinds.ReplicaSets).decodeObject(
+            """
+            {"metadata": {"name": "web-a", "annotations": {
+              "deployment.kubernetes.io/revision": "$revision",
+              "kubectl.kubernetes.io/last-applied-configuration": "hunter2"
+            }}}
+            """.trimIndent(),
+        ).summary
+
+        assertEquals(10L, replicaSet("10").links.revision)
+        assertNull(replicaSet("ten").links.revision)
+        assertFalse("hunter2" in replicaSet("10").toString())
     }
 }
